@@ -440,6 +440,10 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Changed
 
+- **The socket server's select set is a copy of the listener again** (#354). The compiler fork now separates a
+  descriptor set still shared with another variable before `stream_select()` compacts it, so `SocketServer::readable()`
+  starts from `$read = $listener` instead of appending the listener's socket to an empty array.
+
 - **Enums, exceptions and interfaces have their own folders** (#319). gate:26 and the surface's kinds table now
   know three more kinds: an enum (`UnitEnum`) belongs in a module's `src/Enum/`, an exception (`Throwable`) in
   `src/Exception/`, an interface in `src/Contracts/`, and a plain class in none of them. **Breaking for apps:** an
