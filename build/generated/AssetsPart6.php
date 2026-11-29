@@ -23,9 +23,9 @@ final readonly class AssetsPart6
         return [
             new PublicAsset(
                 'theme_app/30-atoms.css',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
                     . 'app/30-atoms.css',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/30-a'
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/30-a'
                     . 'toms.css',
                 'text/css; charset=utf-8',
                 'f496f44f3ad5af8addf1e889aeca87b22ef0465a3049f5b12fdaa3d19d9fcadd',

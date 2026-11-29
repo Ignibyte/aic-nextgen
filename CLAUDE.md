@@ -250,7 +250,10 @@ runs RFC 6455 frames, and sends each connection the broadcasts on the channels i
 compiles over the site's bundle as a second program; gate:23 plays `config/native-site.json`'s `sockets` conversations on
 it and on `bin/aic socket:serve` and fails on a difference; `make:socket` (one channel); DDEV and the Caddyfile route `/ws/`.
 elephc's `stream_select()` empties an array still shared with another (carry #354), so the select set is appended. Part 3:
-the origin allow-list, the socket URL setting, a chat page and its two-page browser test.
+`SocketConfig::$origins` (an allow-list beside the same-host rule) and `$url` (where a page connects; the HTML policy's
+`connect-src` names it), from `AIC_SOCKET_ORIGINS`/`AIC_SOCKET_URL` in `config/app.php`; the `chat` module's `/chat`
+(theme component `ChatRoom`, its script over `/ws/chat`); gate:23 starts the socket servers before the browser tests,
+and `tests/browser/chat.spec.ts` proves fan-out between two pages on the compiled servers.
 #315: component scripts: Tessera 0.4.6's `data-mount="/assets/themes/<theme>/<path>.js"` with `data-mount-data` JSON mounts
 a module on the element (on load, after each patch, again on changed data, unmounted before it goes); the build checks the
 path (`MountScripts`); `make:component --script`; the fixture's `/ledger/meter`.

@@ -22,15 +22,15 @@ final readonly class AssetsPart9
     {
         return [
             new PublicAsset(
-                'theme_app/favicon.svg',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
-                    . 'app/favicon.svg',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/favi'
-                    . 'con.svg',
-                'image/svg+xml',
-                '7be53ea497c123d3cee7c3e431893bbe93acefa344164ac75b18471408a114c6',
-                240,
-                '/assets/themes/app/favicon.svg',
+                'theme_app/components/scaffold-gauge.js',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                    . 'app/components/scaffold-gauge.js',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/comp'
+                    . 'onents/scaffold-gauge.js',
+                'text/javascript; charset=utf-8',
+                '5f384aef5a656a4a071e9cac3808b8f7c897c9a7af0803842ff4b4ac3400ff97',
+                558,
+                '/assets/themes/app/components/scaffold-gauge.js',
             ),
             ...(new AssetsPart10())->all(),
         ];

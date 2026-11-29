@@ -22,16 +22,17 @@ final readonly class AssetsPart13
     {
         return [
             new PublicAsset(
-                'theme_app/theme.page.js',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
-                    . 'app/theme.page.js',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/them'
-                    . 'e.page.js',
-                'text/javascript; charset=utf-8',
-                'd9003339555d52c1d3834a8c732b7b16ca0f3bf32d07da344fc872b7e0cfb35a',
-                243,
-                '/assets/themes/app/theme.page.js',
+                'theme_app/theme.css',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                    . 'app/theme.css',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/them'
+                    . 'e.css',
+                'text/css; charset=utf-8',
+                'ff3f4005ec9a4a2c62aadd5f58f82f29d3277dd86ac91039bb6d731a406af750',
+                261,
+                '/assets/themes/app/theme.css',
             ),
+            ...(new AssetsPart14())->all(),
         ];
     }
 }

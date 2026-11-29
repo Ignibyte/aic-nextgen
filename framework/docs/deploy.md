@@ -75,6 +75,12 @@ The compiled socket server is `bootstrap/socket.php` over the site's class bundl
 it takes the same arguments (`--host=`, `--port=`, `--seconds=`) and environment. It is as young as
 the compiled site, so keep `bin/aic socket:serve` in production until you trust it.
 
+A socket server on its own host or port, not behind the site's proxy, needs two settings in
+`AppConfig::$sockets` (#32): `url`, the `ws(s)://host[:port]` a page connects to, which the HTML
+policy then names in `connect-src`, and `origins`, the site origins (`https://example.com`) whose
+pages it admits besides its own host. AIC's fixture reads them from `AIC_SOCKET_URL` and
+`AIC_SOCKET_ORIGINS` (comma-separated) in `config/app.php`.
+
 ## FrankenPHP
 
 FrankenPHP runs AIC in classic mode with no change to the app: each request runs `public/index.php`

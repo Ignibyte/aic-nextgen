@@ -34,7 +34,11 @@ final readonly class SocketCommands
      */
     public function byName(array $entries): array
     {
-        $socketAdmission = new SocketAdmission(new PostgresSessionStore($this->database), new PostgresRoles($this->database));
+        $socketAdmission = new SocketAdmission(
+            $this->socketConfig,
+            new PostgresSessionStore($this->database),
+            new PostgresRoles($this->database),
+        );
         $socketServer = new SocketServer(
             $this->socketConfig,
             new SocketUpgrade($socketAdmission),

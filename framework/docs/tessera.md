@@ -164,7 +164,8 @@ focused, a submit's redirect, the streamed ticks and the plain form with JavaScr
 the same document where Tessera promises it and with no console error.
 
 Every HTML response carries `ResponseBuilder::POLICY` as its `Content-Security-Policy`: scripts,
-styles, fonts and connections from the site itself only, images also as `data:`. The pinned csp
+styles, fonts and connections from the site itself only (and the socket server `AppConfig::$sockets->url`
+names (#32)), images also as `data:`. The pinned csp
 build runs under it, and the HTML lint (#170) keeps inline script and style out of pages. Gate:24 checks the pinned assets; gate:8 and gate:27 keep
 the render tree and deliberate raw output within their contracts. A missing target leads to a
 full response, or to its removal as above, never to an independent fragment template.

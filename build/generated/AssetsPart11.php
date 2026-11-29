@@ -22,15 +22,15 @@ final readonly class AssetsPart11
     {
         return [
             new PublicAsset(
-                'theme_app/site.css',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
-                    . 'app/site.css',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/site'
-                    . '.css',
-                'text/css; charset=utf-8',
-                'd9e6ad8017058810a16550a8690cc73e515a3452a48e6e3c0339d41f9da38b9d',
-                286,
-                '/assets/themes/app/site.css',
+                'theme_app/images/mark.svg',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                    . 'app/images/mark.svg',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/imag'
+                    . 'es/mark.svg',
+                'image/svg+xml',
+                '29eae93a6fb6f224591f7dddd9f9a1f76036a189183e3f247e7dd1f573150bd0',
+                111,
+                '/assets/themes/app/images/mark.svg',
             ),
             ...(new AssetsPart12())->all(),
         ];

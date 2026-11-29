@@ -78,8 +78,8 @@ if (($arguments[1] ?? '') !== 'serve') {
         $sites,
         $comparer,
         $gateUser,
-        $browser,
         new NativeSitePasses(
+            $browser,
             new NativeSiteProfiledPass($comparer, $browser),
             new NativeSiteSocketPass($builder, $sites, new WebSocketPlayer()),
         ),

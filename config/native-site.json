@@ -1027,6 +1027,15 @@
             "captures": false
         },
         {
+            "name": "chat, the lobby page whose script opens the socket",
+            "method": "GET",
+            "path": "/chat",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
             "name": "ledger meter, hidden",
             "method": "GET",
             "path": "/ledger/meter?level=0",

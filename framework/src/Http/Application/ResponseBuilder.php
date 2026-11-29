@@ -22,7 +22,8 @@ use function str_starts_with;
  * declared return. Every HTML response it makes carries a strict
  * Content-Security-Policy (#173): scripts, styles, fonts and connections from
  * the site itself only, so no inline script or style runs. Tessera's csp build
- * and the HTML lint (#170) keep pages within it.
+ * and the HTML lint (#170) keep pages within it. A socket server on another
+ * origin (#32) is named as one more connection source.
  */
 final readonly class ResponseBuilder
 {
@@ -35,10 +36,13 @@ final readonly class ResponseBuilder
     /**
      * @param ResponseFactoryInterface $responseFactory Makes the response.
      * @param StreamFactoryInterface   $streamFactory   Makes its body.
+     * @param string                   $connect         A socket server the pages connect to besides the site,
+     *                                                  `SocketConfig::$url` (validated there); empty for none.
      */
     public function __construct(
         private ResponseFactoryInterface $responseFactory,
         private StreamFactoryInterface $streamFactory,
+        private string $connect = '',
     ) {
     }
 
@@ -120,6 +124,16 @@ final readonly class ResponseBuilder
     }
 
     /**
+     * @return string The policy, with `connect-src` naming the socket server when one is set.
+     */
+    private function policy(): string
+    {
+        return $this->connect === ''
+            ? self::POLICY
+            : self::POLICY . "; connect-src 'self' " . $this->connect;
+    }
+
+    /**
      * @param int    $status      The status.
      * @param string $contentType The response media type.
      *
@@ -133,7 +147,7 @@ final readonly class ResponseBuilder
         $response = $this->withHeader($response, 'Cache-Control', 'private, no-store');
 
         return str_starts_with($contentType, 'text/html')
-            ? $this->withHeader($response, 'Content-Security-Policy', self::POLICY)
+            ? $this->withHeader($response, 'Content-Security-Policy', $this->policy())
             : $response;
     }
 
