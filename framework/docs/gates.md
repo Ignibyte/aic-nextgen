@@ -100,7 +100,10 @@ each `send` (`frame` text, binary or ping, its `data`, and `read`, the frames to
 transcript is the status line, then `text:`, `pong:` and `close:<code>:<reason>` entries, `timeout`
 and `eof`; two transcripts that differ fail, prefixed `SOCKET`. So does a PHP upgrade answering
 another status than the conversation's `status`, and a socket in `build/surface.json` that no
-conversation opens with 101 (`UNOPENED`).
+conversation opens with 101 (`UNOPENED`). Both socket servers start before the kept browser tests, and
+both sites and both servers run with `AIC_SOCKET_ORIGINS` (the two sites' origins) and `AIC_SOCKET_URL`
+(the compiled socket server), so a test's page opens its socket on the compiled server
+(`tests/browser/chat.spec.ts`).
 
 The base NEON files include PHP configs that register the actual PHPStan rules and tagged
 architecture services. PHPat's attributed callables return every named architecture rule. PHPCS

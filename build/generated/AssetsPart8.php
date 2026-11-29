@@ -22,15 +22,15 @@ final readonly class AssetsPart8
     {
         return [
             new PublicAsset(
-                'theme_app/components/scaffold-gauge.js',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
-                    . 'app/components/scaffold-gauge.js',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/comp'
-                    . 'onents/scaffold-gauge.js',
+                'theme_app/components/meter.js',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                    . 'app/components/meter.js',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/comp'
+                    . 'onents/meter.js',
                 'text/javascript; charset=utf-8',
-                '5f384aef5a656a4a071e9cac3808b8f7c897c9a7af0803842ff4b4ac3400ff97',
-                558,
-                '/assets/themes/app/components/scaffold-gauge.js',
+                'c1fba4378c4760eef99120df75224a546d48e77ccdac09e268161db3c74df181',
+                1_007,
+                '/assets/themes/app/components/meter.js',
             ),
             ...(new AssetsPart9())->all(),
         ];

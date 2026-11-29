@@ -22,15 +22,15 @@ final readonly class AssetsPart7
     {
         return [
             new PublicAsset(
-                'theme_app/components/meter.js',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/'
-                    . 'app/components/meter.js',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/themes/app/comp'
-                    . 'onents/meter.js',
+                'theme_app/components/chat-room.js',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                    . 'app/components/chat-room.js',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/comp'
+                    . 'onents/chat-room.js',
                 'text/javascript; charset=utf-8',
-                'c1fba4378c4760eef99120df75224a546d48e77ccdac09e268161db3c74df181',
-                1_007,
-                '/assets/themes/app/components/meter.js',
+                '99b56ef01d6a84b920cade7f42514e8c24afb3f2c511c946c515ea12c97e2187',
+                1_924,
+                '/assets/themes/app/components/chat-room.js',
             ),
             ...(new AssetsPart8())->all(),
         ];

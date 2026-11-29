@@ -47,8 +47,8 @@ final readonly class NativeSiteGate
      * @param NativeSiteSites    $nativeSiteSites    Starts and stops the two sites.
      * @param NativeSiteComparer $nativeSiteComparer Sends the steps and compares the answers.
      * @param GateUser           $gateUser           Gives the signed-in steps their user.
-     * @param NativeSiteBrowser  $nativeSiteBrowser  Runs the kept browser tests against the compiled site (#174).
-     * @param NativeSitePasses   $nativeSitePasses   The socket conversations (#32), then the profiled pass (#234).
+     * @param NativeSitePasses   $nativeSitePasses   The kept browser tests (#174), the socket conversations (#32)
+     *                                               and the profiled pass (#234).
      * @param NativeSiteScript   $nativeSiteScript   The steps.
      * @param NativeSiteHtml     $nativeSiteHtml     Lints the PHP site's HTML answers (#170).
      * @param NativeSiteCoverage $nativeSiteCoverage Finds the GET routes no step reaches (#171).
@@ -59,7 +59,6 @@ final readonly class NativeSiteGate
         private NativeSiteSites $nativeSiteSites,
         private NativeSiteComparer $nativeSiteComparer,
         private GateUser $gateUser,
-        private NativeSiteBrowser $nativeSiteBrowser,
         private NativeSitePasses $nativeSitePasses,
         private NativeSiteScript $nativeSiteScript = new NativeSiteScript(),
         private NativeSiteHtml $nativeSiteHtml = new NativeSiteHtml(),
@@ -200,9 +199,13 @@ final readonly class NativeSiteGate
 
         $password = $this->gateUser->create($root, $nativeSiteSetup->env, $this->console($root));
         $answers = $this->nativeSiteComparer->both($nativeSiteSetup, $steps, $password, $root, $nativeSiteSetup->env);
-        $nativeOrigin = 'http://127.0.0.1:' . $nativeSiteSetup->nativePort;
-        $browser = $this->nativeSiteBrowser->findings($root, $nativeOrigin, $nativeSiteSetup->env, $password);
-        [$profiled, $sockets] = $this->nativeSitePasses->run($root, $workDir, $nativeSiteSetup, $password, $this->nativeSiteSites);
+        [$browser, $profiled, $sockets] = $this->nativeSitePasses->run(
+            $root,
+            $workDir,
+            $nativeSiteSetup,
+            $password,
+            $this->nativeSiteSites,
+        );
 
         return $this->judged($root, $steps, $answers, $browser, $profiled, $sockets, [$stdout, $stderr]);
     }

@@ -23,8 +23,8 @@ final readonly class AssetsPart1
         return [
             new PublicAsset(
                 'app/styles',
-                '/assets/bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/aic.css',
-                'bc2c03d35b460b256a7ae394859ac00724081af4260a33e43778972dca575eb1/aic.css',
+                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/aic.css',
+                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/aic.css',
                 'text/css; charset=utf-8',
                 '1269a6da9805e5edc1724ee40733dcffb9fad0a00e72ea45d0d812edd04882c1',
                 6_531,

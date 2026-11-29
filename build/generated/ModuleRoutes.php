@@ -26,6 +26,7 @@ final readonly class ModuleRoutes
         $routeCollector = (new SiteRoutesPart2())->add($routeCollector);
         $routeCollector = (new AccountRoutes())->add($routeCollector);
         $routeCollector = (new AccountRoutesPart2())->add($routeCollector);
+        $routeCollector = (new ChatRoutes())->add($routeCollector);
         $routeCollector = (new LedgerRoutes())->add($routeCollector);
         $routeCollector = (new LedgerRoutesPart2())->add($routeCollector);
         $routeCollector = (new NoteRoutes())->add($routeCollector);

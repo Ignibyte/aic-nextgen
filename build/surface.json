@@ -241,6 +241,14 @@
             "path": "/oauth/authorize"
         },
         {
+            "handler": "App\\Chat\\Controller\\ChatPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "chat",
+            "needs": "",
+            "path": "/chat"
+        },
+        {
             "handler": "App\\Ledger\\Controller\\LedgerGuardsApi",
             "kind": "Api",
             "method": "GET",
@@ -1161,6 +1169,10 @@
             },
             {
                 "kind": "Script",
+                "path": "themes/app/assets/components/chat-room.js"
+            },
+            {
+                "kind": "Script",
                 "path": "themes/app/assets/components/meter.js"
             },
             {
@@ -1193,6 +1205,11 @@
                 "component": "App\\Theme\\Components\\AuditView\\AuditView",
                 "generated": "build/generated/templates/themes/app/components/AuditView/audit-view.phtml",
                 "source": "themes/app/components/AuditView/audit-view.phtml"
+            },
+            {
+                "component": "App\\Theme\\Components\\ChatRoom\\ChatRoom",
+                "generated": "build/generated/templates/themes/app/components/ChatRoom/chat-room.phtml",
+                "source": "themes/app/components/ChatRoom/chat-room.phtml"
             },
             {
                 "component": "App\\Theme\\Components\\Feed\\Feed",

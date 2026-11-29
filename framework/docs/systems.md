@@ -369,11 +369,12 @@ See [security.md](security.md) for sessions, form guards, uploads, auth and secr
 - `AIC\Socket`: the socket server (#32), the one process that holds every WebSocket, so no site
   worker is held by one. `bin/aic socket:serve [--host=] [--port=] [--seconds=]` (`SocketServeCommand`,
   built by `PushRoots`, which `ConsoleContext::push()` gives) listens on `AppConfig::$sockets`
-  (`SocketConfig`: address, `maxFrameBytes`, `maxConnections`, `tickMs`) and runs `SocketServer`, one
+  (`SocketConfig`: address, `maxFrameBytes`, `maxConnections`, `tickMs`, `origins`, `url`) and runs `SocketServer`, one
   `stream_select` loop over the listener and every connection, written in AIC's PHP so it compiles
   as the site does. `SocketUpgrade` reads an upgrade (`UpgradeParser`, `UpgradeHead`) and
   `SocketAdmission` answers it: 101 by RFC 6455's accept key (`Handshake`) when the path is a
-  declared socket, the `Origin` is the `Host`, and the route's `needs:` holds for the user the
+  declared socket, the `Origin` is the `Host` or one of `SocketConfig::$origins` (each `http(s)://host[:port]`),
+  and the route's `needs:` holds for the user the
   `__Host-aic_session` cookie's session holds, read once; 400, 403, 404 or 503 otherwise.
   `FrameDispatch` reads each frame (`FrameCodec`, `WireFrame`): masked client frames of 7, 16 or
   64-bit lengths, fragments joined, ping answered, close echoed; a binary frame closes 1003, a
@@ -382,7 +383,10 @@ See [security.md](security.md) for sessions, form guards, uploads, auth and secr
   `ConnectionWriter`; `Connections` is the one table the loop changes. `SocketFanout` listens on
   `aic_broadcasts` and after each notification sends every newer row to the connections hearing its
   channel, so one `Broadcaster::publish()` reaches broadcast streams and sockets alike. The generated
-  `<M>Sockets` and `ModuleSockets` wire each socket on the console side (`SocketWiring`).
+  `<M>Sockets` and `ModuleSockets` wire each socket on the console side (`SocketWiring`). A page reaches
+  a socket from a component script: `SocketConfig::$url` (`ws(s)://host[:port]`, empty for the page's own
+  host through the proxy) is the base it connects to, and the HTML policy names it in `connect-src`; the
+  `chat` fixture's `/chat` and its theme component `ChatRoom` are the example.
 
 ## The layer ladder
 

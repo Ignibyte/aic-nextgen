@@ -11,9 +11,9 @@ use AIC\Component\Domain\ThemeLayout;
 use AIC\Component\Domain\ThemePage;
 use AIC\Component\Exception\UnknownComponent;
 use App\Theme\Components\AuditView\AuditView;
+use App\Theme\Components\ChatRoom\ChatRoom;
 use App\Theme\Components\Feed\Feed;
 use App\Theme\Components\FeedEntry\FeedEntry;
-use App\Theme\Components\GreetingStatus\GreetingStatus;
 use Override;
 
 /**
@@ -45,9 +45,9 @@ final readonly class ThemeTemplatesPart1 implements ComponentTemplates
             $component instanceof ThemeLayout => (new ThemeHtmlTemplate())->render($component, $renderPass),
             $component instanceof ThemePage => (new ThemePageTemplate())->render($component, $renderPass),
             $component instanceof AuditView => $this->renderAuditView($component, $renderPass),
+            $component instanceof ChatRoom => $this->renderChatRoom($component, $renderPass),
             $component instanceof Feed => $this->renderFeed($component, $renderPass),
             $component instanceof FeedEntry => $this->renderFeedEntry($component, $renderPass),
-            $component instanceof GreetingStatus => $this->renderGreetingStatus($component, $renderPass),
             default => $this->componentTemplates->compose($component, $renderPass),
         };
     }
@@ -64,6 +64,22 @@ final readonly class ThemeTemplatesPart1 implements ComponentTemplates
     {
         $renderPass->open($auditView);
         require __DIR__ . '/templates/themes/app/components/AuditView/audit-view.phtml';
+
+        return $renderPass->close();
+    }
+
+    /**
+     * @param ChatRoom   $chatRoom   The component; its template reads it.
+     * @param RenderPass $renderPass The pass its template writes through.
+     *
+     * @throws UnknownComponent When a child has no template.
+     *
+     * @return string Its markup, from templates/themes/app/components/ChatRoom/chat-room.phtml.
+     */
+    private function renderChatRoom(ChatRoom $chatRoom, RenderPass $renderPass): string
+    {
+        $renderPass->open($chatRoom);
+        require __DIR__ . '/templates/themes/app/components/ChatRoom/chat-room.phtml';
 
         return $renderPass->close();
     }
@@ -96,22 +112,6 @@ final readonly class ThemeTemplatesPart1 implements ComponentTemplates
     {
         $renderPass->open($feedEntry);
         require __DIR__ . '/templates/themes/app/components/FeedEntry/feed-entry.phtml';
-
-        return $renderPass->close();
-    }
-
-    /**
-     * @param GreetingStatus $greetingStatus The component; its template reads it.
-     * @param RenderPass     $renderPass     The pass its template writes through.
-     *
-     * @throws UnknownComponent When a child has no template.
-     *
-     * @return string Its markup, from templates/themes/app/components/GreetingStatus/greeting-status.phtml.
-     */
-    private function renderGreetingStatus(GreetingStatus $greetingStatus, RenderPass $renderPass): string
-    {
-        $renderPass->open($greetingStatus);
-        require __DIR__ . '/templates/themes/app/components/GreetingStatus/greeting-status.phtml';
 
         return $renderPass->close();
     }

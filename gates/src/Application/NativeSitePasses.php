@@ -10,18 +10,20 @@ use InvalidArgumentException;
 use function count;
 
 /**
- * gate:23's passes after the plain steps and the browser tests: the socket conversations (#32), played while the sites
- * still run, then, with every server stopped, the profiled steps on both sites started again with the profiler on
- * (#234).
+ * gate:23's passes after the plain steps: both socket servers opened (#32), the kept browser tests on the compiled
+ * site (#174), whose pages may open a socket, the socket conversations played while every server still runs, then,
+ * with every server stopped, the profiled steps on both sites started again with the profiler on (#234).
  */
 final readonly class NativeSitePasses
 {
     /**
+     * @param NativeSiteBrowser      $nativeSiteBrowser      Runs the kept browser tests against the compiled site.
      * @param NativeSiteProfiledPass $nativeSiteProfiledPass The profiled pass.
      * @param NativeSiteSocketPass   $nativeSiteSocketPass   The socket pass.
      * @param NativeSiteScript       $nativeSiteScript       Reads the profiled steps.
      */
     public function __construct(
+        private NativeSiteBrowser $nativeSiteBrowser,
         private NativeSiteProfiledPass $nativeSiteProfiledPass,
         private NativeSiteSocketPass $nativeSiteSocketPass,
         private NativeSiteScript $nativeSiteScript = new NativeSiteScript(),
@@ -29,8 +31,8 @@ final readonly class NativeSitePasses
     }
 
     /**
-     * Runs both passes, the profiled one first in the answer: each answers what it ran, its differences and its
-     * other findings.
+     * Runs the browser tests and both passes: the browser tests answer how many ran and their failures, each pass
+     * what it ran, its differences and its other findings.
      *
      * @param string          $root            Repo-root absolute path.
      * @param string          $workDir         The native site's work directory.
@@ -38,7 +40,8 @@ final readonly class NativeSitePasses
      * @param string          $password        The gate user's password.
      * @param NativeSiteSites $nativeSiteSites The running sites, stopped here.
      *
-     * @return array{array{int, list<string>, list<string>}, array{int, list<string>, list<string>}} Both passes.
+     * @return array{array{int, list<string>}, array{int, list<string>, list<string>}, array{int, list<string>,
+     *     list<string>}} The browser tests, the profiled pass and the socket pass.
      */
     public function run(
         string $root,
@@ -47,10 +50,13 @@ final readonly class NativeSitePasses
         string $password,
         NativeSiteSites $nativeSiteSites,
     ): array {
-        $sockets = $this->nativeSiteSocketPass->run($root, $workDir, $nativeSiteSetup);
+        $opened = $this->nativeSiteSocketPass->open($root, $workDir, $nativeSiteSetup);
+        $origin = 'http://127.0.0.1:' . $nativeSiteSetup->nativePort;
+        $browser = $this->nativeSiteBrowser->findings($root, $origin, $nativeSiteSetup->env, $password);
+        $sockets = $this->nativeSiteSocketPass->run($nativeSiteSetup, $opened);
         $nativeSiteSites->stop();
 
-        return [$this->profiled($root, $workDir, $nativeSiteSetup, $password, $nativeSiteSites), $sockets];
+        return [$browser, $this->profiled($root, $workDir, $nativeSiteSetup, $password, $nativeSiteSites), $sockets];
     }
 
     /**

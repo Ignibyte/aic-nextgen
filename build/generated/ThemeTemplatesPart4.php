@@ -8,10 +8,10 @@ use AIC\Component\Application\ComponentTemplates;
 use AIC\Component\Application\RenderPass;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Exception\UnknownComponent;
+use App\Theme\Components\Prose\Prose;
 use App\Theme\Components\ScaffoldAboutView\ScaffoldAboutView;
 use App\Theme\Components\ScaffoldCard\ScaffoldCard;
 use App\Theme\Components\ScaffoldGauge\ScaffoldGauge;
-use App\Theme\Components\SiteNav\SiteNav;
 use Override;
 
 /**
@@ -40,12 +40,28 @@ final readonly class ThemeTemplatesPart4 implements ComponentTemplates
     public function compose(Component $component, RenderPass $renderPass): string
     {
         return match (true) {
+            $component instanceof Prose => $this->renderProse($component, $renderPass),
             $component instanceof ScaffoldAboutView => $this->renderScaffoldAboutView($component, $renderPass),
             $component instanceof ScaffoldCard => $this->renderScaffoldCard($component, $renderPass),
             $component instanceof ScaffoldGauge => $this->renderScaffoldGauge($component, $renderPass),
-            $component instanceof SiteNav => $this->renderSiteNav($component, $renderPass),
             default => $this->componentTemplates->compose($component, $renderPass),
         };
+    }
+
+    /**
+     * @param Prose      $prose      The component; its template reads it.
+     * @param RenderPass $renderPass The pass its template writes through.
+     *
+     * @throws UnknownComponent When a child has no template.
+     *
+     * @return string Its markup, from templates/themes/app/components/Prose/prose.phtml.
+     */
+    private function renderProse(Prose $prose, RenderPass $renderPass): string
+    {
+        $renderPass->open($prose);
+        require __DIR__ . '/templates/themes/app/components/Prose/prose.phtml';
+
+        return $renderPass->close();
     }
 
     /**
@@ -92,22 +108,6 @@ final readonly class ThemeTemplatesPart4 implements ComponentTemplates
     {
         $renderPass->open($scaffoldGauge);
         require __DIR__ . '/templates/themes/app/components/ScaffoldGauge/scaffold-gauge.phtml';
-
-        return $renderPass->close();
-    }
-
-    /**
-     * @param SiteNav    $siteNav    The component; its template reads it.
-     * @param RenderPass $renderPass The pass its template writes through.
-     *
-     * @throws UnknownComponent When a child has no template.
-     *
-     * @return string Its markup, from templates/themes/app/components/SiteNav/site-nav.phtml.
-     */
-    private function renderSiteNav(SiteNav $siteNav, RenderPass $renderPass): string
-    {
-        $renderPass->open($siteNav);
-        require __DIR__ . '/templates/themes/app/components/SiteNav/site-nav.phtml';
 
         return $renderPass->close();
     }

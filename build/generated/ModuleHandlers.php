@@ -41,9 +41,9 @@ final readonly class ModuleHandlers
             (new AccountHandlers($this->handlerContext))->byId(),
             (new AccountHandlersPart2($this->handlerContext))->byId(),
             (new AccountHandlersPart3($this->handlerContext))->byId(),
+            (new ChatHandlers($this->handlerContext))->byId(),
             (new LedgerHandlers($this->handlerContext))->byId(),
             (new LedgerHandlersPart2($this->handlerContext))->byId(),
-            (new LedgerHandlersPart3($this->handlerContext))->byId(),
             (new ModuleHandlersPart2($this->handlerContext))->byId(),
         );
     }

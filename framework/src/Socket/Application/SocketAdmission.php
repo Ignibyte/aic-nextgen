@@ -13,27 +13,31 @@ use AIC\Session\Contracts\SessionStore;
 use AIC\Session\Domain\StringMapJson;
 use AIC\Socket\Domain\Admission;
 use AIC\Socket\Domain\Handshake;
+use AIC\Socket\Domain\SocketConfig;
 use AIC\Socket\Domain\SocketEntry;
 use AIC\Socket\Domain\UpgradeHead;
 
+use function in_array;
 use function strtolower;
 
 /**
  * Who may open a connection (#32): a version-13 upgrade to a declared socket
- * whose `Origin` names the host it was sent to, so another site's page cannot
- * open one with a visitor's cookie, by the user the session cookie holds when
+ * whose `Origin` names the host it was sent to or is one of the config's
+ * `origins`, so another site's page cannot open one with a visitor's cookie, by the user the session cookie holds when
  * the socket's `needs:` holds for them. The session is read once, here; a
  * bearer token is not read, as a browser cannot send one on an upgrade.
  */
 final readonly class SocketAdmission
 {
     /**
+     * @param SocketConfig  $socketConfig  The origins admitted besides the upgrade's own host.
      * @param SessionStore  $sessionStore  The sessions.
      * @param PostgresRoles $postgresRoles A signed-in user's permissions.
      * @param StringMapJson $stringMapJson Reads a session's payload.
      * @param Handshake     $handshake     Reads the upgrade.
      */
     public function __construct(
+        private SocketConfig $socketConfig,
         private SessionStore $sessionStore,
         private PostgresRoles $postgresRoles,
         private StringMapJson $stringMapJson = new StringMapJson(),
@@ -63,7 +67,7 @@ final readonly class SocketAdmission
 
         $user = $this->user($upgradeHead);
 
-        return $this->sameOrigin($upgradeHead) && $this->allowed($entry->needs, $user)
+        return $this->admitted($upgradeHead) && $this->allowed($entry->needs, $user)
             ? new Admission(101, 'Switching Protocols', $user)
             : new Admission(403, 'Forbidden');
     }
@@ -71,14 +75,15 @@ final readonly class SocketAdmission
     /**
      * @param UpgradeHead $upgradeHead The upgrade request.
      *
-     * @return bool Whether its `Origin` is its `Host` over http or https.
+     * @return bool Whether its `Origin` is its `Host` over http or https, or one of the config's origins.
      */
-    private function sameOrigin(UpgradeHead $upgradeHead): bool
+    private function admitted(UpgradeHead $upgradeHead): bool
     {
         $origin = strtolower($upgradeHead->header('origin'));
         $host = strtolower($upgradeHead->header('host'));
 
-        return $host !== '' && ($origin === 'https://' . $host || $origin === 'http://' . $host);
+        return ($host !== '' && ($origin === 'https://' . $host || $origin === 'http://' . $host))
+            || ($origin !== '' && in_array($origin, $this->socketConfig->origins, true));
     }
 
     /**

@@ -11,7 +11,9 @@ describes enhanced requests.
 Every HTML response `AIC\Http\Application\ResponseBuilder` makes carries `ResponseBuilder::POLICY`
 (#173): `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self';
 form-action 'self'; frame-ancestors 'none'`. No inline script, inline style or other origin runs.
-Load scripts and styles from the theme's assets; Tessera's csp build needs nothing more.
+Load scripts and styles from the theme's assets; Tessera's csp build needs nothing more. When
+`AppConfig::$sockets->url` names a socket server on another origin (#32), the policy ends with
+`; connect-src 'self' <url>`, so a page's script may open a WebSocket there and nowhere else.
 
 ## Sessions
 

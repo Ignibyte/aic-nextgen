@@ -39,6 +39,12 @@ declare(strict_types=1);
  * module's /oauth/authorize is the consent page. Since #352 a client may
  * register itself at /oauth/register with a bearer token holding
  * oauth.register, and hold at most account.audit and ledger.mcp.
+ *
+ * The socket server (#32): AIC_SOCKET_ORIGINS names, comma-separated, the
+ * other origins whose pages may open a socket, and AIC_SOCKET_URL where a
+ * page connects; gate:23 sets both, since its sites and socket servers listen
+ * on ports of their own. Unset, a page connects to its own host, through the
+ * proxy, and only that host's pages are admitted.
  */
 
 use AIC\Auth\Domain\OidcProvider;
@@ -51,6 +57,7 @@ use AIC\HttpClient\Domain\Upstream;
 use AIC\HttpClient\Domain\Upstreams;
 use AIC\OAuth\Domain\ClientRegistration;
 use AIC\OAuth\Domain\OAuthServer;
+use AIC\Socket\Domain\SocketConfig;
 use AIC\Tessera\Domain\TesseraRelease;
 
 $setting = static function (string $name, string $default): string {
@@ -62,6 +69,7 @@ $setting = static function (string $name, string $default): string {
 };
 
 $stub = $setting('AIC_UPSTREAM_STUB', 'http://127.0.0.1:8095');
+$socketOrigins = $setting('AIC_SOCKET_ORIGINS', '');
 
 return new AppConfig(
     name: 'AIC nextgen',
@@ -95,5 +103,9 @@ return new AppConfig(
         'https://aic-nextgen.ddev.site:8843',
         registration: ClientRegistration::Scoped,
         registrationScopes: ['account.audit', 'ledger.mcp'],
+    ),
+    sockets: new SocketConfig(
+        origins: $socketOrigins === '' ? [] : explode(',', $socketOrigins),
+        url: $setting('AIC_SOCKET_URL', ''),
     ),
 );

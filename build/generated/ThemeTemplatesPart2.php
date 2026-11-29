@@ -9,9 +9,9 @@ use AIC\Component\Application\RenderPass;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Exception\UnknownComponent;
 use App\Theme\Components\Greetings\Greetings;
+use App\Theme\Components\GreetingStatus\GreetingStatus;
 use App\Theme\Components\Home\Home;
 use App\Theme\Components\LineList\LineList;
-use App\Theme\Components\Meter\Meter;
 use Override;
 
 /**
@@ -40,12 +40,28 @@ final readonly class ThemeTemplatesPart2 implements ComponentTemplates
     public function compose(Component $component, RenderPass $renderPass): string
     {
         return match (true) {
+            $component instanceof GreetingStatus => $this->renderGreetingStatus($component, $renderPass),
             $component instanceof Greetings => $this->renderGreetings($component, $renderPass),
             $component instanceof Home => $this->renderHome($component, $renderPass),
             $component instanceof LineList => $this->renderLineList($component, $renderPass),
-            $component instanceof Meter => $this->renderMeter($component, $renderPass),
             default => $this->componentTemplates->compose($component, $renderPass),
         };
+    }
+
+    /**
+     * @param GreetingStatus $greetingStatus The component; its template reads it.
+     * @param RenderPass     $renderPass     The pass its template writes through.
+     *
+     * @throws UnknownComponent When a child has no template.
+     *
+     * @return string Its markup, from templates/themes/app/components/GreetingStatus/greeting-status.phtml.
+     */
+    private function renderGreetingStatus(GreetingStatus $greetingStatus, RenderPass $renderPass): string
+    {
+        $renderPass->open($greetingStatus);
+        require __DIR__ . '/templates/themes/app/components/GreetingStatus/greeting-status.phtml';
+
+        return $renderPass->close();
     }
 
     /**
@@ -92,22 +108,6 @@ final readonly class ThemeTemplatesPart2 implements ComponentTemplates
     {
         $renderPass->open($lineList);
         require __DIR__ . '/templates/themes/app/components/LineList/line-list.phtml';
-
-        return $renderPass->close();
-    }
-
-    /**
-     * @param Meter      $meter      The component; its template reads it.
-     * @param RenderPass $renderPass The pass its template writes through.
-     *
-     * @throws UnknownComponent When a child has no template.
-     *
-     * @return string Its markup, from templates/themes/app/components/Meter/meter.phtml.
-     */
-    private function renderMeter(Meter $meter, RenderPass $renderPass): string
-    {
-        $renderPass->open($meter);
-        require __DIR__ . '/templates/themes/app/components/Meter/meter.phtml';
 
         return $renderPass->close();
     }

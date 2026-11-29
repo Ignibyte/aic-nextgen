@@ -22,9 +22,9 @@ use const PHP_EOL;
 
 /**
  * gate:23's socket pass (#32): the compiled socket server (`bootstrap/socket.php` over the site's bundle) beside
- * `bin/aic socket:serve`, each conversation of the script's `sockets` played on PHP's and then on the compiled one,
- * and their transcripts compared. A conversation's upgrade must answer the status it names on PHP, and every socket
- * the surface declares needs a conversation that opens it.
+ * `bin/aic socket:serve`, both opened before the kept browser tests, then each conversation of the script's
+ * `sockets` played on PHP's and then on the compiled one, and their transcripts compared. A conversation's upgrade
+ * must answer the status it names on PHP, and every socket the surface declares needs a conversation that opens it.
  */
 final readonly class NativeSiteSocketPass
 {
@@ -56,44 +56,47 @@ final readonly class NativeSiteSocketPass
     }
 
     /**
+     * Builds and starts both socket servers when the script names conversations, before the kept browser tests, so
+     * a page's script can open a socket too.
+     *
      * @param string          $root            The app's root.
      * @param string          $workDir         The native site's work directory, its bundle written.
      * @param NativeSiteSetup $nativeSiteSetup The ports and environment.
      *
-     * @return array{int, list<string>, list<string>} The conversations played, their differences and the other
-     *                                                findings; nothing when the script names none and no socket is
-     *                                                declared.
+     * @return array{list<SocketConversation>, list<string>} The conversations to play, none when the script names
+     *                                                       none or a server is not up, and the findings so far.
      */
-    public function run(string $root, string $workDir, NativeSiteSetup $nativeSiteSetup): array
+    public function open(string $root, string $workDir, NativeSiteSetup $nativeSiteSetup): array
     {
         try {
             $conversations = $this->nativeSocketScript->conversations($root);
             $unopened = self::unopened($this->nativeSiteRoutes->sockets($root), $conversations);
         } catch (InvalidArgumentException $invalidArgumentException) {
-            return [0, [], ['SOCKETS ' . $invalidArgumentException->getMessage()]];
+            return [[], ['SOCKETS ' . $invalidArgumentException->getMessage()]];
         }
 
-        return $conversations === []
-            ? [0, [], $unopened]
-            : $this->played($root, $workDir, $nativeSiteSetup, [$conversations, $unopened]);
+        $problem = $conversations === []
+            ? ''
+            : $this->started($root, $workDir, $nativeSiteSetup);
+
+        return $problem === ''
+            ? [$conversations, $unopened]
+            : [[], [...$unopened, $problem]];
     }
 
     /**
-     * @param string                                        $root            The app's root.
-     * @param string                                        $workDir         The native site's work directory.
      * @param NativeSiteSetup                               $nativeSiteSetup The ports.
-     * @param array{list<SocketConversation>, list<string>} $script          The conversations, then the declared
-     *                                                                       sockets none opens.
+     * @param array{list<SocketConversation>, list<string>} $opened          What {@see open()} answered.
      *
-     * @return array{int, list<string>, list<string>} What {@see run()} answers.
+     * @return array{int, list<string>, list<string>} The conversations played, their differences and the other
+     *                                                findings.
      */
-    private function played(string $root, string $workDir, NativeSiteSetup $nativeSiteSetup, array $script): array
+    public function run(NativeSiteSetup $nativeSiteSetup, array $opened): array
     {
-        [$conversations, $unopened] = $script;
-        $problem = $this->started($root, $workDir, $nativeSiteSetup);
+        [$conversations, $findings] = $opened;
 
-        if ($problem !== '') {
-            return [0, [], [...$unopened, $problem]];
+        if ($conversations === []) {
+            return [0, [], $findings];
         }
 
         $php = $this->transcripts($conversations, $nativeSiteSetup->socketPorts[0]);
@@ -103,7 +106,7 @@ final readonly class NativeSiteSocketPass
         return [
             count($conversations),
             self::differences($conversations, $php, $native),
-            [...$unopened, ...self::refused($conversations, $php)],
+            [...$findings, ...self::refused($conversations, $php)],
         ];
     }
 

@@ -6,6 +6,14 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **A chat page over the socket server: WebSockets, part 3** (#32). `SocketConfig` takes `origins`, the other site
+  origins whose pages may open a connection beside the upgrade's own host, and `url`, the `ws(s)://host[:port]` a page
+  connects to; both are validated, and an HTML response's Content-Security-Policy adds `connect-src 'self' <url>` when
+  the URL is set. The fixture reads them from `AIC_SOCKET_ORIGINS` and `AIC_SOCKET_URL`. The `chat` module's `/chat`
+  renders the theme component `ChatRoom`, whose script joins the lobby over `/ws/chat` and lists what is said. gate:23
+  sets both variables, starts the socket servers before the kept browser tests, and `tests/browser/chat.spec.ts` sends
+  a line from one page and sees it on two, on the compiled site and the compiled socket server.
+
 - **The compiled socket server, gate:23's socket conversations and make:socket: WebSockets, part 2** (#32).
   `bootstrap/socket.php` (shipped by ignibyte/aic-framework's scaffold) runs `socket:serve` from the console kernel,
   under PHP and compiled over the site's bundle as a second native program. gate:23 builds that program when

@@ -8,10 +8,10 @@ use AIC\Component\Application\ComponentTemplates;
 use AIC\Component\Application\RenderPass;
 use AIC\Component\Contracts\Component;
 use AIC\Component\Exception\UnknownComponent;
+use App\Theme\Components\Meter\Meter;
 use App\Theme\Components\NoteCard\NoteCard;
 use App\Theme\Components\NoteList\NoteList;
 use App\Theme\Components\Panel\Panel;
-use App\Theme\Components\Prose\Prose;
 use Override;
 
 /**
@@ -40,12 +40,28 @@ final readonly class ThemeTemplatesPart3 implements ComponentTemplates
     public function compose(Component $component, RenderPass $renderPass): string
     {
         return match (true) {
+            $component instanceof Meter => $this->renderMeter($component, $renderPass),
             $component instanceof NoteCard => $this->renderNoteCard($component, $renderPass),
             $component instanceof NoteList => $this->renderNoteList($component, $renderPass),
             $component instanceof Panel => $this->renderPanel($component, $renderPass),
-            $component instanceof Prose => $this->renderProse($component, $renderPass),
             default => $this->componentTemplates->compose($component, $renderPass),
         };
+    }
+
+    /**
+     * @param Meter      $meter      The component; its template reads it.
+     * @param RenderPass $renderPass The pass its template writes through.
+     *
+     * @throws UnknownComponent When a child has no template.
+     *
+     * @return string Its markup, from templates/themes/app/components/Meter/meter.phtml.
+     */
+    private function renderMeter(Meter $meter, RenderPass $renderPass): string
+    {
+        $renderPass->open($meter);
+        require __DIR__ . '/templates/themes/app/components/Meter/meter.phtml';
+
+        return $renderPass->close();
     }
 
     /**
@@ -92,22 +108,6 @@ final readonly class ThemeTemplatesPart3 implements ComponentTemplates
     {
         $renderPass->open($panel);
         require __DIR__ . '/templates/themes/app/components/Panel/panel.phtml';
-
-        return $renderPass->close();
-    }
-
-    /**
-     * @param Prose      $prose      The component; its template reads it.
-     * @param RenderPass $renderPass The pass its template writes through.
-     *
-     * @throws UnknownComponent When a child has no template.
-     *
-     * @return string Its markup, from templates/themes/app/components/Prose/prose.phtml.
-     */
-    private function renderProse(Prose $prose, RenderPass $renderPass): string
-    {
-        $renderPass->open($prose);
-        require __DIR__ . '/templates/themes/app/components/Prose/prose.phtml';
 
         return $renderPass->close();
     }

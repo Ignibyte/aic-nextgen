@@ -1,0 +1,10 @@
+<?php declare(strict_types=1); /* Escaped from themes/app/components/ChatRoom/chat-room.phtml by composer run build; edit that file, never this one. */ ?>
+<section<?= $renderPass->marks() ?> id="chat" data-mount="/assets/themes/app/components/chat-room.js" data-mount-data="<?= $renderPass->text($chatRoom->data) ?>">
+    <h2>Room <?= $renderPass->text($chatRoom->room) ?></h2>
+    <ul id="chat-log"></ul>
+    <form id="chat-form" action="/chat" method="get" data-enhance="off">
+        <label for="chat-text">Say</label>
+        <input id="chat-text" name="text" maxlength="200" autocomplete="off" required>
+        <button id="chat-send" type="submit">Send</button>
+    </form>
+</section>

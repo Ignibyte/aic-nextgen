@@ -43,8 +43,10 @@ final readonly class SapiServices
 
     /**
      * @param SapiSink $sapiSink Where responses go out: the worker's SAPI calls.
+     * @param string   $connect  A socket server the pages connect to besides the site (#32), `SocketConfig::$url`;
+     *                           empty for none.
      */
-    public function __construct(SapiSink $sapiSink)
+    public function __construct(SapiSink $sapiSink, string $connect = '')
     {
         $uriFactory = new UriFactory();
         $streamFactory = new StreamFactory();
@@ -55,7 +57,7 @@ final readonly class SapiServices
             new InputParser(),
         );
         $this->sapiResponseEmitter = new SapiResponseEmitter($sapiSink);
-        $this->responseBuilder = new ResponseBuilder(new ResponseFactory($streamFactory), $streamFactory);
+        $this->responseBuilder = new ResponseBuilder(new ResponseFactory($streamFactory), $streamFactory, $connect);
     }
 
     /**

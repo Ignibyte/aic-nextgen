@@ -32,7 +32,9 @@ use const PHP_BINARY;
  * one for each site and one for the stub upstream (#305), which both sites
  * reach through AIC_UPSTREAM_STUB with the token `stub-token`. Both sites
  * take the stub webhook's deliveries signed with AIC_WEBHOOK_STUB_SECRET,
- * `stub-webhook-secret` (#321).
+ * `stub-webhook-secret` (#321). Two more ports are the socket servers' (#32):
+ * AIC_SOCKET_ORIGINS admits both sites' pages, and AIC_SOCKET_URL points a
+ * page at the compiled socket server.
  */
 final readonly class LocalNativeSiteSetup
 {
@@ -77,6 +79,8 @@ final readonly class LocalNativeSiteSetup
         $env['AIC_UPSTREAM_STUB'] = 'http://127.0.0.1:' . $ports[0];
         $env['AIC_UPSTREAM_STUB_TOKEN'] = 'stub-token';
         $env['AIC_WEBHOOK_STUB_SECRET'] = 'stub-webhook-secret';
+        $env['AIC_SOCKET_ORIGINS'] = 'http://127.0.0.1:' . $ports[1] . ',http://127.0.0.1:' . $ports[2];
+        $env['AIC_SOCKET_URL'] = 'ws://127.0.0.1:' . $ports[4];
         $maxBodyBytes = $this->maxBodyBytes($root);
 
         return new NativeSiteSetup($env, $database, $reachable, $ports[1], $ports[2], $maxBodyBytes, $ports[0], [$ports[3], $ports[4]]);

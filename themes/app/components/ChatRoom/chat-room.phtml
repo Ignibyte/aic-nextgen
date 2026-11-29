@@ -1,0 +1,10 @@
+<?php /** @var \App\Theme\Components\ChatRoom\ChatRoom $chatRoom */ ?>
+<section id="chat" data-mount="/assets/themes/app/components/chat-room.js" data-mount-data="<?= $chatRoom->data ?>">
+    <h2>Room <?= $chatRoom->room ?></h2>
+    <ul id="chat-log"></ul>
+    <form id="chat-form" action="/chat" method="get" data-enhance="off">
+        <label for="chat-text">Say</label>
+        <input id="chat-text" name="text" maxlength="200" autocomplete="off" required>
+        <button id="chat-send" type="submit">Send</button>
+    </form>
+</section>
