@@ -11,6 +11,7 @@ use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use App\Note\Controller\StockCsv;
 use App\Note\Controller\StockDaysPage;
+use App\Note\Entity\NoteTypes;
 use App\Note\Form\StockQueries;
 use App\Note\Repository\StockReportRepository;
 use App\Note\Service\StockExport;
@@ -42,6 +43,7 @@ final readonly class NoteHandlersPart6
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
         $entityStore = new EntityStore($this->handlerContext->database());
+        $noteTypes = new NoteTypes();
         $stockExport = new StockExport($noteHandlerServices->stockRepository(), $this->handlerContext->roots()->root());
 
         return [
@@ -50,7 +52,7 @@ final readonly class NoteHandlersPart6
                 new StockDaysPage(
                     $this->handlerContext->documents(),
                     $noteHandlerServices->stockRepository(),
-                    new StockReportRepository($entityStore),
+                    new StockReportRepository($entityStore, $noteTypes),
                     new StockReportDay(),
                     new ClockDates(new SystemClock()),
                 ),

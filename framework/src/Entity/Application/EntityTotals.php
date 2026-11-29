@@ -7,23 +7,33 @@ namespace AIC\Entity\Application;
 use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Rows;
+use AIC\Entity\Domain\Aggregate;
+use AIC\Entity\Domain\EntityType;
+use AIC\Entity\Domain\Grouping;
 use InvalidArgumentException;
+
+use function count;
+use function implode;
+use function range;
 
 /**
  * What a query's matching rows add up to (#184): their count, a field's sum
  * and largest value, and a field's distinct values; by group, counts, sums
- * and rounded averages (#209). Sums, averages and maxima come back as text, so
- * a Numeric field's money never passes through a float.
+ * and rounded averages (#209); a report of several named aggregates per group
+ * (#356). Sums, averages and maxima come back as text, so a Numeric field's
+ * money never passes through a float.
  */
 final readonly class EntityTotals
 {
     /**
      * @param Database         $database         The database.
+     * @param EntityType       $entityType       The queried type, for a report's field types.
      * @param EntityJoins      $entityJoins      The query's table and joins.
      * @param EntityConditions $entityConditions The query's conditions.
      */
     public function __construct(
         private Database $database,
+        private EntityType $entityType,
         private EntityJoins $entityJoins,
         private EntityConditions $entityConditions,
     ) {
@@ -158,6 +168,31 @@ final readonly class EntityTotals
         }
 
         return $averages;
+    }
+
+    /**
+     * @param list<Grouping>  $groupings  What the matching rows are grouped by; none for one row over them all.
+     * @param list<Aggregate> $aggregates What each group computes, one at least.
+     *
+     * @throws QueryException           When the query fails.
+     * @throws InvalidArgumentException When there is no aggregate, an alias repeats, or a field is missing or of the
+     *                                  wrong type.
+     *
+     * @return Rows One row per group, ordered by the groupings, each grouping and aggregate under its alias: a count
+     *              as an integer, everything else as text; a group whose key is null is kept.
+     */
+    public function report(array $groupings, array $aggregates): Rows
+    {
+        $aggregateSql = new AggregateSql($this->entityType, $this->entityConditions);
+        $sql = 'SELECT ' . $aggregateSql->columns($groupings, $aggregates) . ' FROM ' . $this->entityJoins->from()
+            . $this->entityConditions->sql();
+
+        if ($groupings !== []) {
+            $positions = implode(', ', range(1, count($groupings)));
+            $sql .= ' GROUP BY ' . $positions . ' ORDER BY ' . $positions;
+        }
+
+        return $this->database->fetchAll($sql, [...$aggregateSql->params($aggregates), ...$this->entityConditions->params()]);
     }
 
     /**

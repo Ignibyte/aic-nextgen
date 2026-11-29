@@ -148,6 +148,12 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   - `totals()` also groups: `countBy(field)`, `sumBy(field, group)` and `averageBy(field, group,
     scale)` (#209), keyed by the group's text, largest first; an average is rounded to `scale`
     places in SQL and comes back as text.
+  - `totals()->report(groupings, aggregates)` reads several named aggregates per group in one query (#356): each
+    `AIC\Entity\Domain\Grouping` is a field (a joined `prefix.field` too) or a Date or Timestamp field of the type
+    folded by `DateBucket::Day`, `Month` or `Year` (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`); each `Aggregate` is a `Count`
+    (of rows, or of a field's values), `Sum`, `Average` (rounded to its scale), `Minimum` or `Maximum`, optionally over
+    only the rows that meet its own conditions (`FILTER`). The rows come ordered by the groupings, a count as an int and
+    the rest as text; a sum, an average or a bucket takes only a field of the type itself.
   - Relations (#306): an `EntityType` declares `relations: [new Relation(...)]`, each named and
     of a `RelationKind`: `HasMany` and `HasOne` (the target's column holding the owner's key),
     `ManyToMany` (through a pivot entity type with its own fields; `key` and `otherKey` are its

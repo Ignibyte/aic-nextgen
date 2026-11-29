@@ -270,7 +270,7 @@ final readonly class EntityQuery
      */
     public function totals(): EntityTotals
     {
-        return new EntityTotals($this->database, $this->entityJoins, $this->entityConditions);
+        return new EntityTotals($this->database, $this->entityType, $this->entityJoins, $this->entityConditions);
     }
 
     /**
