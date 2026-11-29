@@ -249,7 +249,7 @@ runs RFC 6455 frames, and sends each connection the broadcasts on the channels i
 `<M>Sockets` on the console side, and the surface's `sockets`; the fixture is the `chat` module's `/ws/chat`. Part 2: `bootstrap/socket.php`
 compiles over the site's bundle as a second program; gate:23 plays `config/native-site.json`'s `sockets` conversations on
 it and on `bin/aic socket:serve` and fails on a difference; `make:socket` (one channel); DDEV and the Caddyfile route `/ws/`.
-elephc's `stream_select()` empties an array still shared with another (carry #354), so the select set is appended. Part 3:
+Part 3:
 `SocketConfig::$origins` (an allow-list beside the same-host rule) and `$url` (where a page connects; the HTML policy's
 `connect-src` names it), from `AIC_SOCKET_ORIGINS`/`AIC_SOCKET_URL` in `config/app.php`; the `chat` module's `/chat`
 (theme component `ChatRoom`, its script over `/ws/chat`); gate:23 starts the socket servers before the browser tests,
