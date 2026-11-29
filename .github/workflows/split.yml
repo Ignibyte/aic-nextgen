@@ -2,14 +2,19 @@
 # Packagist reads a composer.json at a repository's root, so ignibyte/aic-framework, -gates,
 # -project (#280), -scaffold (#279) and -workflow each get one: Ignibyte/aic-framework,
 # Ignibyte/aic-gates, Ignibyte/aic-project, Ignibyte/aic-scaffold, Ignibyte/aic-workflow.
-# Those repositories take no pull requests; changes land here. AIC_SPLIT_TOKEN is a repository
-# secret that may push to them.
+# Those repositories take no pull requests; changes land here. The push uses a token minted per
+# run from the GitHub App installed on those five repositories (#289): the repository variable
+# AIC_SPLIT_APP_CLIENT_ID names the app, the secret AIC_SPLIT_APP_KEY holds its private key, and
+# the token reaches only the five, with contents write, for the length of the job.
+# Run by hand (workflow_dispatch), the job splits HEAD and pushes with --dry-run: the token
+# authenticates to each repository and nothing is written.
 name: split
 
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,15 +26,34 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+      - name: Mint the split token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AIC_SPLIT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AIC_SPLIT_APP_KEY }}
+          owner: Ignibyte
+          repositories: |
+            aic-framework
+            aic-gates
+            aic-project
+            aic-scaffold
+            aic-workflow
+          permission-contents: write
       - name: Split each package
         run: bin/split-packages.sh "$GITHUB_REF_NAME" | tee "$RUNNER_TEMP/split.txt"
       - name: Push each split and the tag
         env:
-          AIC_SPLIT_TOKEN: ${{ secrets.AIC_SPLIT_TOKEN }}
+          AIC_SPLIT_TOKEN: ${{ steps.token.outputs.token }}
+          DISPATCHED: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
+          dry=()
+          if [ "$DISPATCHED" = true ]; then
+            dry=(--dry-run)
+          fi
           while read -r package directory branch commit; do
             echo "$package ($directory, $branch) at $commit"
             remote="https://x-access-token:${AIC_SPLIT_TOKEN}@github.com/Ignibyte/${package#ignibyte/}.git"
-            git push "$remote" "$commit:refs/heads/main"
-            git push "$remote" "$commit:refs/tags/$GITHUB_REF_NAME"
+            git push "${dry[@]}" "$remote" "$commit:refs/heads/main"
+            git push "${dry[@]}" "$remote" "$commit:refs/tags/$GITHUB_REF_NAME"
           done < "$RUNNER_TEMP/split.txt"
