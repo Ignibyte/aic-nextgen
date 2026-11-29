@@ -464,6 +464,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
   bool or string local to null keeps its entry value (#292, upstream PR 2560), and a DateTime takes the zone its
   string gives, an offset or `Z` (#350). ignibyte/aic-gates pins native recipe 10 for pcre2.
 
+- **Release splits push with a GitHub App token** (#289). `.github/workflows/split.yml` mints a token per run from the
+  GitHub App installed on the five package repositories (`AIC_SPLIT_APP_CLIENT_ID`, `AIC_SPLIT_APP_KEY`), limited to
+  their contents for the length of the job, instead of the `AIC_SPLIT_TOKEN` secret that was never set. Run by hand,
+  the workflow pushes with `--dry-run` to prove the token on every repository.
+
 - **The socket server's select set is a copy of the listener again** (#354). The compiler fork now separates a
   descriptor set still shared with another variable before `stream_select()` compacts it, so `SocketServer::readable()`
   starts from `$read = $listener` instead of appending the listener's socket to an empty array.
