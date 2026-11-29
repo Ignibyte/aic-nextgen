@@ -6,6 +6,13 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **A clock for module code** (#355). `AIC\Clock\Application\SystemClock` implements PSR-20's
+  `Psr\Clock\ClockInterface` over the system time in the runtime's default zone, and `ClockDates::today()` gives the date
+  as a Date field takes it, so a module filters or counts by today through an entity query instead of a SQL view that
+  reads `current_date`. The build wires `SystemClock` wherever a module's constructor asks for a `ClockInterface` and
+  binds none of its own. ignibyte/aic-framework now requires `psr/clock`. The fixture's stock report says how many items
+  arrived today.
+
 - **A chat page over the socket server: WebSockets, part 3** (#32). `SocketConfig` takes `origins`, the other site
   origins whose pages may open a connection beside the upgrade's own host, and `url`, the `ws(s)://host[:port]` a page
   connects to; both are validated, and an HTML response's Content-Security-Policy adds `connect-src 'self' <url>` when

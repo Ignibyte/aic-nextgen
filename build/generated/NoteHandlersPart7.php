@@ -10,9 +10,12 @@ use AIC\Module\Application\HandlerContext;
 use App\Note\Controller\NoteMarkListPage;
 use App\Note\Controller\NoteMarkRoundTripApi;
 use App\Note\Controller\NoteRelationsApi;
+use App\Note\Controller\StockXml;
 use App\Note\Entity\NoteTypes;
+use App\Note\Form\StockQueries;
 use App\Note\Service\NoteMarkRoundTrip;
 use App\Note\Service\NoteRelations;
+use App\Note\Service\StockFeed;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -31,8 +34,8 @@ final readonly class NoteHandlersPart7
     }
 
     /**
-     * @throws ContainerException       When a called constructor or service fails.
      * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
@@ -41,13 +44,17 @@ final readonly class NoteHandlersPart7
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
         $noteMarkRoundTrip = new NoteMarkRoundTrip($noteHandlerServices->noteMarkRepository());
         $entityStore = new EntityStore($this->handlerContext->database());
+        $noteTypes = new NoteTypes();
 
         return [
             NoteMarkListPage::class => $this->handlerContext->page(
                 new NoteMarkListPage($this->handlerContext->documents(), $noteHandlerServices->noteMarkRepository()),
             ),
             NoteMarkRoundTripApi::class => $this->handlerContext->api(new NoteMarkRoundTripApi($noteMarkRoundTrip)),
-            NoteRelationsApi::class => $this->handlerContext->api(new NoteRelationsApi(new NoteRelations($entityStore, new NoteTypes()))),
+            NoteRelationsApi::class => $this->handlerContext->api(new NoteRelationsApi(new NoteRelations($entityStore, $noteTypes))),
+            StockXml::class => $this->handlerContext->api(
+                new StockXml(new StockQueries(), new StockFeed($noteHandlerServices->stockRepository())),
+            ),
         ];
     }
 }

@@ -235,6 +235,19 @@ final readonly class StockRepository
     }
 
     /**
+     * @param string $day One day, `YYYY-MM-DD`: today, from the clock (#355).
+     *
+     * @throws QueryException           When the query fails.
+     * @throws InvalidArgumentException When a constructed value is invalid.
+     *
+     * @return int How many items came in on that day.
+     */
+    public function addedOn(string $day): int
+    {
+        return $this->entityStore->query($this->entityType)->where('added_on', $day)->totals()->count();
+    }
+
+    /**
      * @param array<string, string|int|bool|null> $values     The item's values, its SKU among them.
      * @param StockEntry                          $stockEntry The posted item.
      *

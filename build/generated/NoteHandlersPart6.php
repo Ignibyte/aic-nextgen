@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use App\Note\Controller\StockCsv;
 use App\Note\Controller\StockDaysPage;
-use App\Note\Controller\StockXml;
 use App\Note\Form\StockQueries;
 use App\Note\Repository\StockReportRepository;
 use App\Note\Service\StockExport;
-use App\Note\Service\StockFeed;
 use App\Note\Service\StockReportDay;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -42,21 +42,18 @@ final readonly class NoteHandlersPart6
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
         $entityStore = new EntityStore($this->handlerContext->database());
-        $stockQueries = new StockQueries();
         $stockExport = new StockExport($noteHandlerServices->stockRepository(), $this->handlerContext->roots()->root());
 
         return [
-            StockCsv::class => $this->handlerContext->stream(new StockCsv($stockQueries, $stockExport)),
+            StockCsv::class => $this->handlerContext->stream(new StockCsv(new StockQueries(), $stockExport)),
             StockDaysPage::class => $this->handlerContext->page(
                 new StockDaysPage(
                     $this->handlerContext->documents(),
                     $noteHandlerServices->stockRepository(),
                     new StockReportRepository($entityStore),
                     new StockReportDay(),
+                    new ClockDates(new SystemClock()),
                 ),
-            ),
-            StockXml::class => $this->handlerContext->api(
-                new StockXml($stockQueries, new StockFeed($noteHandlerServices->stockRepository())),
             ),
         ];
     }
