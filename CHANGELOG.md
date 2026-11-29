@@ -6,6 +6,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **Typed aggregates: several per query, conditional, by date bucket** (#356). `EntityQuery::totals()->report()` takes
+  `Grouping`s (a field, a joined field, or a Date or Timestamp field by `DateBucket::Day`, `Month` or `Year`) and named
+  `Aggregate`s (`Count`, `Sum`, `Average` with a scale, `Minimum`, `Maximum`), each optionally over only the rows that
+  meet its own conditions, and answers one row per group ordered by the groupings. Fields and types are checked before
+  any SQL; values are bound. The fixture's stock report lists the stock by month: items, certified items, worth.
+
 - **A clock for module code** (#355). `AIC\Clock\Application\SystemClock` implements PSR-20's
   `Psr\Clock\ClockInterface` over the system time in the runtime's default zone, and `ClockDates::today()` gives the date
   as a Date field takes it, so a module filters or counts by today through an entity query instead of a SQL view that
