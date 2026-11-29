@@ -169,6 +169,7 @@ none
 | `App\Note\Repository\NoteMarkRepository` | [modules/note/src/Repository/NoteMarkRepository.php](../../../modules/note/src/Repository/NoteMarkRepository.php) |
 | `App\Note\Repository\NoteRepository` | [modules/note/src/Repository/NoteRepository.php](../../../modules/note/src/Repository/NoteRepository.php) |
 | `App\Note\Repository\NoteTagRepository` | [modules/note/src/Repository/NoteTagRepository.php](../../../modules/note/src/Repository/NoteTagRepository.php) |
+| `App\Note\Repository\StockMonthRepository` | [modules/note/src/Repository/StockMonthRepository.php](../../../modules/note/src/Repository/StockMonthRepository.php) |
 | `App\Note\Repository\StockReportRepository` | [modules/note/src/Repository/StockReportRepository.php](../../../modules/note/src/Repository/StockReportRepository.php) |
 | `App\Note\Repository\StockRepository` | [modules/note/src/Repository/StockRepository.php](../../../modules/note/src/Repository/StockRepository.php) |
 

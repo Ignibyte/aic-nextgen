@@ -235,6 +235,9 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 #336: named queues (`aic_jobs.queue`), `PostgresQueue::dispatchTo()` answering the id, `QueueRecords::state()` (`JobState`);
 `make:job <worker> <Class> --worker` writes the job and `workers/<w>/bin/aic.php` (`WorkerKernel`'s `queue:work` on the worker's
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
+#357 (child 3, part 2): `DaysBetween(field, CalendarDay)` in a grouping or an aggregate (days from a date field to a
+bound day) and `ReportBuckets::fill()` (every day, month or year bucket of a range, empty ones filled in PHP); the
+fixture's `/stock/days` lists the last twelve months to the clock's today with the average days in stock.
 #356 (epic #294, child 3, part 1): `EntityTotals::report(list<Grouping>, list<Aggregate>)`, several named aggregates per
 group in one query (Count, Sum, Average, Minimum, Maximum; each with its own conditions as `FILTER`), grouped by fields,
 joined fields or a date field's `DateBucket` (Day, Month, Year); the fixture's `/stock/days` lists stock by month.
