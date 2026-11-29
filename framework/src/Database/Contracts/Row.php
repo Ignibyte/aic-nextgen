@@ -129,8 +129,7 @@ final readonly class Row
      *
      * @throws QueryException When the column is missing, null or not a point in time.
      *
-     * @return DateTimeImmutable Its value, in the offset the database gave (#307), as the compiled site reads it too
-     *                           while the session's zone is UTC, Postgres's default.
+     * @return DateTimeImmutable Its value, in the offset the database gave (#307), the compiled site's too (#350).
      */
     public function dateTime(string $column): DateTimeImmutable
     {

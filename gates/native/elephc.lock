@@ -172,7 +172,7 @@ frameworks = []
 [[package]]
 name = "openssl"
 version = "3.5.8"
-recipe = 1
+recipe = 2
 dependencies = []
 provides = ["openssl"]
 
@@ -214,7 +214,7 @@ frameworks = []
 [[package]]
 name = "openssl-crypto"
 version = "3.6.4"
-recipe = 1
+recipe = 2
 dependencies = ["zlib"]
 provides = ["openssl-crypto"]
 
@@ -256,7 +256,7 @@ frameworks = []
 [[package]]
 name = "pcre2"
 version = "10.47"
-recipe = 7
+recipe = 10
 dependencies = []
 provides = ["pcre2"]
 

@@ -459,6 +459,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Changed
 
+- **AIC compiles with the elephc fork synced to upstream `f355c379ef`** (#359): upstream's chopper parser, split test
+  crates and reworked guards, with the fork's carries re-ported, plus two new carries. A loop that may set an int, float,
+  bool or string local to null keeps its entry value (#292, upstream PR 2560), and a DateTime takes the zone its
+  string gives, an offset or `Z` (#350). ignibyte/aic-gates pins native recipe 10 for pcre2.
+
 - **The socket server's select set is a copy of the listener again** (#354). The compiler fork now separates a
   descriptor set still shared with another variable before `stream_select()` compacts it, so `SocketServer::readable()`
   starts from `$read = $listener` instead of appending the listener's socket to an empty array.
