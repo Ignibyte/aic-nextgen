@@ -8,6 +8,7 @@ use AIC\Entity\Domain\Aggregate;
 use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\DateBucket;
+use AIC\Entity\Domain\DaysBetween;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\FieldType;
 use AIC\Entity\Domain\Grouping;
@@ -16,6 +17,7 @@ use InvalidArgumentException;
 use function array_map;
 use function implode;
 use function in_array;
+use function is_string;
 use function str_contains;
 
 /**
@@ -59,20 +61,57 @@ final readonly class AggregateSql
     }
 
     /**
+     * @param list<Grouping>  $groupings  The report's groupings.
      * @param list<Aggregate> $aggregates The report's aggregates.
      *
-     * @return list<string|int> Their filters' values, in the order of their marks.
+     * @return list<string|int> The days the groupings count to, then each aggregate's day and its filter's values: the
+     *                          order of their marks in the SELECT list (#357).
      */
-    public function params(array $aggregates): array
+    public function params(array $groupings, array $aggregates): array
     {
         $conditionSql = new ConditionSql();
         $params = [];
 
+        foreach ($groupings as $grouping) {
+            $params = [...$params, ...$this->dayParams($grouping->field)];
+        }
+
         foreach ($aggregates as $aggregate) {
-            $params = [...$params, ...$this->filterParams($conditionSql, $aggregate->conditions)];
+            $params = [...$params, ...$this->dayParams($aggregate->field), ...$this->filterParams($conditionSql, $aggregate->conditions)];
         }
 
         return $params;
+    }
+
+    /**
+     * @param string|DaysBetween $field A grouping's or an aggregate's field.
+     *
+     * @return list<string> The day it counts to, if it counts days.
+     */
+    private function dayParams(string|DaysBetween $field): array
+    {
+        return $field instanceof DaysBetween
+            ? [$field->calendarDay->day]
+            : [];
+    }
+
+    /**
+     * @param string|DaysBetween $field A field, a joined field, or days from a date field.
+     *
+     * @throws InvalidArgumentException When the field is missing, or days meet a field that holds no date.
+     *
+     * @return string Its column, or the days from its date to the bound day as an integer.
+     */
+    private function expression(string|DaysBetween $field): string
+    {
+        if (is_string($field)) {
+            return $this->entityConditions->column($field);
+        }
+
+        $dates = [FieldType::Date, FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt];
+        $this->requireType($field->field, $dates, 'days');
+
+        return '(?::date - ' . $this->entityConditions->column($field->field) . '::date)';
     }
 
     /**
@@ -128,9 +167,9 @@ final readonly class AggregateSql
      */
     private function grouping(Grouping $grouping): string
     {
-        $column = $this->entityConditions->column($grouping->field);
+        $column = $this->expression($grouping->field);
 
-        if ($grouping->dateBucket !== DateBucket::None) {
+        if ($grouping->dateBucket !== DateBucket::None && is_string($grouping->field)) {
             $dates = [FieldType::Date, FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt];
             $this->requireType($grouping->field, $dates, 'a date bucket');
         }
@@ -156,9 +195,10 @@ final readonly class AggregateSql
         $filter = $this->filter($aggregate->conditions);
         $column = $aggregate->field === ''
             ? '*'
-            : $this->entityConditions->column($aggregate->field);
+            : $this->expression($aggregate->field);
+        $averaged = in_array($aggregate->aggregateFunction, [AggregateFunction::Sum, AggregateFunction::Average], true);
 
-        if (in_array($aggregate->aggregateFunction, [AggregateFunction::Sum, AggregateFunction::Average], true)) {
+        if ($averaged && is_string($aggregate->field)) {
             $this->requireType($aggregate->field, [FieldType::Integer, FieldType::Numeric], 'a sum or an average');
         }
 

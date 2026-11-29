@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use App\Note\Controller\NoteMarkListPage;
 use App\Note\Controller\NoteMarkRoundTripApi;
-use App\Note\Controller\NoteRelationsApi;
+use App\Note\Controller\StockCsv;
 use App\Note\Controller\StockXml;
-use App\Note\Entity\NoteTypes;
 use App\Note\Form\StockQueries;
 use App\Note\Service\NoteMarkRoundTrip;
-use App\Note\Service\NoteRelations;
+use App\Note\Service\StockExport;
 use App\Note\Service\StockFeed;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -42,18 +40,18 @@ final readonly class NoteHandlersPart7
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
+        $stockQueries = new StockQueries();
+        $stockExport = new StockExport($noteHandlerServices->stockRepository(), $this->handlerContext->roots()->root());
         $noteMarkRoundTrip = new NoteMarkRoundTrip($noteHandlerServices->noteMarkRepository());
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $noteTypes = new NoteTypes();
 
         return [
             NoteMarkListPage::class => $this->handlerContext->page(
                 new NoteMarkListPage($this->handlerContext->documents(), $noteHandlerServices->noteMarkRepository()),
             ),
             NoteMarkRoundTripApi::class => $this->handlerContext->api(new NoteMarkRoundTripApi($noteMarkRoundTrip)),
-            NoteRelationsApi::class => $this->handlerContext->api(new NoteRelationsApi(new NoteRelations($entityStore, $noteTypes))),
+            StockCsv::class => $this->handlerContext->stream(new StockCsv($stockQueries, $stockExport)),
             StockXml::class => $this->handlerContext->api(
-                new StockXml(new StockQueries(), new StockFeed($noteHandlerServices->stockRepository())),
+                new StockXml($stockQueries, new StockFeed($noteHandlerServices->stockRepository())),
             ),
         ];
     }

@@ -192,7 +192,7 @@ final readonly class EntityTotals
             $sql .= ' GROUP BY ' . $positions . ' ORDER BY ' . $positions;
         }
 
-        return $this->database->fetchAll($sql, [...$aggregateSql->params($aggregates), ...$this->entityConditions->params()]);
+        return $this->database->fetchAll($sql, [...$aggregateSql->params($groupings, $aggregates), ...$this->entityConditions->params()]);
     }
 
     /**

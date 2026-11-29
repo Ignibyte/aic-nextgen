@@ -154,6 +154,11 @@ The development engine and its guard are described in [workflow.md](workflow.md)
     (of rows, or of a field's values), `Sum`, `Average` (rounded to its scale), `Minimum` or `Maximum`, optionally over
     only the rows that meet its own conditions (`FILTER`). The rows come ordered by the groupings, a count as an int and
     the rest as text; a sum, an average or a bucket takes only a field of the type itself.
+  - A grouping or an aggregate may read `DaysBetween(field, CalendarDay)` instead of a field (#357): the whole days
+    from a date field's date to a given day, the day bound (the clock's `ClockDates::today()`, never `current_date`),
+    an integer that groups with no bucket and feeds every function. `AIC\Entity\Application\ReportBuckets::fill(rows,
+    alias, bucket, fromDay, toDay, empty)` lists every Day, Month or Year bucket of a range, each found row as it came
+    and each missing one a row of the alias and the given empty values, so no `generate_series` view is needed.
   - Relations (#306): an `EntityType` declares `relations: [new Relation(...)]`, each named and
     of a `RelationKind`: `HasMany` and `HasOne` (the target's column holding the owner's key),
     `ManyToMany` (through a pivot entity type with its own fields; `key` and `otherKey` are its

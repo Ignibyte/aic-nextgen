@@ -6,6 +6,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **Days between dates and filled buckets in reports** (#357). A report's grouping or aggregate takes
+  `DaysBetween(field, CalendarDay)`, the whole days from a date field to a given day, bound as a value, so an age in days
+  needs no `current_date` view. `ReportBuckets::fill()` lists every day, month or year of a range, filling the buckets
+  the report found no rows for with given empty values, in PHP instead of a `generate_series` view. The fixture's stock
+  report lists the last twelve months to the clock's today, with each month's average days in stock.
+
 - **Typed aggregates: several per query, conditional, by date bucket** (#356). `EntityQuery::totals()->report()` takes
   `Grouping`s (a field, a joined field, or a Date or Timestamp field by `DateBucket::Day`, `Month` or `Year`) and named
   `Aggregate`s (`Count`, `Sum`, `Average` with a scale, `Minimum`, `Maximum`), each optionally over only the rows that

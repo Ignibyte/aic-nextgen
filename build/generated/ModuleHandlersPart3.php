@@ -6,6 +6,7 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Module\Application\HandlerContext;
+use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
 use function array_merge;
@@ -25,13 +26,15 @@ final readonly class ModuleHandlersPart3
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
+     * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The modules' handlers by id.
      */
     public function byId(): array
     {
         return array_merge(
+            (new NoteHandlersPart8($this->handlerContext))->byId(),
             (new ScaffoldHandlers($this->handlerContext))->byId(),
             (new ScaffoldHandlersPart2($this->handlerContext))->byId(),
             (new ScaffoldHandlersPart3($this->handlerContext))->byId(),
