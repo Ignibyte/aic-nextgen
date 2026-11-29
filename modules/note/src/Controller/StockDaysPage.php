@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Note\Controller;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Component\Domain\Heading;
 use AIC\Component\Domain\Paragraph;
 use AIC\Controller\Application\PageDocuments;
@@ -26,7 +27,7 @@ use function array_map;
  * `GET /stock/days` (#191): the stock report, the latest days stock came in
  * (or one `day`) read from the `stock_days` view, and what those items are
  * worth, their average price (#209) and their units (#211) by whether they are
- * certified.
+ * certified, and how many items arrived today by the clock (#355).
  */
 final readonly class StockDaysPage implements Page
 {
@@ -35,12 +36,14 @@ final readonly class StockDaysPage implements Page
      * @param StockRepository       $stockRepository       The stock, for its worth, average price and units.
      * @param StockReportRepository $stockReportRepository The report's days.
      * @param StockReportDay        $stockReportDay        Reads the day asked for.
+     * @param ClockDates            $clockDates            Today, for the items that arrived today.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private StockRepository $stockRepository,
         private StockReportRepository $stockReportRepository,
         private StockReportDay $stockReportDay,
+        private ClockDates $clockDates,
     ) {
     }
 
@@ -73,6 +76,7 @@ final readonly class StockDaysPage implements Page
                 'Units, certified: ' . ($units['true'] ?? '0') . '; not certified: ' . ($units['false'] ?? '0') . '.',
                 'stock-units',
             ),
+            new Paragraph('Arrived today: ' . $this->stockRepository->addedOn($this->clockDates->today()) . '.', 'stock-today'),
         ], 200, 'Stock by day', ThemeLayoutName::Focus);
     }
 }

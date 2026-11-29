@@ -235,6 +235,9 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 #336: named queues (`aic_jobs.queue`), `PostgresQueue::dispatchTo()` answering the id, `QueueRecords::state()` (`JobState`);
 `make:job <worker> <Class> --worker` writes the job and `workers/<w>/bin/aic.php` (`WorkerKernel`'s `queue:work` on the worker's
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
+#355 (epic #294, child 2): `AIC\Clock`, PSR-20's `ClockInterface` as `SystemClock` (the runtime's default zone) and
+`ClockDates::today()`, a Date field's value for a condition; the build binds `ClockInterface` to `SystemClock` for every
+module (`Gates\Application\FrameworkBindings`) unless a module binds its own; the fixture's `/stock/days` counts today's arrivals.
 #337: `HtmlSanitizer::sanitize()` → `SanitizedHtml` (only it makes one, gate:8 `aic.sanitizedHtml`), AIC's own tokenizer over an
 `HtmlPolicy` allow-list, `HtmlReferences` and `HtmlNesting` so the output parses cleanly; the theme's `ProseBuilder` holds the first
 RawHtml grant; a template writes a `RawHtml` inline; the ledger's `/ledger/sanitize` ([framework/docs/rendering.md](framework/docs/rendering.md#sanitizing-html-a-visitor-wrote)).

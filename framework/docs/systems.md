@@ -220,6 +220,13 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   with `Retry-After`. `bin/aic cache:prune` and the job `aic-cache-prune` (for an app's schedule)
   remove what expired; `bin/aic rate:reset <name>` clears a limit's counts. `TableBuilder::unlogged()`
   makes such a table.
+- `AIC\Clock`: the time a module reads (#355), behind PSR-20's `Psr\Clock\ClockInterface`.
+  `AIC\Clock\Application\SystemClock::now()` is the system time in the default zone, and the build wires
+  it wherever a module's constructor asks for a `ClockInterface` and binds none of its own (a module's
+  `->binding()` replaces it). `AIC\Clock\Application\ClockDates::today()` is the clock's date as a
+  Date field takes it (`YYYY-MM-DD`), so a condition binds the date instead of a view writing
+  `current_date`; the fixture's stock report counts what arrived today that way. Both read the
+  runtime's default zone (`date.timezone`).
 - `AIC\Storage`: the app's stored files (#213), in two stores under `<root>/var/storage/`, which a
   deploy keeps across releases. `AIC\Storage\Application\PublicFiles` holds what any visitor may
   fetch; `AIC\Storage\Application\PublicFileHandler` serves it at `/files/<key>` after the assets

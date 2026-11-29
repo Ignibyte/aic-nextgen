@@ -22,8 +22,8 @@ use function sprintf;
 
 /**
  * Builds what one module may be wired from (#92, #93): itself and the modules
- * it requires, their bindings, their factories' methods by return type, and
- * the roots of the side being wired.
+ * it requires, their bindings over the framework's defaults (#355), their
+ * factories' methods by return type, and the roots of the side being wired.
  */
 final readonly class WiringScopes
 {
@@ -40,7 +40,7 @@ final readonly class WiringScopes
     {
         $required = $moduleDefinition->entries(ModuleSection::Requires);
         $visible = [];
-        $bindings = [];
+        $bindings = FrameworkBindings::DEFAULTS;
         $factories = [];
 
         foreach ($modules as $module) {
