@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.3 — 2026-11-30
+
 ### Added
 
 - **Cut-offs in seconds** (#361). `ClockDates::secondsAgo(seconds)` gives the instant that many seconds before the
