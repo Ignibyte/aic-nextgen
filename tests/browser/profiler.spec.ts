@@ -79,3 +79,13 @@ test('the toolbar lists a visit live and outlines what it patched', async ({ pag
     await expect(toolbar.locator('.aic-toolbar-exchanges a').last()).toContainText('visit GET /notes/');
     await expect(page.locator('#aic-highlight')).toBeChecked();
 });
+
+test('a route behind its need is profiled as its kind', async ({ page }) => {
+    // A visitor's /audit is routed, then refused by its need: the route is still the audit Page (#364).
+    // Profiles outlive a run, so only the newest row, this request's, shows what it was profiled as.
+    await page.goto('/audit');
+    await page.goto('/_profiler?path=/audit');
+    const newest = page.locator('table.aic-table tbody tr').first();
+    await expect(newest).toContainText('/audit');
+    await expect(newest.locator('td').nth(3)).toHaveText('Page');
+});
