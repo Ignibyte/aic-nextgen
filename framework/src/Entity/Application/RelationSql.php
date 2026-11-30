@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
@@ -25,6 +26,14 @@ use function in_array;
 final readonly class RelationSql
 {
     /**
+     * @param SqlDialect $sqlDialect The database's dialect, which the target's conditions write in (#368).
+     */
+    public function __construct(
+        private SqlDialect $sqlDialect,
+    ) {
+    }
+
+    /**
      * @param EntityType $entityType The query's entity type.
      * @param string     $name       One of its relations.
      *
@@ -36,7 +45,7 @@ final readonly class RelationSql
     {
         [$scope] = $this->scope($entityType, $entityType->relation($name), []);
 
-        return '(SELECT count(*)::integer' . $scope . ')';
+        return '(SELECT CAST(count(*) AS integer)' . $scope . ')';
     }
 
     /**
@@ -46,7 +55,7 @@ final readonly class RelationSql
      *
      * @throws InvalidArgumentException When it has no such relation or field, or the relation cannot be summed.
      *
-     * @return string `(SELECT coalesce(sum(...), 0)::text ...)`, the sum as text, 0 for none.
+     * @return string `(SELECT CAST(coalesce(sum(...), 0) AS text) ...)`, the sum as text, 0 for none.
      */
     public function sum(EntityType $entityType, string $name, string $field): string
     {
@@ -59,7 +68,7 @@ final readonly class RelationSql
 
         [$scope] = $this->scope($entityType, $relation, []);
 
-        return '(SELECT coalesce(sum(' . $target->table . '.' . $field . '), 0)::text' . $scope . ')';
+        return '(SELECT CAST(coalesce(sum(' . $target->table . '.' . $field . '), 0) AS text)' . $scope . ')';
     }
 
     /**
@@ -105,10 +114,10 @@ final readonly class RelationSql
             : $target->table . '.' . $field;
         [$scope, $params] = $this->scope($entityType, $relation, $relatedValue->conditions);
         $aggregate = match ($relatedValue->aggregateFunction) {
-            AggregateFunction::Count => 'count(' . $column . ')::integer',
-            AggregateFunction::Sum => 'sum(' . $column . ')::text',
-            AggregateFunction::Minimum => 'min(' . $column . ')::text',
-            AggregateFunction::Maximum => 'max(' . $column . ')::text',
+            AggregateFunction::Count => 'CAST(count(' . $column . ') AS integer)',
+            AggregateFunction::Sum => 'CAST(sum(' . $column . ') AS text)',
+            AggregateFunction::Minimum => 'CAST(min(' . $column . ') AS text)',
+            AggregateFunction::Maximum => 'CAST(max(' . $column . ') AS text)',
             AggregateFunction::Average => throw new InvalidArgumentException('A related value is no Average.'),
         };
 
@@ -129,7 +138,7 @@ final readonly class RelationSql
     private function scope(EntityType $entityType, Relation $relation, array $conditions): array
     {
         $target = $this->target($entityType, $relation);
-        $entityConditions = new EntityConditions($target, new EntityJoins($target));
+        $entityConditions = new EntityConditions($target, new EntityJoins($target, $this->sqlDialect));
         $through = $relation->pivot instanceof EntityType
             ? $relation->pivot->table
             : $target->table;

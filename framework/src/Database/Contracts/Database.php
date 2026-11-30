@@ -7,10 +7,16 @@ namespace AIC\Database\Contracts;
 /**
  * The database, as the app sees it: parameterised queries with `?`
  * placeholders, returning typed rows, transactions, and Postgres
- * notifications on the request's own connection (#314).
+ * notifications on the request's own connection (#314). Its dialect (#368)
+ * writes the SQL forms databases differ in.
  */
 interface Database
 {
+    /**
+     * @return SqlDialect How this database writes the forms databases differ in.
+     */
+    public function dialect(): SqlDialect;
+
     /**
      * @param string                           $sql    The query, with `?` placeholders.
      * @param list<string|int|float|bool|null> $params The values for the placeholders, in order.

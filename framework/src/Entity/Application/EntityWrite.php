@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\EntityEvent;
 use AIC\Entity\Domain\EntityType;
-
-use function implode;
 
 /**
  * One write EntityLifecycle records (#309): the type, the event, and the
@@ -30,19 +29,15 @@ final readonly class EntityWrite
     }
 
     /**
+     * @param SqlDialect $sqlDialect The database's dialect (#368).
+     *
      * @return string The audit row's INSERT: the entity, the key, the event and the actor bound, then the written
-     *                values bound into `jsonb_build_object()` as text (the field names are the type's own, so they
+     *                values bound into the dialect's JSON object as text (the field names are the type's own, so they
      *                need no quoting), and the time.
      */
-    public function auditSql(): string
+    public function auditSql(SqlDialect $sqlDialect): string
     {
-        $pairs = [];
-
-        foreach ($this->columns as $column) {
-            $pairs[] = "'" . $column . "', ?::text";
-        }
-
         return 'INSERT INTO aic_entity_audit (entity, entity_key, event, actor, changes, recorded_at) VALUES (?, ?, ?, ?, '
-            . 'jsonb_build_object(' . implode(', ', $pairs) . '), now())';
+            . $sqlDialect->jsonObject($this->columns) . ', ' . $sqlDialect->now() . ')';
     }
 }

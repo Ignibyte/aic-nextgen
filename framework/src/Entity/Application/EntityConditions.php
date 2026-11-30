@@ -133,7 +133,7 @@ final class EntityConditions
             $columns[] = $this->column($field);
         }
 
-        $searchSql = new SearchSql();
+        $searchSql = new SearchSql($this->entityJoins->dialect());
         $clause = $searchSql->clause($columns, $text);
 
         if ($clause === '') {
@@ -154,7 +154,7 @@ final class EntityConditions
      */
     public function related(string $relation, array $conditions, bool $missing): void
     {
-        [$exists, $params] = (new RelationSql())->exists($this->entityType, $relation, $conditions);
+        [$exists, $params] = (new RelationSql($this->entityJoins->dialect()))->exists($this->entityType, $relation, $conditions);
         $this->subquery(($missing ? 'NOT ' : '') . $exists, $params);
     }
 
@@ -180,7 +180,7 @@ final class EntityConditions
     public function valuesIn(string $field, EntityType $entityType, string $sourceField, array $conditions): void
     {
         $column = $this->column($field);
-        $entityConditions = new self($entityType, new EntityJoins($entityType));
+        $entityConditions = new self($entityType, new EntityJoins($entityType, $this->entityJoins->dialect()));
 
         foreach ($conditions as $condition) {
             $entityConditions->add($condition);
@@ -275,7 +275,7 @@ final class EntityConditions
      */
     private function clause(Condition $condition): string
     {
-        $conditionSql = new ConditionSql();
+        $conditionSql = new ConditionSql($this->entityJoins->dialect());
         $column = $this->column($condition->field);
         $value = $condition->value;
 

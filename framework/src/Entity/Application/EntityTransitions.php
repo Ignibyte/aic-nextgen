@@ -107,7 +107,7 @@ final readonly class EntityTransitions
         $assignments = [$stateMachine->field . ' = ?'];
 
         foreach ($entityType->updatedAt() as $column) {
-            $assignments[] = $column . ' = now()';
+            $assignments[] = $column . ' = ' . $this->database->dialect()->now();
         }
 
         $live = $entityType->live($table);
@@ -115,7 +115,7 @@ final readonly class EntityTransitions
         return 'UPDATE ' . $table . ' SET ' . implode(', ', $assignments) . ' WHERE ' . $table . '.' . $entityType->key . ' = ?'
             . ' AND ' . $table . '.' . $stateMachine->field . ' IN (' . implode(', ', array_fill(0, count($transition->from), '?')) . ')'
             . ($live === '' ? '' : ' AND ' . $live)
-            . ' RETURNING ' . $table . '.' . $entityType->key . '::text AS aic_key';
+            . ' RETURNING CAST(' . $table . '.' . $entityType->key . ' AS text) AS aic_key';
     }
 
     /**

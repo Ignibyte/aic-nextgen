@@ -77,7 +77,7 @@ final readonly class RelationLoader
     private function owned(Relation $relation, EntityType $entityType, array $keys): Rows
     {
         $table = $entityType->table;
-        $sql = 'SELECT ' . (new EntityJoins($entityType))->selected() . ' FROM ' . $table . ' WHERE ' . $table . '.' . $relation->key
+        $sql = 'SELECT ' . $this->selected($entityType) . ' FROM ' . $table . ' WHERE ' . $table . '.' . $relation->key
             . ' IN (' . self::marks($keys) . ')' . self::live($entityType) . ' ORDER BY ' . $table . '.' . $entityType->key;
 
         return $this->database->fetchAll($sql, $keys);
@@ -95,7 +95,7 @@ final readonly class RelationLoader
      */
     private function through(Relation $relation, EntityType $target, EntityType $pivot, array $keys): Rows
     {
-        $columns = [(new EntityJoins($target))->selected(), $pivot->table . '.' . $relation->key . ' AS pivot_owner'];
+        $columns = [$this->selected($target), $pivot->table . '.' . $relation->key . ' AS pivot_owner'];
 
         foreach ($pivot->columns() as $column) {
             if (in_array($column, [$pivot->key, $relation->key, $relation->otherKey], true)) {
@@ -158,7 +158,7 @@ final readonly class RelationLoader
             return [];
         }
 
-        $sql = 'SELECT ' . (new EntityJoins($entityType))->selected() . ' FROM ' . $entityType->table . ' WHERE '
+        $sql = 'SELECT ' . $this->selected($entityType) . ' FROM ' . $entityType->table . ' WHERE '
             . $entityType->table . '.' . $entityType->key . ' IN (' . self::marks($keys) . ')' . self::live($entityType);
         $byKey = [];
 
@@ -187,6 +187,16 @@ final readonly class RelationLoader
         }
 
         return new RelatedRows($groups);
+    }
+
+    /**
+     * @param EntityType $entityType An entity type.
+     *
+     * @return string Its columns, as a query of it selects them.
+     */
+    private function selected(EntityType $entityType): string
+    {
+        return (new EntityJoins($entityType, $this->database->dialect()))->selected();
     }
 
     /**

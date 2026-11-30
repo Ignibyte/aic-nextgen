@@ -128,7 +128,7 @@ final readonly class EntityLifecycle
 
             if ($entityType->lifecycle->audited) {
                 $params = array_merge([$entityType->table, $key, $event, $this->actor], $entityWrite->values);
-                $this->database->execute($entityWrite->auditSql(), $params);
+                $this->database->execute($entityWrite->auditSql($this->database->dialect()), $params);
             }
 
             $this->queue($postgresQueue, $entityWrite, $key);

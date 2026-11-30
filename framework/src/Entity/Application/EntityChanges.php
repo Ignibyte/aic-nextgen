@@ -16,9 +16,9 @@ use function implode;
 
 /**
  * Writes to the rows a query matches (#184): an update of some fields, its
- * UpdatedAt fields set to `now()`, or a delete. Each needs at least one
- * condition, so no caller rewrites a whole table by forgetting one, and each
- * answers how many rows it changed. Since #309 each runs through the
+ * UpdatedAt fields set to the dialect's now (#368), or a delete. Each needs at
+ * least one condition, so no caller rewrites a whole table by forgetting one,
+ * and each answers how many rows it changed. Since #309 each runs through the
  * EntityLifecycle, which records every changed row's event for an observed
  * type; a soft-deleting type's delete stamps its deleted field, `restore()`
  * clears it and `purge()` deletes for good.
@@ -60,7 +60,7 @@ final readonly class EntityChanges
      */
     public function update(array $values): int
     {
-        $entityValues = new EntityValues($this->entityType, $values);
+        $entityValues = new EntityValues($this->entityType, $this->entityJoins->dialect(), $values);
         $assignments = [];
 
         foreach ($entityValues->columns() as $column) {
@@ -91,7 +91,8 @@ final readonly class EntityChanges
             return $this->purge();
         }
 
-        $sql = 'UPDATE ' . $this->entityType->table . ' SET ' . $this->stamped([$deletedAt . ' = now()']) . $this->where();
+        $stamp = $deletedAt . ' = ' . $this->entityJoins->dialect()->now();
+        $sql = 'UPDATE ' . $this->entityType->table . ' SET ' . $this->stamped([$stamp]) . $this->where();
 
         return $this->run(EntityEvent::Deleted, $sql, $this->entityConditions->params(), [], []);
     }
@@ -148,7 +149,7 @@ final readonly class EntityChanges
      */
     private function run(EntityEvent $entityEvent, string $sql, array $params, array $columns, array $values): int
     {
-        $returning = ' RETURNING ' . $this->entityType->table . '.' . $this->entityType->key . '::text AS aic_key';
+        $returning = ' RETURNING CAST(' . $this->entityType->table . '.' . $this->entityType->key . ' AS text) AS aic_key';
         $rows = $this->entityLifecycle->write($this->entityType, $entityEvent, $sql . $returning, $params, $columns, $values);
 
         return count($rows->all());
@@ -157,12 +158,12 @@ final readonly class EntityChanges
     /**
      * @param list<string> $assignments The statement's own assignments.
      *
-     * @return string Them, then each UpdatedAt field set to `now()`, joined.
+     * @return string Them, then each UpdatedAt field set to the dialect's now, joined.
      */
     private function stamped(array $assignments): string
     {
         foreach ($this->entityType->updatedAt() as $column) {
-            $assignments[] = $column . ' = now()';
+            $assignments[] = $column . ' = ' . $this->entityJoins->dialect()->now();
         }
 
         return implode(', ', $assignments);

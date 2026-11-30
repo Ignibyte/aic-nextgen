@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use InvalidArgumentException;
 
 use function array_fill;
@@ -13,10 +14,19 @@ use function strtr;
 
 /**
  * A search's condition (#184, #329): any of several columns contains a text,
- * case-insensitively, as typed (`%` and `_` are literal).
+ * case-insensitively, as typed (`%` and `_` are literal), in the database's
+ * dialect (#368).
  */
 final readonly class SearchSql
 {
+    /**
+     * @param SqlDialect $sqlDialect How the database matches ignoring case.
+     */
+    public function __construct(
+        private SqlDialect $sqlDialect,
+    ) {
+    }
+
     /**
      * @param list<string> $columns The columns, each safe to write into SQL; at least one.
      * @param string       $text    What to find.
@@ -31,9 +41,17 @@ final readonly class SearchSql
             throw new InvalidArgumentException('A search names at least one field.');
         }
 
-        return mb_trim($text) === ''
-            ? ''
-            : '(' . implode(' ILIKE ? OR ', $columns) . ' ILIKE ?)';
+        if (mb_trim($text) === '') {
+            return '';
+        }
+
+        $matches = [];
+
+        foreach ($columns as $column) {
+            $matches[] = $this->sqlDialect->likeIgnoringCase($column);
+        }
+
+        return '(' . implode(' OR ', $matches) . ')';
     }
 
     /**

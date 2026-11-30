@@ -38,7 +38,7 @@ final readonly class DerivedQuery
         private Database $database,
         private DerivedSource $derivedSource,
     ) {
-        $this->derivedConditions = new DerivedConditions($derivedSource->derivedColumns);
+        $this->derivedConditions = new DerivedConditions($derivedSource->derivedColumns, $database->dialect());
         $this->entityPaging = new EntityPaging();
     }
 
@@ -146,7 +146,7 @@ final readonly class DerivedQuery
      */
     public function count(): int
     {
-        $sql = $this->named() . 'SELECT count(*)::integer AS total FROM aic_rows' . $this->derivedConditions->sql();
+        $sql = $this->named() . 'SELECT CAST(count(*) AS integer) AS total FROM aic_rows' . $this->derivedConditions->sql();
 
         return $this->database->fetchOne($sql, $this->params())->int('total');
     }
