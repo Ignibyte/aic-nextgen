@@ -15,4 +15,10 @@ enum Capability
 
     /** Whether a JSON field contains a bound JSON document (jsonb's `@>`). */
     case JsonContainment;
+
+    /**
+     * A locking read (`FOR UPDATE OF <table>`). Without it a locking read takes no clause: SQLite's transactions
+     * begin immediate, so each already holds the database's write lock from its start (#369).
+     */
+    case RowLocks;
 }

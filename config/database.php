@@ -5,10 +5,12 @@ declare(strict_types=1);
 /*
  * The database. DDEV's web container exports the libpq variables (PGHOST,
  * PGUSER, PGPASSWORD, PGDATABASE); the defaults reach DDEV's Postgres from the
- * host.
+ * host. AIC_DB=sqlite runs on a SQLite file instead (#369): AIC_DB_PATH, by
+ * default var/aic.sqlite.
  */
 
 use AIC\Database\Domain\DatabaseConfig;
+use AIC\Database\Domain\DatabaseDriver;
 
 $setting = static function (string $name, string $default): string {
     $value = getenv($name);
@@ -24,4 +26,8 @@ return new DatabaseConfig(
     database: $setting('PGDATABASE', 'db'),
     user: $setting('PGUSER', 'db'),
     password: $setting('PGPASSWORD', 'db'),
+    driver: $setting('AIC_DB', 'pgsql') === 'sqlite'
+        ? DatabaseDriver::Sqlite
+        : DatabaseDriver::Pgsql,
+    path: $setting('AIC_DB_PATH', dirname(__DIR__) . '/var/aic.sqlite'),
 );

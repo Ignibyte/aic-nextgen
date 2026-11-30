@@ -11,7 +11,7 @@ The framework's own docs are in `vendor/ignibyte/aic-framework/docs/`, starting 
 
 ## What you need
 
-- PHP 8.5 CLI with `pdo_pgsql`, and Composer 2.
+- PHP 8.5 CLI with `pdo_pgsql` and `pdo_sqlite` (built into the official PHP images), and Composer 2.
 - Postgres 17. DDEV gives you one (`.ddev/config.yaml`), and any other Postgres works through
   the `PG*` variables.
 - A C toolchain (an assembler, a linker and `cc`; `build-essential` on Debian and Ubuntu), with

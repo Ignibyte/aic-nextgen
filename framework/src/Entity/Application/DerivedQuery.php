@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\Capability;
 use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Rows;
@@ -206,6 +207,8 @@ final readonly class DerivedQuery
      */
     private function matched(): string
     {
-        return $this->derivedConditions->sql() . $this->entityPaging->sql('aic_rows');
+        $rowLocks = $this->database->dialect()->supports(Capability::RowLocks);
+
+        return $this->derivedConditions->sql() . $this->entityPaging->sql('aic_rows', $rowLocks);
     }
 }

@@ -237,6 +237,7 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
 #362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
 `OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
+#369 (#293 part 1): `AIC_DB=sqlite` (`AIC_DB_PATH`) opens `Pdo\Sqlite` in the same `PdoDatabase` with `SqliteDialect`; Schema DDL on SQLite is #370.
 #368 (#294 child 4): the entity layer's Postgres-only forms come from `Database::dialect()`, an `SqlDialect`
 (`PostgresDialect` only; `supports(Capability)` refuses `Similarity`/`JsonContainment` forms a dialect lacks); shared casts are `CAST`.
 #358 (epic #294, child 1): no SQL in modules. gate:8's `aic.moduleSql` refuses module calls to `Database::fetchOne|fetchAll|execute`

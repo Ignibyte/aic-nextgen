@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIC\Database\Infrastructure;
 
 use AIC\Database\Contracts\Capability;
+use AIC\Database\Contracts\DateText;
 use AIC\Database\Contracts\SqlDialect;
 use Override;
 
@@ -26,7 +27,7 @@ final readonly class PostgresDialect implements SqlDialect
     public function supports(Capability $capability): bool
     {
         return match ($capability) {
-            Capability::Similarity, Capability::JsonContainment => true,
+            Capability::Similarity, Capability::JsonContainment, Capability::RowLocks => true,
         };
     }
 
@@ -53,14 +54,19 @@ final readonly class PostgresDialect implements SqlDialect
     }
 
     /**
-     * @param string $column A date or timestamp column.
+     * @param string   $column   A date or timestamp column.
+     * @param DateText $dateText Its day, month or year.
      *
-     * @return string `<column>::date::text`.
+     * @return string `<column>::date::text` or `to_char(<column>, 'YYYY-MM')` or `'YYYY'`.
      */
     #[Override]
-    public function dayText(string $column): string
+    public function dateText(string $column, DateText $dateText): string
     {
-        return $column . '::date::text';
+        return match ($dateText) {
+            DateText::Day => $column . '::date::text',
+            DateText::Month => 'to_char(' . $column . ", 'YYYY-MM')",
+            DateText::Year => 'to_char(' . $column . ", 'YYYY')",
+        };
     }
 
     /**
@@ -72,28 +78,6 @@ final readonly class PostgresDialect implements SqlDialect
     public function daysTo(string $column): string
     {
         return '(?::date - ' . $column . '::date)';
-    }
-
-    /**
-     * @param string $column A date or timestamp column.
-     *
-     * @return string `to_char(<column>, 'YYYY-MM')`.
-     */
-    #[Override]
-    public function monthText(string $column): string
-    {
-        return 'to_char(' . $column . ", 'YYYY-MM')";
-    }
-
-    /**
-     * @param string $column A date or timestamp column.
-     *
-     * @return string `to_char(<column>, 'YYYY')`.
-     */
-    #[Override]
-    public function yearText(string $column): string
-    {
-        return 'to_char(' . $column . ", 'YYYY')";
     }
 
     /**
@@ -177,5 +161,23 @@ final readonly class PostgresDialect implements SqlDialect
         }
 
         return 'jsonb_build_object(' . implode(', ', $pairs) . ')';
+    }
+
+    /**
+     * @return string `SELECT version() AS version`.
+     */
+    #[Override]
+    public function versionQuery(): string
+    {
+        return 'SELECT version() AS version';
+    }
+
+    /**
+     * @return string `SELECT current_setting(?) AS value`.
+     */
+    #[Override]
+    public function settingQuery(): string
+    {
+        return 'SELECT current_setting(?) AS value';
     }
 }

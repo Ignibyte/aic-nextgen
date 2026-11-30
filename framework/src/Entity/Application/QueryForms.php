@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\Capability;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\DeletedScope;
 use AIC\Entity\Domain\EntityType;
@@ -102,8 +103,10 @@ trait QueryForms
      */
     private function selectSql(): string
     {
+        $rowLocks = $this->database->dialect()->supports(Capability::RowLocks);
+
         return 'SELECT ' . $this->entityJoins->selected() . ' FROM ' . $this->entityJoins->from()
-            . $this->entityConditions->sql() . $this->entityPaging->sql($this->entityType->table);
+            . $this->entityConditions->sql() . $this->entityPaging->sql($this->entityType->table, $rowLocks);
     }
 
     /**

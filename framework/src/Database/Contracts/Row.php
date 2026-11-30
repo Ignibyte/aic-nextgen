@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Throwable;
 
 use function array_key_exists;
-use function is_bool;
 use function is_int;
 use function is_string;
 
@@ -71,7 +70,8 @@ final readonly class Row
     /**
      * @param string $column The column name.
      *
-     * @throws QueryException When the column is missing or not a boolean.
+     * @throws QueryException When the column is missing or not a boolean: a bool, or the 0 or 1 SQLite keeps one as
+     *                        (#369).
      *
      * @return bool Its value.
      */
@@ -81,11 +81,11 @@ final readonly class Row
             ? $this->values[$column]
             : null;
 
-        if (!is_bool($value)) {
-            throw new QueryException('The row has no boolean column ' . $column . '.');
-        }
-
-        return $value;
+        return match ($value) {
+            true, 1 => true,
+            false, 0 => false,
+            default => throw new QueryException('The row has no boolean column ' . $column . '.'),
+        };
     }
 
     /**
