@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\DateText;
 use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\Aggregate;
 use AIC\Entity\Domain\AggregateFunction;
@@ -179,9 +180,9 @@ final readonly class AggregateSql
 
         return match ($grouping->dateBucket) {
             DateBucket::None => 'CAST(' . $column . ' AS text)',
-            DateBucket::Day => $this->sqlDialect->dayText($column),
-            DateBucket::Month => $this->sqlDialect->monthText($column),
-            DateBucket::Year => $this->sqlDialect->yearText($column),
+            DateBucket::Day => $this->sqlDialect->dateText($column, DateText::Day),
+            DateBucket::Month => $this->sqlDialect->dateText($column, DateText::Month),
+            DateBucket::Year => $this->sqlDialect->dateText($column, DateText::Year),
         };
     }
 

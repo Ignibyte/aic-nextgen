@@ -4,6 +4,16 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- **SQLite, the connection and its dialect** (#369). `config/database.php` reads `AIC_DB` (`pgsql` by default,
+  or `sqlite`) and `AIC_DB_PATH`; `DatabaseConfig` takes a `DatabaseDriver` and a path. `PdoDatabase` opens
+  `Pdo\Sqlite` (foreign keys, WAL, a busy timeout, immediate transactions; `PdoConnections`) and answers
+  `SqliteDialect`; `Row::bool()` reads SQLite's 0 and 1 and a float reads as text, as on Postgres.
+  `listen()`/`notification()` refuse on SQLite. `SqlDialect` gains `dateText(column, DateText)` (in place of
+  day, month and year text) and the status queries; `Capability::RowLocks` decides `FOR UPDATE OF`. Schema's
+  DDL on SQLite is #370.
+
 ### Changed
 
 - **The SQL dialect seam** (#368). The entity layer writes no Postgres-only SQL inline: `Database::dialect()`

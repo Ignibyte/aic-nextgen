@@ -72,15 +72,17 @@ final class EntityPaging
     }
 
     /**
-     * @param string $table The queried table, the one a lock names.
+     * @param string $table    The queried table, the one a lock names.
+     * @param bool   $rowLocks Whether the database takes `FOR UPDATE` (`Capability::RowLocks`, #369); without it a
+     *                         locked read relies on the transaction's own write lock.
      *
      * @return string Its `ORDER BY`, `LIMIT`, `OFFSET` and `FOR UPDATE OF`, each when it has one.
      */
-    public function sql(string $table): string
+    public function sql(string $table, bool $rowLocks): string
     {
         return ($this->order === [] ? '' : ' ORDER BY ' . implode(', ', $this->order))
             . ($this->limit > 0 ? ' LIMIT ' . $this->limit : '')
             . ($this->offset > 0 ? ' OFFSET ' . $this->offset : '')
-            . ($this->locked ? ' FOR UPDATE OF ' . $table : '');
+            . ($this->locked && $rowLocks ? ' FOR UPDATE OF ' . $table : '');
     }
 }

@@ -33,11 +33,12 @@ interface SqlDialect
     public function boolean(bool $value): string|int;
 
     /**
-     * @param string $column A date or timestamp column.
+     * @param string   $column   A date or timestamp column.
+     * @param DateText $dateText Its day, month or year.
      *
-     * @return string Its calendar day as `YYYY-MM-DD` text.
+     * @return string That part as text: `YYYY-MM-DD`, `YYYY-MM` or `YYYY`.
      */
-    public function dayText(string $column): string;
+    public function dateText(string $column, DateText $dateText): string;
 
     /**
      * @param string $column A date or timestamp column.
@@ -45,20 +46,6 @@ interface SqlDialect
      * @return string The days from its day to a bound day (`?`, `YYYY-MM-DD`), as an integer.
      */
     public function daysTo(string $column): string;
-
-    /**
-     * @param string $column A date or timestamp column.
-     *
-     * @return string Its month as `YYYY-MM` text.
-     */
-    public function monthText(string $column): string;
-
-    /**
-     * @param string $column A date or timestamp column.
-     *
-     * @return string Its year as `YYYY` text.
-     */
-    public function yearText(string $column): string;
 
     /**
      * @param string $column A JSON column.
@@ -108,4 +95,14 @@ interface SqlDialect
      * @return string A JSON object of them, as a JSON column takes it.
      */
     public function jsonObject(array $keys): string;
+
+    /**
+     * @return string A query answering the database's version line as `version`.
+     */
+    public function versionQuery(): string;
+
+    /**
+     * @return string A query answering a setting bound by name (`?`) as `value`.
+     */
+    public function settingQuery(): string;
 }

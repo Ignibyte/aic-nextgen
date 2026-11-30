@@ -10,9 +10,9 @@ use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
 use AIC\Database\Contracts\SqlDialect;
 use AIC\Database\Domain\DatabaseConfig;
+use AIC\Database\Domain\DatabaseDriver;
 use Override;
 use PDO;
-use Pdo\Pgsql;
 use PDOException;
 use PDOStatement;
 
@@ -24,18 +24,20 @@ use function preg_match;
 
 /**
  * The database over PDO pgsql (a `Pdo\Pgsql`, for LISTEN and its
- * notifications, #314). The connection opens on the first query and serves
- * the request for its life; it is held in a one-slot list, the form elephc
- * keeps an object's type in (plan.md, native style).
+ * notifications, #314) or, since #369, PDO sqlite on a file. The connection
+ * opens on the first query (`PdoConnections`) and serves the request for its
+ * life.
  */
 final class PdoDatabase implements Database
 {
-    /**
-     * The open connection in a one-slot list; empty until the first query.
-     *
-     * @var list<Pgsql>
-     */
-    private array $connection = [];
+    /** The driver's connection, opened on first use. */
+    private readonly PdoConnections $pdoConnections;
+
+    /** Narrows each fetched row. */
+    private readonly PdoRows $pdoRows;
+
+    /** The driver's SQL forms (#368). */
+    private readonly SqlDialect $sqlDialect;
 
     /**
      * The savepoints open inside the transaction (#332): a begin inside an open
@@ -44,19 +46,21 @@ final class PdoDatabase implements Database
     private int $savepoints = 0;
 
     /**
-     * @param DatabaseConfig $databaseConfig Where the database is.
-     * @param PdoRows        $pdoRows        Narrows each fetched row.
-     * @param SqlDialect     $sqlDialect     Postgres's SQL forms.
+     * @param DatabaseConfig $databaseConfig Where the database is, and which.
      */
     public function __construct(
-        private readonly DatabaseConfig $databaseConfig,
-        private readonly PdoRows $pdoRows = new PdoRows(),
-        private readonly SqlDialect $sqlDialect = new PostgresDialect(),
+        DatabaseConfig $databaseConfig,
     ) {
+        $sqlite = $databaseConfig->driver === DatabaseDriver::Sqlite;
+        $this->pdoConnections = new PdoConnections($databaseConfig);
+        $this->pdoRows = new PdoRows($sqlite);
+        $this->sqlDialect = $sqlite
+            ? new SqliteDialect()
+            : new PostgresDialect();
     }
 
     /**
-     * @return SqlDialect Postgres's SQL forms.
+     * @return SqlDialect The driver's SQL forms.
      */
     #[Override]
     public function dialect(): SqlDialect
@@ -125,9 +129,7 @@ final class PdoDatabase implements Database
     #[Override]
     public function inTransaction(): bool
     {
-        $open = $this->connection[0] ?? null;
-
-        return $open instanceof Pgsql && $open->inTransaction();
+        return $this->pdoConnections->inTransaction();
     }
 
     /**
@@ -152,14 +154,14 @@ final class PdoDatabase implements Database
     {
         try {
             if ($this->inTransaction()) {
-                $this->pdo()->exec('SAVEPOINT aic_' . $this->savepoints);
+                $this->pdoConnections->pdo()->exec('SAVEPOINT aic_' . $this->savepoints);
                 $this->savepoints += 1;
 
                 return;
             }
 
             $this->savepoints = 0;
-            $this->pdo()->beginTransaction();
+            $this->pdoConnections->pdo()->beginTransaction();
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
@@ -174,12 +176,12 @@ final class PdoDatabase implements Database
         try {
             if ($this->savepoints > 0) {
                 $this->savepoints -= 1;
-                $this->pdo()->exec('RELEASE SAVEPOINT aic_' . $this->savepoints);
+                $this->pdoConnections->pdo()->exec('RELEASE SAVEPOINT aic_' . $this->savepoints);
 
                 return;
             }
 
-            $this->pdo()->commit();
+            $this->pdoConnections->pdo()->commit();
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
@@ -194,13 +196,13 @@ final class PdoDatabase implements Database
         try {
             if ($this->savepoints > 0) {
                 $this->savepoints -= 1;
-                $this->pdo()->exec('ROLLBACK TO SAVEPOINT aic_' . $this->savepoints);
-                $this->pdo()->exec('RELEASE SAVEPOINT aic_' . $this->savepoints);
+                $this->pdoConnections->pdo()->exec('ROLLBACK TO SAVEPOINT aic_' . $this->savepoints);
+                $this->pdoConnections->pdo()->exec('RELEASE SAVEPOINT aic_' . $this->savepoints);
 
                 return;
             }
 
-            $this->pdo()->rollBack();
+            $this->pdoConnections->pdo()->rollBack();
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
@@ -209,7 +211,7 @@ final class PdoDatabase implements Database
     /**
      * @param string $channel A lower-case identifier, 1 to 63 characters.
      *
-     * @throws QueryException When the name is not one, or LISTEN fails.
+     * @throws QueryException When the name is not one, LISTEN fails, or the database is SQLite, which has none.
      */
     #[Override]
     public function listen(string $channel): void
@@ -219,7 +221,7 @@ final class PdoDatabase implements Database
         }
 
         try {
-            $this->pdo()->exec('LISTEN ' . $channel);
+            $this->pdoConnections->pgsql()->exec('LISTEN ' . $channel);
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
@@ -228,7 +230,7 @@ final class PdoDatabase implements Database
     /**
      * @param int $timeoutMs How long to wait, in milliseconds; 0 only takes one already here.
      *
-     * @throws QueryException When the wait fails.
+     * @throws QueryException When the wait fails, or the database is SQLite, which has no notifications.
      *
      * @return string The next notification's payload on a channel listened to; empty when none came in time.
      */
@@ -236,7 +238,7 @@ final class PdoDatabase implements Database
     public function notification(int $timeoutMs): string
     {
         try {
-            $notice = $this->pdo()->getNotify(PDO::FETCH_ASSOC, max(0, $timeoutMs));
+            $notice = $this->pdoConnections->pgsql()->getNotify(PDO::FETCH_ASSOC, max(0, $timeoutMs));
 
             if (!is_array($notice) || !array_key_exists('payload', $notice) || !is_string($notice['payload'])) {
                 return '';
@@ -259,7 +261,7 @@ final class PdoDatabase implements Database
     private function run(string $sql, array $params): PDOStatement
     {
         try {
-            $statement = $this->pdo()->prepare($sql);
+            $statement = $this->pdoConnections->pdo()->prepare($sql);
 
             if (!$statement instanceof PDOStatement) {
                 throw new QueryException('The query could not be prepared.');
@@ -271,31 +273,6 @@ final class PdoDatabase implements Database
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
-    }
-
-    /**
-     * @throws PDOException When the connection cannot be opened.
-     *
-     * @return Pgsql The connection, opened on first use.
-     */
-    private function pdo(): Pgsql
-    {
-        $open = $this->connection[0] ?? null;
-
-        if ($open instanceof Pgsql) {
-            return $open;
-        }
-
-        $config = $this->databaseConfig;
-        $pgsql = new Pgsql(
-            'pgsql:host=' . $config->host . ';port=' . $config->port . ';dbname=' . $config->database,
-            $config->user,
-            $config->password,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false],
-        );
-        $this->connection = [$pgsql];
-
-        return $pgsql;
     }
 
     /**

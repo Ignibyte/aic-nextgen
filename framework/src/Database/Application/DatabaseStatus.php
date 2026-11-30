@@ -37,7 +37,7 @@ final readonly class DatabaseStatus
      */
     public function version(): string
     {
-        return $this->database->fetchOne('SELECT version() AS version', [])->string('version');
+        return $this->database->fetchOne($this->database->dialect()->versionQuery(), [])->string('version');
     }
 
     /**
@@ -49,6 +49,6 @@ final readonly class DatabaseStatus
      */
     public function setting(string $name): string
     {
-        return $this->database->fetchOne('SELECT current_setting(?) AS value', [$name])->string('value');
+        return $this->database->fetchOne($this->database->dialect()->settingQuery(), [$name])->string('value');
     }
 }
