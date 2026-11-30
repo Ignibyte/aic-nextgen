@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\Capability;
 use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\EntityJoin;
 use AIC\Entity\Domain\EntityType;
@@ -101,9 +102,9 @@ final class EntityJoins
      *
      * @throws InvalidArgumentException When the queried type has no such field.
      *
-     * @return bool Whether it is a Numeric field (#374); a joined field the query lacks is not.
+     * @return FieldType|null Its type (#374); null for a key, or a joined field the query lacks.
      */
-    public function numeric(string $field): bool
+    public function type(string $field): ?FieldType
     {
         $join = $this->joinOf($field);
         [$entityType, $name] = $join instanceof EntityJoin
@@ -111,10 +112,67 @@ final class EntityJoins
             : [$this->entityType, $field];
 
         if (str_contains($name, '.') || $name === $entityType->key || !in_array($name, $entityType->columns(), true)) {
-            return false;
+            return null;
         }
 
-        return $entityType->field($name)->type === FieldType::Numeric;
+        return $entityType->field($name)->type;
+    }
+
+    /**
+     * @param string $field A field of the queried type, or a joined `prefix.field`.
+     * @param string $sql   Its column, or a bound mark compared with it.
+     * @param bool   $times Whether a time compares as the dialect's instant (a condition, an order), not as it reads
+     *                      (an aggregate).
+     *
+     * @throws InvalidArgumentException When the queried type has no such field.
+     *
+     * @return string It as the database compares it: a Numeric field as the dialect's number where decimals are kept
+     *                as text (#374), a time as the dialect's instant (#371), anything else as it is.
+     */
+    public function compared(string $field, string $sql, bool $times): string
+    {
+        $type = $this->type($field);
+
+        if ($times && in_array($type, [FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt], true)) {
+            return $this->sqlDialect->time()->instant($sql);
+        }
+
+        return $type !== FieldType::Numeric || $this->sqlDialect->supports(Capability::ExactDecimals)
+            ? $sql
+            : $this->sqlDialect->decimals()->number($sql);
+    }
+
+    /**
+     * @param string $field    A field of the queried type, or a joined `prefix.field`.
+     * @param string $function `sum`, `min` or `max`.
+     * @param string $column   Its column.
+     * @param string $filter   The aggregate's ` FILTER (WHERE …)`, or empty.
+     *
+     * @throws InvalidArgumentException When the queried type has no such field.
+     *
+     * @return string The aggregate over it: a Numeric field's through the dialect's decimals (#371), so it keeps the
+     *                digits after the point its values have.
+     */
+    public function total(string $field, string $function, string $column, string $filter): string
+    {
+        return $this->type($field) === FieldType::Numeric
+            ? $this->sqlDialect->decimals()->total($function, $column, $filter)
+            : $function . '(' . $column . ')' . $filter;
+    }
+
+    /**
+     * @param string $field  A field of the queried type, or a joined `prefix.field`.
+     * @param string $column Its column.
+     *
+     * @throws InvalidArgumentException When the queried type has no such field.
+     *
+     * @return string Its value as text, a bool as `true` or `false` on either database (SQLite keeps 1 and 0, #371).
+     */
+    public function text(string $field, string $column): string
+    {
+        return $this->type($field) === FieldType::Boolean
+            ? 'CASE WHEN ' . $column . ' IS NULL THEN NULL WHEN ' . $column . " THEN 'true' ELSE 'false' END"
+            : 'CAST(' . $column . ' AS text)';
     }
 
     /**

@@ -8,8 +8,8 @@ use AIC\Access\Application\Actors;
 use AIC\Access\Application\BearerTokens;
 use AIC\Access\Application\PostgresRoles;
 use AIC\Auth\Application\Authenticator;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\OidcSignIn;
-use AIC\Auth\Application\PgcryptoPasswordHasher;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use AIC\Storage\Application\PrivateFiles;
@@ -50,7 +50,7 @@ final readonly class AccountHandlerServices
      */
     public function authenticator(): Authenticator
     {
-        return new Authenticator($this->userRepository(), new PgcryptoPasswordHasher($this->handlerContext->database()));
+        return new Authenticator($this->userRepository(), new DatabasePasswordHasher($this->handlerContext->database()));
     }
 
     /**

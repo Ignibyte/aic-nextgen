@@ -6,6 +6,7 @@ namespace AIC\Mcp\Application;
 
 use AIC\Access\Domain\Actor;
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
@@ -44,6 +45,11 @@ final readonly class McpCallLog
     public function lock(Actor $actor, CapabilityCall $capabilityCall): void
     {
         $name = 'aic-mcp:' . self::key($actor, $capabilityCall);
+
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            return;
+        }
+
         $this->database->execute('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$name]);
     }
 
@@ -90,7 +96,7 @@ final readonly class McpCallLog
 
         $this->database->execute(
             'INSERT INTO aic_mcp_calls (call_key, call_id, client, user_id, tool, dry_run, outcome, arguments, output, created_at)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())',
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ' . $this->database->dialect()->time()->now() . ')',
             [
                 self::kept($capabilityCall, $capabilityResult) ? self::key($actor, $capabilityCall) : null,
                 $capabilityCall->callId,
@@ -115,7 +121,7 @@ final readonly class McpCallLog
     public function latest(int $limit): Rows
     {
         return $this->database->fetchAll(
-            "SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS at, client, user_id, tool,"
+            'SELECT ' . $this->database->dialect()->time()->iso('created_at') . ' AS at, client, user_id, tool,'
             . ' call_id, dry_run, outcome FROM aic_mcp_calls ORDER BY id DESC LIMIT ?',
             [$limit],
         );

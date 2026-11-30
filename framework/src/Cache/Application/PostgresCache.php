@@ -36,7 +36,7 @@ final readonly class PostgresCache
      */
     public function get(string $key): ?string
     {
-        $sql = 'SELECT value FROM aic_cache WHERE key = ? AND expires_at > now()';
+        $sql = 'SELECT value FROM aic_cache WHERE key = ? AND expires_at > ' . $this->database->dialect()->time()->now();
 
         foreach ($this->database->fetchAll($sql, [(new CacheKey($key))->value]) as $row) {
             return $row->string('value');
@@ -56,7 +56,7 @@ final readonly class PostgresCache
     public function put(string $key, string $value, int $seconds): void
     {
         $this->database->execute(
-            "INSERT INTO aic_cache (key, value, expires_at) VALUES (?, ?, now() + ? * interval '1 second')"
+            'INSERT INTO aic_cache (key, value, expires_at) VALUES (?, ?, ' . $this->database->dialect()->time()->later('?') . ')'
                 . ' ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, expires_at = EXCLUDED.expires_at',
             [(new CacheKey($key))->value, $value, self::seconds($seconds)],
         );
@@ -109,12 +109,14 @@ final readonly class PostgresCache
      */
     public function increment(string $key, int $amount, int $seconds): int
     {
-        $sql = "INSERT INTO aic_cache (key, value, expires_at) VALUES (?, ?::bigint::text, now() + ? * interval '1 second')"
+        $time = $this->database->dialect()->time();
+        $live = 'aic_cache.expires_at > ' . $time->now();
+        $sql = 'INSERT INTO aic_cache (key, value, expires_at) VALUES (?, CAST(CAST(? AS bigint) AS text), ' . $time->later('?') . ')'
             . ' ON CONFLICT (key) DO UPDATE SET'
-            . ' value = CASE WHEN aic_cache.expires_at > now()'
-            . ' THEN (aic_cache.value::bigint + EXCLUDED.value::bigint)::text ELSE EXCLUDED.value END,'
-            . ' expires_at = CASE WHEN aic_cache.expires_at > now() THEN aic_cache.expires_at ELSE EXCLUDED.expires_at END'
-            . ' RETURNING value::bigint AS value';
+            . ' value = CASE WHEN ' . $live
+            . ' THEN CAST(CAST(aic_cache.value AS bigint) + CAST(EXCLUDED.value AS bigint) AS text) ELSE EXCLUDED.value END,'
+            . ' expires_at = CASE WHEN ' . $live . ' THEN aic_cache.expires_at ELSE EXCLUDED.expires_at END'
+            . ' RETURNING CAST(value AS bigint) AS value';
 
         return $this->database->fetchOne($sql, [(new CacheKey($key))->value, $amount, self::seconds($seconds)])->int('value');
     }
@@ -126,7 +128,7 @@ final readonly class PostgresCache
      */
     public function prune(): int
     {
-        return $this->database->execute('DELETE FROM aic_cache WHERE expires_at <= now()', []);
+        return $this->database->execute('DELETE FROM aic_cache WHERE expires_at <= ' . $this->database->dialect()->time()->now(), []);
     }
 
     /**

@@ -60,7 +60,7 @@ final readonly class EntityTotals
      */
     public function sum(string $field): string
     {
-        $sql = $this->select('CAST(coalesce(sum(' . $this->entityConditions->column($field) . '), 0) AS text)');
+        $sql = $this->select('CAST(coalesce(' . $this->entityConditions->total($field, 'sum') . ', 0) AS text)');
 
         return $this->database->fetchOne($sql, $this->entityConditions->params())->string('total');
     }
@@ -75,7 +75,7 @@ final readonly class EntityTotals
      */
     public function max(string $field): ?string
     {
-        $sql = $this->select('CAST(max(' . $this->entityConditions->comparable($field) . ') AS text)');
+        $sql = $this->select('CAST(' . $this->entityConditions->total($field, 'max') . ' AS text)');
 
         return $this->database->fetchOne($sql, $this->entityConditions->params())->stringOrNull('total');
     }
@@ -92,7 +92,8 @@ final readonly class EntityTotals
     public function values(string $field): array
     {
         $column = $this->entityConditions->column($field);
-        $sql = 'SELECT DISTINCT ' . $column . ', CAST(' . $column . ' AS text) AS value FROM ' . $this->entityJoins->from()
+        $sql = 'SELECT DISTINCT ' . $column . ', ' . $this->entityJoins->text($field, $column) . ' AS value FROM '
+            . $this->entityJoins->from()
             . $this->nonNull($column) . ' ORDER BY ' . $column;
         $values = [];
 
@@ -135,7 +136,7 @@ final readonly class EntityTotals
     public function sumBy(string $field, string $group): array
     {
         $sums = [];
-        $sum = 'coalesce(sum(' . $this->entityConditions->column($field) . '), 0)';
+        $sum = 'coalesce(' . $this->entityConditions->total($field, 'sum') . ', 0)';
 
         foreach ($this->grouped($sum, $group) as $row) {
             $sums[$row->string('value')] = $row->string('total');
@@ -189,7 +190,7 @@ final readonly class EntityTotals
             throw new InvalidArgumentException('A report reads 0 groups (all of them) or more, not ' . $limit . '.');
         }
 
-        $aggregateSql = new AggregateSql($this->entityType, $this->entityConditions, $this->database->dialect());
+        $aggregateSql = new AggregateSql($this->entityType, $this->entityConditions, $this->entityJoins);
         $sql = 'SELECT ' . $aggregateSql->columns($groupings, $aggregates) . ' FROM ' . $this->entityJoins->from()
             . $this->entityConditions->sql() . self::groupedAndOrdered($groupings) . ($limit > 0 ? ' LIMIT ' . $limit : '');
 
@@ -209,7 +210,8 @@ final readonly class EntityTotals
     private function grouped(string $aggregate, string $group): Rows
     {
         $column = $this->entityConditions->column($group);
-        $sql = 'SELECT CAST(' . $column . ' AS text) AS value, CAST(' . $aggregate . ' AS text) AS total FROM ' . $this->entityJoins->from()
+        $sql = 'SELECT ' . $this->entityJoins->text($group, $column) . ' AS value, CAST(' . $aggregate . ' AS text) AS total FROM '
+            . $this->entityJoins->from()
             . $this->nonNull($column) . ' GROUP BY ' . $column . ' ORDER BY ' . $aggregate . ' DESC, 1';
 
         return $this->database->fetchAll($sql, $this->entityConditions->params());

@@ -104,7 +104,7 @@ final readonly class DerivedSource
         $column = 'aic_source.' . $output->column;
 
         return $this->type($output) === FieldType::Numeric
-            ? $sqlDialect->number($column)
+            ? $sqlDialect->decimals()->read($column)
             : $column;
     }
 

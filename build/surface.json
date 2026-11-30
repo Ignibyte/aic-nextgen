@@ -946,7 +946,7 @@
                     "interface": "AIC\\Auth\\Contracts\\UserProvider"
                 },
                 {
-                    "class": "AIC\\Auth\\Application\\PgcryptoPasswordHasher",
+                    "class": "AIC\\Auth\\Application\\DatabasePasswordHasher",
                     "interface": "AIC\\Auth\\Contracts\\PasswordHasher"
                 }
             ],

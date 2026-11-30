@@ -86,8 +86,15 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   `Row::bool()` reads SQLite's 0 and 1, and a float reads as its text. SQLite keeps a decimal as exact text, and without
   `Capability::ExactDecimals` the entity layer compares, orders and aggregates a Numeric field through the
   dialect's `number()` (#374), so a computed one (a `max()`, a derived column) reads as the number's shortest text.
-  SQLite has no LISTEN, so `listen()`
-  and `notification()` refuse there, and no similarity or JSON containment. `Database::dialect()` answers its
+  SQLite has no LISTEN: there `listen()` does nothing and
+  `notification()` wakes a reader at most every quarter second, so broadcasts are polled (#371). The dialect's
+  `time()` (`TimeSql`) writes now, later, the seconds until a time, its epoch, its ISO text and its instant, and
+  `decimals()` (`DecimalSql`) a decimal compared, read and totalled with its scale. The framework's systems ask
+  them, so sessions, the queue (no SKIP LOCKED on SQLite: its transactions hold the write lock), the cache, rate
+  limits, locks (an immediate transaction on SQLite), broadcasts, notifications, schedules, OAuth and tokens run on
+  either database; the site-wide stream cap is held on Postgres only. Passwords hash through
+  `DatabasePasswordHasher`: pgcrypto's bcrypt on Postgres, PBKDF2-SHA256 in PHP on SQLite. The profiler needs
+  Postgres for now, and no similarity or JSON containment. `Database::dialect()` answers its
   `AIC\Database\Contracts\SqlDialect` (#368): the SQL forms databases write differently (the current time, a
   bound bool, a day, a month or a year as text, the days to a bound day, a JSON path's text and its bound path,
   JSON containment, similarity, likeness, a case-insensitive `LIKE` and a JSON object of bound texts), which the

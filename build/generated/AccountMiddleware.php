@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Auth\Application\Authenticator;
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\RequireAuthenticationMiddleware;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
@@ -36,12 +36,12 @@ final readonly class AccountMiddleware
     public function afterSession(): array
     {
         $userRepository = new UserRepository(new EntityStore($this->handlerContext->database()));
-        $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->handlerContext->database());
+        $databasePasswordHasher = new DatabasePasswordHasher($this->handlerContext->database());
         $accessRules = new AccessRules($this->handlerContext->roots()->protectedPrefixes());
 
         return [
             new RequireAuthenticationMiddleware(
-                new Authenticator($userRepository, $pgcryptoPasswordHasher),
+                new Authenticator($userRepository, $databasePasswordHasher),
                 $accessRules->routeAuthConfig(),
                 $this->handlerContext->responseBuilder(),
             ),

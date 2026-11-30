@@ -6,6 +6,7 @@ namespace AIC\Cache\Application;
 
 use AIC\Cache\Domain\CacheKey;
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use Closure;
 use LogicException;
@@ -41,7 +42,13 @@ final readonly class PostgresLocks
             throw new LogicException('A transaction lock needs an open transaction: take it inside EntityStore::transaction().');
         }
 
-        $this->database->execute('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [(new CacheKey($name))->value]);
+        $key = (new CacheKey($name))->value;
+
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            return;
+        }
+
+        $this->database->execute('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [$key]);
     }
 
     /**
@@ -53,6 +60,13 @@ final readonly class PostgresLocks
     public function around(string $name, Closure $work): void
     {
         $key = (new CacheKey($name))->value;
+
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            $this->transacted($work);
+
+            return;
+        }
+
         $this->database->execute('SELECT pg_advisory_lock(hashtextextended(?, 0))', [$key]);
 
         try {
@@ -74,6 +88,12 @@ final readonly class PostgresLocks
     {
         $key = (new CacheKey($name))->value;
 
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            $this->transacted($work);
+
+            return true;
+        }
+
         if (!$this->database->fetchOne('SELECT pg_try_advisory_lock(hashtextextended(?, 0)) AS locked', [$key])->bool('locked')) {
             return false;
         }
@@ -85,5 +105,28 @@ final readonly class PostgresLocks
         }
 
         return true;
+    }
+
+    /**
+     * SQLite's lock (#371): an immediate transaction, which holds the database's write lock until it ends, so no
+     * other writer runs meanwhile; a second taker waits up to the busy timeout. It locks more than one name does.
+     *
+     * @param Closure(): void $work What to do while holding it.
+     *
+     * @throws Throwable Whatever the work throws, after the transaction is rolled back.
+     */
+    private function transacted(Closure $work): void
+    {
+        $this->database->beginTransaction();
+
+        try {
+            $work();
+        } catch (Throwable $throwable) {
+            $this->database->rollBack();
+
+            throw $throwable;
+        }
+
+        $this->database->commit();
     }
 }

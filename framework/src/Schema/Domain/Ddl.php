@@ -26,6 +26,13 @@ interface Ddl
     public const string REBUILD = '-- aic:rebuild ';
 
     /**
+     * The prefix of an identity added to a table, followed by the table, a newline and the column: SQLite numbers
+     * only an INTEGER primary key, so the migrator remakes the table with the column as that key and the old
+     * primary key as a unique (#371).
+     */
+    public const string IDENTITY = '-- aic:identity ';
+
+    /**
      * @param Identifier $identifier An extension's name.
      *
      * @return list<string> What enables it; none on a database without extensions.

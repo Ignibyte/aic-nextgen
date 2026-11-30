@@ -22,9 +22,6 @@ use function array_map;
  */
 final readonly class QueueRecords
 {
-    /** A time as ISO 8601 in UTC. */
-    private const string ISO = "'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'";
-
     /**
      * @param Database $database The database, with the job tables (CreateJobTables).
      */
@@ -46,10 +43,10 @@ final readonly class QueueRecords
             self::queuedJob(...),
             $this->database->fetchAll(
                 'SELECT id, job, payload, attempts,'
-                . " CASE WHEN reserved_at >= now() - interval '10 minutes' THEN 'running'"
+                . ' CASE WHEN reserved_at >= ' . $this->database->dialect()->time()->later('-600') . " THEN 'running'"
                 . " WHEN attempts > 0 THEN 'retrying' ELSE 'waiting' END AS state,"
-                . " to_char(available_at AT TIME ZONE 'UTC', " . self::ISO . ') AS due_at,'
-                . " coalesce(to_char(reserved_at AT TIME ZONE 'UTC', " . self::ISO . "), '') AS reserved_at"
+                . ' ' . $this->database->dialect()->time()->iso('available_at') . ' AS due_at,'
+                . ' coalesce(' . $this->database->dialect()->time()->iso('reserved_at') . ", '') AS reserved_at"
                 . ' FROM aic_jobs ORDER BY id DESC LIMIT ?',
                 [$limit],
             )->all(),
@@ -67,7 +64,7 @@ final readonly class QueueRecords
     public function state(int $id): JobState
     {
         $state = $this->database->fetchOne(
-            "SELECT coalesce((SELECT CASE WHEN reserved_at >= now() - interval '10 minutes' THEN 'running'"
+            'SELECT coalesce((SELECT CASE WHEN reserved_at >= ' . $this->database->dialect()->time()->later('-600') . " THEN 'running'"
             . " ELSE 'queued' END FROM aic_jobs WHERE id = ?),"
             . " (SELECT 'failed' FROM aic_failed_jobs WHERE job_id = ? LIMIT 1), 'done') AS state",
             [$id, $id],
@@ -94,7 +91,7 @@ final readonly class QueueRecords
             self::failedJob(...),
             $this->database->fetchAll(
                 'SELECT id, job, payload, attempts, reason,'
-                . " to_char(failed_at AT TIME ZONE 'UTC', " . self::ISO . ') AS failed_at'
+                . ' ' . $this->database->dialect()->time()->iso('failed_at') . ' AS failed_at'
                 . ' FROM aic_failed_jobs ORDER BY id DESC LIMIT ?',
                 [$limit],
             )->all(),

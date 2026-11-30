@@ -76,9 +76,10 @@ final readonly class SqliteDdl implements Ddl
     #[Override]
     public function createTable(Table $table): string
     {
-        $definitions = (new ColumnDdl(new SqliteTypeNames()))->definitions($table);
+        $sqliteColumns = new SqliteColumns();
+        $definitions = $sqliteColumns->definitions($table);
 
-        if ($table->primaryKey !== []) {
+        if ($table->primaryKey !== [] && $sqliteColumns->identityKey($table) === '') {
             $definitions[] = 'PRIMARY KEY (' . implode(', ', $table->primaryKey) . ')';
         }
 

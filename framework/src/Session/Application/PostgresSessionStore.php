@@ -34,7 +34,8 @@ final readonly class PostgresSessionStore implements SessionStore
     public function read(string $id): ?string
     {
         $payload = $this->database->fetchOne(
-            "SELECT coalesce(max(payload), '') AS payload FROM aic_sessions WHERE id = ? AND expires_at > now()",
+            "SELECT coalesce(max(payload), '') AS payload FROM aic_sessions WHERE id = ? AND expires_at > "
+                . $this->database->dialect()->time()->now(),
             [$id],
         )->string('payload');
 
@@ -54,7 +55,7 @@ final readonly class PostgresSessionStore implements SessionStore
     public function write(string $id, string $payload, int $ttl): void
     {
         $this->database->execute(
-            'INSERT INTO aic_sessions (id, payload, expires_at) VALUES (?, ?, now() + make_interval(secs => ?))'
+            'INSERT INTO aic_sessions (id, payload, expires_at) VALUES (?, ?, ' . $this->database->dialect()->time()->later('?') . ')'
             . ' ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at',
             [$id, $payload, $ttl],
         );
@@ -70,7 +71,7 @@ final readonly class PostgresSessionStore implements SessionStore
     public function touch(string $id, int $ttl): void
     {
         $this->database->execute(
-            'UPDATE aic_sessions SET expires_at = now() + make_interval(secs => ?) WHERE id = ?',
+            'UPDATE aic_sessions SET expires_at = ' . $this->database->dialect()->time()->later('?') . ' WHERE id = ?',
             [$ttl, $id],
         );
     }

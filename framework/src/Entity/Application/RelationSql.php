@@ -9,6 +9,7 @@ use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\EntityType;
+use AIC\Entity\Domain\FieldType;
 use AIC\Entity\Domain\OwnerCondition;
 use AIC\Entity\Domain\RelatedValue;
 use AIC\Entity\Domain\Relation;
@@ -68,7 +69,7 @@ final readonly class RelationSql
 
         [$scope] = $this->scope($entityType, $relation, []);
 
-        return '(SELECT CAST(coalesce(sum(' . $target->table . '.' . $field . '), 0) AS text)' . $scope . ')';
+        return '(SELECT CAST(coalesce(' . $this->total($target, $field, 'sum') . ', 0) AS text)' . $scope . ')';
     }
 
     /**
@@ -115,9 +116,9 @@ final readonly class RelationSql
         [$scope, $params] = $this->scope($entityType, $relation, $relatedValue->conditions);
         $aggregate = match ($relatedValue->aggregateFunction) {
             AggregateFunction::Count => 'CAST(count(' . $column . ') AS integer)',
-            AggregateFunction::Sum => 'CAST(sum(' . $column . ') AS text)',
-            AggregateFunction::Minimum => 'CAST(min(' . $column . ') AS text)',
-            AggregateFunction::Maximum => 'CAST(max(' . $column . ') AS text)',
+            AggregateFunction::Sum => 'CAST(' . $this->total($target, $field, 'sum') . ' AS text)',
+            AggregateFunction::Minimum => 'CAST(' . $this->total($target, $field, 'min') . ' AS text)',
+            AggregateFunction::Maximum => 'CAST(' . $this->total($target, $field, 'max') . ' AS text)',
             AggregateFunction::Average => throw new InvalidArgumentException('A related value is no Average.'),
         };
 
@@ -224,5 +225,23 @@ final readonly class RelationSql
         }
 
         return $target;
+    }
+
+    /**
+     * @param EntityType $entityType The relation's target.
+     * @param string     $field      One of its fields.
+     * @param string     $function   `sum`, `min` or `max`.
+     *
+     * @throws InvalidArgumentException When it has no such field.
+     *
+     * @return string The aggregate over the field: a Numeric one's through the dialect's decimals (#371).
+     */
+    private function total(EntityType $entityType, string $field, string $function): string
+    {
+        $column = $entityType->table . '.' . $field;
+
+        return $field !== $entityType->key && $entityType->field($field)->type === FieldType::Numeric
+            ? $this->sqlDialect->decimals()->total($function, $column, '')
+            : $function . '(' . $column . ')';
     }
 }

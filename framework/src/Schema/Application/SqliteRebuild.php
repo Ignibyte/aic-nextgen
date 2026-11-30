@@ -8,13 +8,15 @@ use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 
 use function implode;
+use function str_replace;
 use function strpos;
 use function strrpos;
 use function substr;
 
 /**
- * Remakes a SQLite table with one more table constraint (#370), which SQLite
- * cannot add in place: a copy made from the table's own `CREATE TABLE` in
+ * Remakes a SQLite table with one more table constraint (#370), or with an
+ * added identity as its INTEGER primary key and its old key as a unique
+ * (#371), neither of which SQLite can add in place: a copy made from the table's own `CREATE TABLE` in
  * `sqlite_master` with the constraint before its last parenthesis, its
  * stored columns copied, the old table dropped, the copy renamed, and the
  * table's indexes and triggers made again. Foreign keys are checked at the
@@ -38,11 +40,34 @@ final readonly class SqliteRebuild
      */
     public function add(string $table, string $clause): void
     {
+        $this->remake($table, $this->definitions($table) . ', ' . $clause . ')');
+    }
+
+    /**
+     * @param string $table  A table the migrations made, with a primary key of its own.
+     * @param string $column The identity column to add.
+     *
+     * @throws QueryException When the table is not there, or a statement fails.
+     */
+    public function identity(string $table, string $column): void
+    {
+        $definitions = str_replace('PRIMARY KEY (', 'UNIQUE (', substr($this->definitions($table), 1));
+        $this->remake($table, '(' . $column . ' INTEGER PRIMARY KEY AUTOINCREMENT, ' . $definitions . ')');
+    }
+
+    /**
+     * @param string $table      The table.
+     * @param string $definition Its new column list and constraints, in parentheses.
+     *
+     * @throws QueryException When a statement fails.
+     */
+    private function remake(string $table, string $definition): void
+    {
         $copy = $table . '__aic_rebuild';
         $columns = implode(', ', $this->column($table));
         $others = $this->others($table);
         $this->database->execute('PRAGMA defer_foreign_keys = ON', []);
-        $this->database->execute('CREATE TABLE ' . $copy . ' ' . $this->definitions($table) . ', ' . $clause . ')', []);
+        $this->database->execute('CREATE TABLE ' . $copy . ' ' . $definition, []);
         $this->database->execute('INSERT INTO ' . $copy . ' (' . $columns . ') SELECT ' . $columns . ' FROM ' . $table, []);
         $this->database->execute('DROP TABLE ' . $table, []);
         $this->database->execute('ALTER TABLE ' . $copy . ' RENAME TO ' . $table, []);

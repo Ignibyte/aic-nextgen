@@ -33,7 +33,8 @@ final readonly class DatabaseChannel implements Channel
     public function deliver(Notification $notification): void
     {
         $this->database->execute(
-            'INSERT INTO aic_notifications (user_id, subject, body, link, created_at) VALUES (?, ?, ?, ?, now())',
+            'INSERT INTO aic_notifications (user_id, subject, body, link, created_at) VALUES (?, ?, ?, ?, '
+                . $this->database->dialect()->time()->now() . ')',
             [$notification->userId, $notification->subject, $notification->body, $notification->link],
         );
     }

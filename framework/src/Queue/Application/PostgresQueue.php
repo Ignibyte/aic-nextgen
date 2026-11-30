@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace AIC\Queue\Application;
 
+use AIC\Database\Contracts\Capability;
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
+use AIC\Database\Contracts\Row;
 use AIC\Queue\Domain\ReservedJob;
 use AIC\Session\Domain\StringMapJson;
 use JsonException;
@@ -64,7 +67,7 @@ final readonly class PostgresQueue
     {
         return $this->database->fetchOne(
             'INSERT INTO aic_jobs (queue, job, payload, attempts, available_at)'
-            . ' VALUES (?, ?, ?, 0, now() + make_interval(secs => ?)) RETURNING id',
+            . ' VALUES (?, ?, ?, 0, ' . $this->database->dialect()->time()->later('?') . ') RETURNING id',
             [$queue, $job, $this->stringMapJson->encode($values), $delaySeconds],
         )->int('id');
     }
@@ -80,19 +83,23 @@ final readonly class PostgresQueue
      */
     public function reserve(string $queue = self::DEFAULT): ?ReservedJob
     {
-        $row = $this->database->fetchOne(
-            'WITH taken AS (UPDATE aic_jobs SET reserved_at = now(), attempts = attempts + 1 WHERE id = ('
-            . 'SELECT id FROM aic_jobs WHERE queue = ? AND available_at <= now()'
-            . " AND (reserved_at IS NULL OR reserved_at < now() - interval '10 minutes')"
-            . ' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id, job, payload, attempts)'
-            . " SELECT coalesce(max(id), 0) AS id, coalesce(max(job), '') AS job,"
-            . " coalesce(max(payload), '') AS payload, coalesce(max(attempts), 0) AS attempts FROM taken",
+        $time = $this->database->dialect()->time();
+        $skipLocked = $this->database->dialect()->supports(Capability::RowLocks)
+            ? ' FOR UPDATE SKIP LOCKED'
+            : '';
+        $row = $this->database->fetchAll(
+            'UPDATE aic_jobs SET reserved_at = ' . $time->now() . ', attempts = attempts + 1 WHERE id = ('
+            . 'SELECT id FROM aic_jobs WHERE queue = ? AND available_at <= ' . $time->now()
+            . ' AND (reserved_at IS NULL OR reserved_at < ' . $time->later('-600') . ')'
+            . ' ORDER BY id' . $skipLocked . ' LIMIT 1) RETURNING id, job, payload, attempts',
             [$queue],
-        );
+        )->first();
 
-        return $row->int('id') === 0
-            ? null
-            : new ReservedJob($row->int('id'), $row->string('job'), $row->string('payload'), $row->int('attempts'));
+        if (!$row instanceof Row) {
+            return null;
+        }
+
+        return new ReservedJob($row->int('id'), $row->string('job'), $row->string('payload'), $row->int('attempts'));
     }
 
     /**
@@ -114,7 +121,7 @@ final readonly class PostgresQueue
     public function release(int $id, int $delaySeconds): void
     {
         $this->database->execute(
-            'UPDATE aic_jobs SET reserved_at = NULL, available_at = now() + make_interval(secs => ?) WHERE id = ?',
+            'UPDATE aic_jobs SET reserved_at = NULL, available_at = ' . $this->database->dialect()->time()->later('?') . ' WHERE id = ?',
             [$delaySeconds, $id],
         );
     }
@@ -133,7 +140,7 @@ final readonly class PostgresQueue
         $this->database->beginTransaction();
         $this->database->execute(
             'INSERT INTO aic_failed_jobs (queue, job_id, job, payload, attempts, reason, failed_at)'
-            . ' SELECT queue, id, job, payload, ?, ?, now() FROM aic_jobs WHERE id = ?',
+            . ' SELECT queue, id, job, payload, ?, ?, ' . $this->database->dialect()->time()->now() . ' FROM aic_jobs WHERE id = ?',
             [$reservedJob->attempts, $reason, $reservedJob->id],
         );
         $this->delete($reservedJob->id);
@@ -151,9 +158,15 @@ final readonly class PostgresQueue
     public function retry(int $id): bool
     {
         $this->database->beginTransaction();
+        $key = $this->database->driver() === DatabaseDriver::Sqlite
+            ? 'job_id'
+            : "coalesce(job_id, nextval(pg_get_serial_sequence('aic_jobs', 'id')))";
+        $overriding = $this->database->driver() === DatabaseDriver::Sqlite
+            ? ''
+            : ' OVERRIDING SYSTEM VALUE';
         $queued = $this->database->execute(
-            'INSERT INTO aic_jobs (id, queue, job, payload, attempts, available_at) OVERRIDING SYSTEM VALUE'
-            . " SELECT coalesce(job_id, nextval(pg_get_serial_sequence('aic_jobs', 'id'))), queue, job, payload, 0, now()"
+            'INSERT INTO aic_jobs (id, queue, job, payload, attempts, available_at)' . $overriding
+            . ' SELECT ' . $key . ', queue, job, payload, 0, ' . $this->database->dialect()->time()->now()
             . ' FROM aic_failed_jobs WHERE id = ?',
             [$id],
         );

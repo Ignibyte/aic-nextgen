@@ -7,6 +7,7 @@ namespace AIC\Broadcast\Application;
 use AIC\Broadcast\Domain\Channel;
 use AIC\Config\Domain\AppConfig;
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 
 /**
@@ -18,11 +19,6 @@ use AIC\Database\Contracts\QueryException;
  */
 final readonly class Broadcaster
 {
-    private const string PUBLISH = 'WITH pruned AS (DELETE FROM aic_broadcasts'
-        . " WHERE published_at < now() - ? * interval '1 second'),"
-        . ' added AS (INSERT INTO aic_broadcasts (channel, data, published_at) VALUES (?, ?, now()) RETURNING id)'
-        . " SELECT id, pg_notify('aic_broadcasts', ?) AS notified FROM added";
-
     /**
      * @param Database  $database  The database, with `aic_broadcasts`.
      * @param AppConfig $appConfig The app's settings: how long an event is kept.
@@ -41,7 +37,20 @@ final readonly class Broadcaster
      */
     public function publish(Channel $channel, string $data): void
     {
-        $params = [$this->appConfig->broadcast->keepSeconds, $channel->name, $data, $channel->name];
-        $this->database->fetchOne(self::PUBLISH, $params);
+        $time = $this->database->dialect()->time();
+        $prune = 'DELETE FROM aic_broadcasts WHERE published_at < ' . $time->later('(0 - ?)');
+        $add = 'INSERT INTO aic_broadcasts (channel, data, published_at) VALUES (?, ?, ' . $time->now() . ')';
+        $keep = $this->appConfig->broadcast->keepSeconds;
+
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            $this->database->execute($prune, [$keep]);
+            $this->database->execute($add, [$channel->name, $data]);
+
+            return;
+        }
+
+        $sql = 'WITH pruned AS (' . $prune . '), added AS (' . $add . ' RETURNING id)'
+            . " SELECT id, pg_notify('aic_broadcasts', ?) AS notified FROM added";
+        $this->database->fetchOne($sql, [$keep, $channel->name, $data, $channel->name]);
     }
 }

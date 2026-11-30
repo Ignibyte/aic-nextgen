@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Schema\Application;
 
+use AIC\Schema\Contracts\LogicalType;
 use AIC\Schema\Contracts\Term;
 use AIC\Schema\Domain\Alteration;
 use AIC\Schema\Domain\Column;
@@ -59,7 +60,7 @@ final readonly class SqliteAlterations
      *
      * @throws InvalidArgumentException When one is a stored generated column, which SQLite adds to no table.
      *
-     * @return list<string> An `ALTER TABLE ... ADD COLUMN` for each.
+     * @return list<string> An `ALTER TABLE ... ADD COLUMN` for each, an identity's marked rebuild.
      */
     private function columns(string $table, array $added): array
     {
@@ -70,16 +71,31 @@ final readonly class SqliteAlterations
                 continue;
             }
 
-            if ($column->type->generatedAs instanceof Term) {
-                throw new InvalidArgumentException(
-                    'SQLite cannot add the generated column ' . $column->name->value . ' to ' . $table . '.',
-                );
-            }
-
-            $statements[] = 'ALTER TABLE ' . $table . ' ADD COLUMN ' . (new ColumnDdl(new SqliteTypeNames()))->definition($column);
+            $statements[] = $this->column($table, $column);
         }
 
         return $statements;
+    }
+
+    /**
+     * @param string $table  The table.
+     * @param Column $column A column added.
+     *
+     * @throws InvalidArgumentException When it is a stored generated column, which SQLite adds to no table.
+     *
+     * @return string Its `ALTER TABLE ... ADD COLUMN`, or for an identity the marked rebuild that makes it the key.
+     */
+    private function column(string $table, Column $column): string
+    {
+        if ($column->type->logicalType === LogicalType::BigIdentity) {
+            return Ddl::IDENTITY . $table . "\n" . $column->name->value;
+        }
+
+        if ($column->type->generatedAs instanceof Term) {
+            throw new InvalidArgumentException('SQLite cannot add the generated column ' . $column->name->value . ' to ' . $table . '.');
+        }
+
+        return 'ALTER TABLE ' . $table . ' ADD COLUMN ' . (new ColumnDdl(new SqliteTypeNames()))->definition($column);
     }
 
     /**

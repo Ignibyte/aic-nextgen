@@ -91,7 +91,7 @@ final readonly class EntityChanges
             return $this->purge();
         }
 
-        $stamp = $deletedAt . ' = ' . $this->entityJoins->dialect()->now();
+        $stamp = $deletedAt . ' = ' . $this->entityJoins->dialect()->time()->now();
         $sql = 'UPDATE ' . $this->entityType->table . ' SET ' . $this->stamped([$stamp]) . $this->where();
 
         return $this->run(EntityEvent::Deleted, $sql, $this->entityConditions->params(), [], []);
@@ -163,7 +163,7 @@ final readonly class EntityChanges
     private function stamped(array $assignments): string
     {
         foreach ($this->entityType->updatedAt() as $column) {
-            $assignments[] = $column . ' = ' . $this->entityJoins->dialect()->now();
+            $assignments[] = $column . ' = ' . $this->entityJoins->dialect()->time()->now();
         }
 
         return implode(', ', $assignments);
