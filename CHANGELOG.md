@@ -6,6 +6,10 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **SQLite, decimals compare as numbers** (#374). `SqlDialect::number()` and `Capability::ExactDecimals`: on a
+  database keeping decimals as text, a Numeric field's conditions, order, report and `max()` go through `number()`.
+  Postgres's SQL is unchanged.
+
 - **SQLite, Schema's DDL** (#370). The migrator writes through a `Ddl` (`PostgresDdl` or `SqliteDdl`) with
   that database's expressions and defaults, picked by `Database::driver()`; every framework and fixture
   migration runs on an empty SQLite file. SQLite keeps integers as INTEGER, bools as BOOLEAN and the rest as

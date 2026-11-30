@@ -83,7 +83,10 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   instead (#369) (`AIC_DB=sqlite`, `AIC_DB_PATH`, by default `var/aic.sqlite`): `DatabaseConfig` takes a
   `DatabaseDriver` and a path, and `PdoDatabase` opens `Pdo\Sqlite` with foreign keys on, WAL, a five-second busy
   timeout and immediate transactions, so a transaction holds the write lock from its start. Rows read alike:
-  `Row::bool()` reads SQLite's 0 and 1, and a float reads as its text. SQLite has no LISTEN, so `listen()`
+  `Row::bool()` reads SQLite's 0 and 1, and a float reads as its text. SQLite keeps a decimal as exact text, and without
+  `Capability::ExactDecimals` the entity layer compares, orders and aggregates a Numeric field through the
+  dialect's `number()` (#374), so a computed one (a `max()`, a derived column) reads as the number's shortest text.
+  SQLite has no LISTEN, so `listen()`
   and `notification()` refuse there, and no similarity or JSON containment. `Database::dialect()` answers its
   `AIC\Database\Contracts\SqlDialect` (#368): the SQL forms databases write differently (the current time, a
   bound bool, a day, a month or a year as text, the days to a bound day, a JSON path's text and its bound path,

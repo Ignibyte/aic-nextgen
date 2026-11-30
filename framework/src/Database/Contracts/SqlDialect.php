@@ -97,6 +97,13 @@ interface SqlDialect
     public function jsonObject(array $keys): string;
 
     /**
+     * @param string $sql A decimal: a column or a bound mark.
+     *
+     * @return string It as a number to compute with (#374).
+     */
+    public function number(string $sql): string;
+
+    /**
      * @return string A query answering the database's version line as `version`.
      */
     public function versionQuery(): string;
