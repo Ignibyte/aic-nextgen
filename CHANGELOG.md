@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- **Cut-offs in seconds** (#361). `ClockDates::secondsAgo(seconds)` gives the instant that many seconds before the
+  clock's now as a Timestamp field takes it, for a window under a day (a typing mark, a send rate); `daysAgo()` is
+  built on it.
+
 ### Fixed
 
 - **The profiler names a gated route's kind** (#364). A route with a `needs:` is its controller's handler behind
