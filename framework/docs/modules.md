@@ -321,10 +321,10 @@ A report a visitor asks for and downloads later is a queued export (#323). `bin/
 (`<Name>ExportPost`) and the Stream that sends one at `<path>/{id:uuid}` (`<Name>ExportDownload`) in
 `src/Controller/`, the job `<name>-export` that writes the CSV to the private files and the job
 `<name>-export-prune` in `src/Job/`, `<Name>ExportRepository` and the migration of the table
-`<name>_exports` and its view `<name>_export_states`; the manifest gains both routes, both jobs, a
-schedule queuing the prune at 04:15 UTC daily, and the migration. The POST stores an export under a
-uuid the database makes, queues its job and answers 303 to its download, which is 404 until the job
-has written the file and again once the export is past its days by the database's clock. The prune
+`<name>_exports`; the manifest gains both routes, both jobs, a schedule queuing the prune at 04:15
+UTC daily, and the migration. The POST stores an export under a uuid the database makes, queues its
+job and answers 303 to its download, which is 404 until the job has written the file and again once
+the export is past its days: its `created_at` before `ClockDates::daysAgo(days)` (#358). The prune
 deletes each such export's file, then its row. The job's header and rows stand in for the module's
 query. A link is anyone's who holds it: the make prints that the routes need a protected prefix and
 `needs:` when an export is not everyone's, and the gate:23 steps to add. Another format waits on an

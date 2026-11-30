@@ -27,7 +27,7 @@ use function array_merge;
 final class SchemaPlan implements Schema
 {
     /**
-     * The TableParts, AlterationDrafts, Views and TableGuards, in order.
+     * The TableParts, AlterationDrafts, Views (created or dropped) and TableGuards, in order.
      *
      * @var list<object>
      */
@@ -160,6 +160,17 @@ final class SchemaPlan implements Schema
     }
 
     /**
+     * @param string $name The view's name, an identifier.
+     *
+     * @throws InvalidArgumentException When the name is not an identifier.
+     */
+    #[Override]
+    public function dropView(string $name): void
+    {
+        $this->drafts[] = new View(new Identifier($name), null);
+    }
+
+    /**
      * @param PostgresDdl $postgresDdl The dialect.
      *
      * @throws InvalidArgumentException When a table names a column it lacks, an alteration adds nothing, or an index name is too long.
@@ -193,7 +204,7 @@ final class SchemaPlan implements Schema
         }
 
         if ($draft instanceof View) {
-            return [$postgresDdl->createView($draft)];
+            return [$postgresDdl->view($draft)];
         }
 
         if ($draft instanceof TableGuard) {

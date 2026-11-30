@@ -15,6 +15,7 @@ use App\Note\Migration\CreateNotesTable;
 use App\Note\Migration\CreateNoteTagsTable;
 use App\Note\Migration\CreateStockDaysView;
 use App\Note\Migration\CreateStockItemsTable;
+use App\Note\Migration\DropStockDaysView;
 use App\Note\Migration\IndexNotesByCreation;
 
 /**
@@ -40,6 +41,7 @@ final readonly class NoteMigrations
             new CreateNoteMarksTable(),
             new CreateNotesStockItemsTable(),
             new CreateNoteMentionsTable(),
+            new DropStockDaysView(),
         ];
     }
 }

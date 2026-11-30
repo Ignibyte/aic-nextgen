@@ -48,6 +48,16 @@ interface Schema
     public function view(string $name, string $select): void;
 
     /**
+     * Drops the view if it is there (#358): a migration that replaces a view with a typed query
+     * drops the view an earlier migration created.
+     *
+     * @param string $name The view's name, an identifier.
+     *
+     * @throws InvalidArgumentException When the name is not an identifier.
+     */
+    public function dropView(string $name): void;
+
+    /**
      * @return Expressions The typed terms and predicates checks, partial indexes and generated columns take (#310).
      */
     public function expressions(): Expressions;

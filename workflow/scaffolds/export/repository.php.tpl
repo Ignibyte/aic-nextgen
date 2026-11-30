@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace {namespace}\Repository;
 
+use AIC\Clock\Application\ClockDates;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Field;
 use AIC\Entity\Domain\FieldType;
@@ -19,9 +21,9 @@ use function preg_match;
 /**
  * The exports of `{table}`, made by bin/aic make:export (#323): each
  * a row keyed by a uuid the database makes, which names its file in the
- * private files and its download. The view `{states}` says
- * whether one is past its {days} days by the database's clock, so no PHP
- * works out a time.
+ * private files and its download. One is past its {days} days when its
+ * `created_at` is before the clock's cut-off (#358), a bound value, so no SQL
+ * view reads the database's `now()`.
  */
 final readonly class {class}
 {
@@ -36,12 +38,19 @@ final readonly class {class}
     private const string FOLDER = '{folder}';
 
     /**
+     * How many days an export is kept.
+     */
+    private const int DAYS = {days};
+
+    /**
      * @param EntityStore   $entityStore   The entity store.
      * @param PostgresQueue $postgresQueue Queues the job that writes an export.
+     * @param ClockDates    $clockDates    The cut-off an export's age is held to.
      */
     public function __construct(
         private EntityStore $entityStore,
         private PostgresQueue $postgresQueue,
+        private ClockDates $clockDates,
     ) {
     }
 
@@ -63,7 +72,7 @@ final readonly class {class}
     /**
      * @param string $id What names an export: a route's parameter or a job's payload.
      *
-     * @throws InvalidArgumentException When the view's type is malformed.
+     * @throws InvalidArgumentException When the table's type is malformed.
      * @throws QueryException           When the query fails.
      *
      * @return bool Whether it is an export within its days.
@@ -71,11 +80,12 @@ final readonly class {class}
     public function live(string $id): bool
     {
         return preg_match('/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/', $id) === 1
-            && $this->entityStore->query($this->states())->where('id', $id)->where('expired', false)->first() !== null;
+            && $this->entityStore->query($this->exports())->where('id', $id)
+                ->where('created_at', $this->clockDates->daysAgo(self::DAYS), Comparison::GreaterOrEqual)->first() !== null;
     }
 
     /**
-     * @throws InvalidArgumentException When the view's type is malformed.
+     * @throws InvalidArgumentException When the table's type is malformed.
      * @throws QueryException           When the query fails.
      *
      * @return list<string> The exports past their days, by id.
@@ -83,8 +93,9 @@ final readonly class {class}
     public function expired(): array
     {
         $ids = [];
+        $cutOff = $this->clockDates->daysAgo(self::DAYS);
 
-        foreach ($this->entityStore->query($this->states())->where('expired', true)->rows() as $row) {
+        foreach ($this->entityStore->query($this->exports())->where('created_at', $cutOff, Comparison::LessThan)->rows() as $row) {
             $ids[] = $row->string('id');
         }
 
@@ -123,17 +134,5 @@ final readonly class {class}
         return new EntityType('{table}', 'id', [
             new Field('created_at', FieldType::CreatedAt),
         ], keyType: FieldType::Uuid);
-    }
-
-    /**
-     * @throws InvalidArgumentException When a field is invalid.
-     *
-     * @return EntityType The `{states}` view: each export and whether it is past its days.
-     */
-    private function states(): EntityType
-    {
-        return new EntityType('{states}', 'id', [
-            new Field('expired', FieldType::Boolean),
-        ], true, FieldType::Uuid);
     }
 }

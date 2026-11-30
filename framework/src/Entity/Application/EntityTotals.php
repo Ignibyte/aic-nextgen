@@ -8,6 +8,7 @@ use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Rows;
 use AIC\Entity\Domain\Aggregate;
+use AIC\Entity\Domain\Direction;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Grouping;
 use InvalidArgumentException;
@@ -173,24 +174,24 @@ final readonly class EntityTotals
     /**
      * @param list<Grouping>  $groupings  What the matching rows are grouped by; none for one row over them all.
      * @param list<Aggregate> $aggregates What each group computes, one at least.
+     * @param int             $limit      How many groups to read, the first by the groupings' order; 0 for all (#358).
      *
      * @throws QueryException           When the query fails.
-     * @throws InvalidArgumentException When there is no aggregate, an alias repeats, or a field is missing or of the
-     *                                  wrong type.
+     * @throws InvalidArgumentException When there is no aggregate, an alias repeats, a field is missing or of the
+     *                                  wrong type, or the limit is below 0.
      *
-     * @return Rows One row per group, ordered by the groupings, each grouping and aggregate under its alias: a count
-     *              as an integer, everything else as text; a group whose key is null is kept.
+     * @return Rows One row per group, ordered by the groupings, each in its direction, each grouping and aggregate
+     *              under its alias: a count as an integer, everything else as text; a group whose key is null is kept.
      */
-    public function report(array $groupings, array $aggregates): Rows
+    public function report(array $groupings, array $aggregates, int $limit = 0): Rows
     {
+        if ($limit < 0) {
+            throw new InvalidArgumentException('A report reads 0 groups (all of them) or more, not ' . $limit . '.');
+        }
+
         $aggregateSql = new AggregateSql($this->entityType, $this->entityConditions);
         $sql = 'SELECT ' . $aggregateSql->columns($groupings, $aggregates) . ' FROM ' . $this->entityJoins->from()
-            . $this->entityConditions->sql();
-
-        if ($groupings !== []) {
-            $positions = implode(', ', range(1, count($groupings)));
-            $sql .= ' GROUP BY ' . $positions . ' ORDER BY ' . $positions;
-        }
+            . $this->entityConditions->sql() . self::groupedAndOrdered($groupings) . ($limit > 0 ? ' LIMIT ' . $limit : '');
 
         return $this->database->fetchAll($sql, [...$aggregateSql->params($groupings, $aggregates), ...$this->entityConditions->params()]);
     }
@@ -236,5 +237,25 @@ final readonly class EntityTotals
     private function select(string $expression): string
     {
         return 'SELECT ' . $expression . ' AS total FROM ' . $this->entityJoins->from() . $this->entityConditions->sql();
+    }
+
+    /**
+     * @param list<Grouping> $groupings A report's groupings.
+     *
+     * @return string Its `GROUP BY` and `ORDER BY` by position, each grouping in its direction; empty for none.
+     */
+    private static function groupedAndOrdered(array $groupings): string
+    {
+        if ($groupings === []) {
+            return '';
+        }
+
+        $orders = [];
+
+        foreach ($groupings as $position => $grouping) {
+            $orders[] = ($position + 1) . ($grouping->direction === Direction::Descending ? ' DESC' : '');
+        }
+
+        return ' GROUP BY ' . implode(', ', range(1, count($groupings))) . ' ORDER BY ' . implode(', ', $orders);
     }
 }

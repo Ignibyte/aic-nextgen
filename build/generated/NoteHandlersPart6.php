@@ -50,7 +50,7 @@ final readonly class NoteHandlersPart6
                 new StockDaysPage(
                     $this->handlerContext->documents(),
                     $noteHandlerServices->stockRepository(),
-                    new StockReportRepository($entityStore),
+                    new StockReportRepository($entityStore, $noteTypes),
                     $stockMonthRepository,
                     new StockReportDay(),
                     new ClockDates(new SystemClock()),

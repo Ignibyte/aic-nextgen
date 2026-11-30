@@ -60,6 +60,7 @@ none
 - `App\Note\Migration\CreateNoteMarksTable`
 - `App\Note\Migration\CreateNotesStockItemsTable`
 - `App\Note\Migration\CreateNoteMentionsTable`
+- `App\Note\Migration\DropStockDaysView`
 
 ## Plugins
 
@@ -154,6 +155,7 @@ none
 | `App\Note\Migration\CreateNotesTable` | [modules/note/src/Migration/CreateNotesTable.php](../../../modules/note/src/Migration/CreateNotesTable.php) |
 | `App\Note\Migration\CreateStockDaysView` | [modules/note/src/Migration/CreateStockDaysView.php](../../../modules/note/src/Migration/CreateStockDaysView.php) |
 | `App\Note\Migration\CreateStockItemsTable` | [modules/note/src/Migration/CreateStockItemsTable.php](../../../modules/note/src/Migration/CreateStockItemsTable.php) |
+| `App\Note\Migration\DropStockDaysView` | [modules/note/src/Migration/DropStockDaysView.php](../../../modules/note/src/Migration/DropStockDaysView.php) |
 | `App\Note\Migration\IndexNotesByCreation` | [modules/note/src/Migration/IndexNotesByCreation.php](../../../modules/note/src/Migration/IndexNotesByCreation.php) |
 
 ### `src/Policy/`

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
 use AIC\Queue\Application\PostgresQueue;
@@ -24,6 +26,14 @@ final readonly class ScaffoldHandlerServices
     }
 
     /**
+     * @return ClockDates A new one, for the part that asked.
+     */
+    public function clockDates(): ClockDates
+    {
+        return new ClockDates(new SystemClock());
+    }
+
+    /**
      * @return ScaffoldShelfExportRepository A new one, for the part that asked.
      */
     public function scaffoldShelfExportRepository(): ScaffoldShelfExportRepository
@@ -31,6 +41,7 @@ final readonly class ScaffoldHandlerServices
         return new ScaffoldShelfExportRepository(
             new EntityStore($this->handlerContext->database()),
             new PostgresQueue($this->handlerContext->database()),
+            $this->clockDates(),
         );
     }
 }

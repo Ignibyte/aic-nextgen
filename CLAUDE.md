@@ -235,6 +235,10 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 #336: named queues (`aic_jobs.queue`), `PostgresQueue::dispatchTo()` answering the id, `QueueRecords::state()` (`JobState`);
 `make:job <worker> <Class> --worker` writes the job and `workers/<w>/bin/aic.php` (`WorkerKernel`'s `queue:work` on the worker's
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
+#358 (epic #294, child 1): no SQL in modules. gate:8's `aic.moduleSql` refuses module calls to `Database::fetchOne|fetchAll|execute`
+and to `Schema::view` outside the history migrations an app lists in `config/module-sql.php` (keeping the file opts it in);
+`Schema::dropView()`; a `Grouping`'s `Direction` and `report()`'s limit; the stock report reads its days as a report and
+`stock_days` is dropped; `ClockDates::daysAgo()` and `Comparison::LessThan`, so `make:export` writes no view.
 #357 (child 3, part 2): `DaysBetween(field, CalendarDay)` in a grouping or an aggregate (days from a date field to a
 bound day) and `ReportBuckets::fill()` (every day, month or year bucket of a range, empty ones filled in PHP); the
 fixture's `/stock/days` lists the last twelve months to the clock's today with the average days in stock.

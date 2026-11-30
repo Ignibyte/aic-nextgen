@@ -1070,7 +1070,8 @@
                 "App\\Note\\Migration\\CreateStockDaysView",
                 "App\\Note\\Migration\\CreateNoteMarksTable",
                 "App\\Note\\Migration\\CreateNotesStockItemsTable",
-                "App\\Note\\Migration\\CreateNoteMentionsTable"
+                "App\\Note\\Migration\\CreateNoteMentionsTable",
+                "App\\Note\\Migration\\DropStockDaysView"
             ],
             "name": "note",
             "namespace": "App\\Note\\",

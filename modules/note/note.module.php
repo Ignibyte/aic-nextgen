@@ -39,6 +39,7 @@ use App\Note\Migration\CreateNotesTable;
 use App\Note\Migration\CreateNoteTagsTable;
 use App\Note\Migration\CreateStockDaysView;
 use App\Note\Migration\CreateStockItemsTable;
+use App\Note\Migration\DropStockDaysView;
 use App\Note\Migration\IndexNotesByCreation;
 
 return (new ModuleManifest('note'))
@@ -72,4 +73,5 @@ return (new ModuleManifest('note'))
     ->route(RouteMethod::Get, '/note-marks/round-trip', NoteMarkRoundTripApi::class)
     ->migration(CreateNotesStockItemsTable::class)
     ->migration(CreateNoteMentionsTable::class)
+    ->migration(DropStockDaysView::class)
     ->route(RouteMethod::Get, '/notes/relations', NoteRelationsApi::class);

@@ -6,6 +6,14 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **No SQL in modules** (#358). gate:8's `aic.moduleSql` refuses, under `modules/`, a call to `Database::fetchOne()`,
+  `fetchAll()` or `execute()` (a first-class callable too) and to `Schema::view()` outside the migrations an app keeps
+  as history; an app opts in by keeping `config/module-sql.php`, which lists them (AIC's root names
+  `CreateStockDaysView`). `Schema::dropView()` drops a view. A report's `Grouping` takes a `Direction` and
+  `report()` a limit, so the fixture's stock report reads its latest days from `stock_items` and a new migration
+  drops `stock_days`. `ClockDates::daysAgo()` gives an instant some days back and `Comparison::LessThan` joins:
+  `make:export` writes no view, and its repository holds an export's `created_at` against the clock.
+
 - **Days between dates and filled buckets in reports** (#357). A report's grouping or aggregate takes
   `DaysBetween(field, CalendarDay)`, the whole days from a date field to a given day, bound as a value, so an age in days
   needs no `current_date` view. `ReportBuckets::fill()` lists every day, month or year of a range, filling the buckets

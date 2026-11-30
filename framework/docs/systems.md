@@ -152,8 +152,10 @@ The development engine and its guard are described in [workflow.md](workflow.md)
     `AIC\Entity\Domain\Grouping` is a field (a joined `prefix.field` too) or a Date or Timestamp field of the type
     folded by `DateBucket::Day`, `Month` or `Year` (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`); each `Aggregate` is a `Count`
     (of rows, or of a field's values), `Sum`, `Average` (rounded to its scale), `Minimum` or `Maximum`, optionally over
-    only the rows that meet its own conditions (`FILTER`). The rows come ordered by the groupings, a count as an int and
-    the rest as text; a sum, an average or a bucket takes only a field of the type itself.
+    only the rows that meet its own conditions (`FILTER`). The rows come ordered by the groupings, each in its
+    `Direction` (#358; Ascending unless the grouping says Descending), a count as an int and the rest as text; a third
+    argument limits the groups read (0, the default, reads all). A sum, an average or a bucket takes only a field of
+    the type itself.
   - A grouping or an aggregate may read `DaysBetween(field, CalendarDay)` instead of a field (#357): the whole days
     from a date field's date to a given day, the day bound (the clock's `ClockDates::today()`, never `current_date`),
     an integer that groups with no bucket and feeds every function. `AIC\Entity\Application\ReportBuckets::fill(rows,
@@ -213,9 +215,15 @@ The development engine and its guard are described in [workflow.md](workflow.md)
     UPDATE whose WHERE holds the edge, recorded as `Transitioned` through the lifecycle and credited
     to the actor. A refused or illegal edge is a `TransitionRefusedException` and writes nothing; a
     missing row is `EntityNotFoundException`. `upsert` refuses a type with a state machine.
-  - A report is a view a module's migration creates through `Schema::view(name, select)`, the one
-    place a module writes SQL; an `EntityType` marked read-only maps it and is queried like a
-    table, and every write to it is refused.
+  - Module code writes no SQL (#358). A module reads and writes through `EntityStore` and
+    `EntityQuery`, reads a summary as a report (`totals()->report()`, over the clock's days and
+    instants), and changes its schema in migrations through Schema's builders; a form Schema lacks
+    is added to Schema, not written as SQL. gate:8's `aic.moduleSql` holds this for an app that
+    keeps `config/module-sql.php`: under `modules/` it refuses a call to `Database::fetchOne()`,
+    `fetchAll()` or `execute()` (a first-class callable too) and to `Schema::view()` outside the
+    migrations the file lists as history (an applied migration that created a view, still
+    replayed on a fresh database; a later one drops the view with `Schema::dropView()`). An
+    `EntityType` marked read-only maps such a view while it lasts, and every write to it is refused.
   - Every value is bound, and only the entity types' own field names reach the SQL.
 - `AIC\Cache`: a cache, locks and rate limits in Postgres alone (#312); there is no Redis client in core.
   `AIC\Cache\Application\PostgresCache` keeps text values by key (1 to 200 letters, digits and `:._-`,
@@ -236,8 +244,10 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   it wherever a module's constructor asks for a `ClockInterface` and binds none of its own (a module's
   `->binding()` replaces it). `AIC\Clock\Application\ClockDates::today()` is the clock's date as a
   Date field takes it (`YYYY-MM-DD`), so a condition binds the date instead of a view writing
-  `current_date`; the fixture's stock report counts what arrived today that way. Both read the
-  runtime's default zone (`date.timezone`).
+  `current_date`; the fixture's stock report counts what arrived today that way. `daysAgo(days)` is
+  the instant that many 24-hour days before now as a Timestamp field takes it
+  (`YYYY-MM-DD HH:MM:SS+HH:MM`), which `make:export`'s repository holds an export's `created_at`
+  against (#358). Both read the runtime's default zone (`date.timezone`).
 - `AIC\Storage`: the app's stored files (#213), in two stores under `<root>/var/storage/`, which a
   deploy keeps across releases. `AIC\Storage\Application\PublicFiles` holds what any visitor may
   fetch; `AIC\Storage\Application\PublicFileHandler` serves it at `/files/<key>` after the assets
