@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.2 — 2026-11-30
+
 ### Added
 
 - **No SQL in modules** (#358). gate:8's `aic.moduleSql` refuses, under `modules/`, a call to `Database::fetchOne()`,
@@ -466,6 +468,13 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
   fixture, and gate:26 admits `scaffolds/` in an app's shell.
 
 ### Changed
+
+- **A new app pins Tessera 0.4.6** (#360), as AIC does since #315: the framework's `config/app.php` starter had kept
+  0.4.3, which has no `data-mount` for a component script (`make:component --script`).
+
+- **An app's gates install the compiler release `aic-v0.27.10-1`** (#360): `gates/native/elephc-release` pins
+  elephc 0.27.10 on upstream `f355c379ef` with the fork's carries (#359), which AIC's gate:21 and gate:23 passed with
+  before the pin moved.
 
 - **AIC compiles with the elephc fork synced to upstream `f355c379ef`** (#359): upstream's chopper parser, split test
   crates and reworked guards, with the fork's carries re-ported, plus two new carries. A loop that may set an int, float,
