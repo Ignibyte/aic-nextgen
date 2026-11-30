@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- **The profiler names a gated route's kind** (#364). A route with a `needs:` is its controller's handler behind
+  `PermissionGate` (#304), which the profiler did not see through: every such request was profiled as no route.
+  `PermissionGate::handler()` gives the gated handler, and the profiler names its Page, Api or Stream.
+
 ## 0.1.2 — 2026-11-30
 
 ### Added

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Profiler\Application;
 
+use AIC\Access\Application\PermissionGate;
 use AIC\Auth\Application\Authenticator;
 use AIC\Controller\Application\ApiHandler;
 use AIC\Controller\Application\PageHandler;
@@ -59,6 +60,8 @@ final readonly class ExchangeReader
             $requestHandler instanceof PageHandler => 'Page',
             $requestHandler instanceof ApiHandler => 'Api',
             $requestHandler instanceof StreamHandler => 'Stream',
+            // A route with a need is its controller's handler behind the gate (#364).
+            $requestHandler instanceof PermissionGate => $this->kind($requestHandler->handler()),
             default => '',
         };
     }

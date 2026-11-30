@@ -46,6 +46,14 @@ final readonly class PermissionGate implements RequestHandlerInterface
     }
 
     /**
+     * @return RequestHandlerInterface The controller's handler it gates, so the profiler names its kind (#364).
+     */
+    public function handler(): RequestHandlerInterface
+    {
+        return $this->requestHandler;
+    }
+
+    /**
      * @param ServerRequestInterface $request The request.
      *
      * @throws QueryException           When the actor's roles or token cannot be read.
