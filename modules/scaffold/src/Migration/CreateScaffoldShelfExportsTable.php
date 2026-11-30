@@ -10,17 +10,12 @@ use InvalidArgumentException;
 use Override;
 
 /**
- * The exports' table `scaffold_shelf_exports` and its view `scaffold_shelf_export_states`, made by
- * bin/aic make:export (#323): each export's uuid and when it was asked
- * for, and whether 7 days have passed since by the database's `now()`.
+ * The exports' table `scaffold_shelf_exports`, made by bin/aic make:export (#323): each
+ * export's uuid and when it was asked for; its repository holds that against
+ * the clock (#358).
  */
 final readonly class CreateScaffoldShelfExportsTable implements Migration
 {
-    /**
-     * Each export, and whether it is past its days.
-     */
-    private const string STATES = "SELECT id, (created_at < now() - interval '7 days') AS expired FROM scaffold_shelf_exports";
-
     /**
      * @return string The version the ledger records it under.
      */
@@ -33,7 +28,7 @@ final readonly class CreateScaffoldShelfExportsTable implements Migration
     /**
      * @param Schema $schema Where the migration describes its tables.
      *
-     * @throws InvalidArgumentException When the view's name or SELECT is malformed.
+     * @throws InvalidArgumentException When the table is malformed.
      */
     #[Override]
     public function describe(Schema $schema): void
@@ -42,6 +37,5 @@ final readonly class CreateScaffoldShelfExportsTable implements Migration
             ->column('id', $schema->types()->uuidKey())
             ->timestampTz('created_at')
             ->primary(['id']);
-        $schema->view('scaffold_shelf_export_states', self::STATES);
     }
 }

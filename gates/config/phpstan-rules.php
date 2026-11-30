@@ -6,6 +6,8 @@ use Gates\PhpStan\ControllerReturnTypeRule;
 use Gates\PhpStan\HtmlConstructionRule;
 use Gates\PhpStan\HtmlMarkupCallableRule;
 use Gates\PhpStan\HtmlMarkupReadRule;
+use Gates\PhpStan\ModuleSqlCallableRule;
+use Gates\PhpStan\ModuleSqlRule;
 use Gates\PhpStan\PolicyShapeRule;
 use Gates\PhpStan\RenderTreeInputRule;
 use Gates\PhpStan\RuleFactory;
@@ -18,7 +20,7 @@ use Gates\PhpStan\TemplateUsageProvider;
 // Every factory below is consumed by PHPStan's real container, including its dependencies.
 $services = ['aic.ruleFactory' => ['class' => RuleFactory::class]];
 
-foreach ([HtmlMarkupCallableRule::class, HtmlMarkupReadRule::class, RenderTreeInputRule::class, TaggedServiceTypeRule::class] as $class) {
+foreach ([HtmlMarkupCallableRule::class, HtmlMarkupReadRule::class, ModuleSqlCallableRule::class, ModuleSqlRule::class, RenderTreeInputRule::class, TaggedServiceTypeRule::class] as $class) {
     $services[] = [
         'arguments' => [$class],
         'class' => $class,

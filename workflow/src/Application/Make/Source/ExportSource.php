@@ -15,7 +15,7 @@ use function lcfirst;
  * Renders what `make:export` writes (#323): the POST page that queues an
  * export and its download in `src/Controller/`, the job that writes it and
  * the one that prunes it in `src/Job/`, the repository and the migration of
- * its table and view.
+ * its table.
  */
 final readonly class ExportSource
 {
@@ -45,7 +45,7 @@ final readonly class ExportSource
      * @param string      $folder      The module's `src/`, relative to the project.
      * @param string      $namespace   The module's namespace, without the last `\`.
      * @param string      $stem        The export's name without `Export` (`ScaffoldShelf`).
-     * @param ExportPlace $exportPlace Its path, jobs, table, view, days and version.
+     * @param ExportPlace $exportPlace Its path, jobs, table, days and version.
      *
      * @throws WorkflowRefusal When a template is missing or a placeholder unfilled.
      *

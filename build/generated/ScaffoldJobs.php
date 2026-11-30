@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Clock\Application\ClockDates;
+use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Job;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
@@ -39,7 +41,9 @@ final readonly class ScaffoldJobs
     {
         $entityStore = new EntityStore($this->consoleContext->database());
         $postgresQueue = new PostgresQueue($this->consoleContext->database());
-        $scaffoldShelfExportRepository = new ScaffoldShelfExportRepository($entityStore, $postgresQueue);
+        $systemClock = new SystemClock();
+        $clockDates = new ClockDates($systemClock);
+        $scaffoldShelfExportRepository = new ScaffoldShelfExportRepository($entityStore, $postgresQueue, $clockDates);
         $privateFiles = new PrivateFiles($this->consoleContext->root());
 
         return [

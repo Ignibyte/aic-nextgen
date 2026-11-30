@@ -7,37 +7,41 @@ namespace App\Note\Repository;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Domain\Aggregate;
+use AIC\Entity\Domain\AggregateFunction;
+use AIC\Entity\Domain\DateBucket;
+use AIC\Entity\Domain\Direction;
 use AIC\Entity\Domain\EntityType;
-use AIC\Entity\Domain\Field;
-use AIC\Entity\Domain\FieldType;
+use AIC\Entity\Domain\Grouping;
+use App\Note\Entity\NoteTypes;
 use App\Note\Entity\StockDay;
 use InvalidArgumentException;
 
 use function array_map;
 
 /**
- * The stock report (#191): the `stock_days` view, read through a read-only
- * entity type.
+ * The stock report (#191): per day the stock came in, how many items and what
+ * they are worth, one report over `stock_items` (#358; a `stock_days` view
+ * until then).
  */
 final readonly class StockReportRepository
 {
     /**
-     * The `stock_days` view: per day, how many items came in and their worth.
+     * The `stock_items` table.
      */
     private EntityType $entityType;
 
     /**
      * @param EntityStore $entityStore The entity store.
+     * @param NoteTypes   $noteTypes   The module's entity types, `stock_items` among them.
      *
-     * @throws InvalidArgumentException When the type is declared wrongly.
+     * @throws InvalidArgumentException When a type is declared wrongly.
      */
     public function __construct(
         private EntityStore $entityStore,
+        NoteTypes $noteTypes,
     ) {
-        $this->entityType = new EntityType('stock_days', 'added_on', [
-            new Field('items', FieldType::Integer),
-            new Field('worth', FieldType::Numeric),
-        ], true);
+        $this->entityType = $noteTypes->stockItems();
     }
 
     /**
@@ -51,17 +55,25 @@ final readonly class StockReportRepository
      */
     public function days(int $count, string $day): array
     {
+        if ($count < 1) {
+            throw new InvalidArgumentException('The report reads 1 day or more, not ' . $count . '.');
+        }
+
         $entityQuery = $this->entityStore->query($this->entityType);
 
         if ($day !== '') {
             $entityQuery->where('added_on', $day);
         }
 
-        $rows = $entityQuery->orderByDescending('added_on')->limit($count)->rows()->all();
+        $rows = $entityQuery->totals()->report(
+            [new Grouping('added_on', 'added_on', DateBucket::None, Direction::Descending)],
+            [new Aggregate('items', AggregateFunction::Count), new Aggregate('worth', AggregateFunction::Sum, 'price')],
+            $count,
+        );
 
         return array_map(
             static fn (Row $row): StockDay => new StockDay($row->string('added_on'), $row->int('items'), $row->string('worth')),
-            $rows,
+            $rows->all(),
         );
     }
 }

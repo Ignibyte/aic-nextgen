@@ -27,9 +27,9 @@ use function str_contains;
  * [--version=<v>] [--dry-run] [--json]` (#323): a queued CSV export. A POST
  * page at the path stores an export and queues the job that writes it to
  * the private files, and answers 303 to its download at `<path>/<id>`; a
- * daily schedule queues the job that deletes each export past its days. The
- * migration makes the exports' table and the view that says which are past
- * them. Formats beyond CSV wait on an interpreted worker (#317).
+ * daily schedule queues the job that deletes each export past its days, by
+ * the clock (#358). The migration makes the exports' table. Formats beyond
+ * CSV wait on an interpreted worker (#317).
  */
 final readonly class MakeExportCommand implements Command
 {
@@ -133,7 +133,7 @@ final readonly class MakeExportCommand implements Command
      *
      * @throws WorkflowRefusal When the path, the days or the version breaks a rule.
      *
-     * @return ExportPlace The path, the jobs, the table and its view, the days and the version.
+     * @return ExportPlace The path, the jobs, the table, the days and the version.
      */
     private function place(ParsedArguments $parsedArguments, string $stem): ExportPlace
     {
@@ -143,7 +143,6 @@ final readonly class MakeExportCommand implements Command
             $this->exportPath($parsedArguments->positional(2)),
             $this->makeNames->name($this->makeNames->kebab($stem) . '-export'),
             $snake . '_exports',
-            $this->makeNames->word($snake . '_export_states', 'table'),
             $this->days($parsedArguments->flag('days')),
             $this->makeVersions->version($parsedArguments, 'create_' . $snake . '_exports_table'),
         );

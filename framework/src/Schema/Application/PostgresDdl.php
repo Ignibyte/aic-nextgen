@@ -36,13 +36,15 @@ final readonly class PostgresDdl
     }
 
     /**
-     * @param View $view A view.
+     * @param View $view A view to create, or to drop when it has no SELECT (#358).
      *
-     * @return string Its `CREATE OR REPLACE VIEW`.
+     * @return string Its `CREATE OR REPLACE VIEW`, or its `DROP VIEW IF EXISTS`.
      */
-    public function createView(View $view): string
+    public function view(View $view): string
     {
-        return 'CREATE OR REPLACE VIEW ' . $view->identifier->value . ' AS ' . $view->select;
+        return $view->select === null
+            ? 'DROP VIEW IF EXISTS ' . $view->identifier->value
+            : 'CREATE OR REPLACE VIEW ' . $view->identifier->value . ' AS ' . $view->select;
     }
 
     /**
