@@ -79,7 +79,15 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   connection: `listen(channel)` and `notification(timeoutMs)`, over `Pdo\Pgsql::getNotify()` (#314).
   A transaction begun inside an open one is a savepoint (#332): its commit releases it and its roll back
   undoes only its own work, so a write that opens its own transaction nests inside a caller's.
-  Postgres is the only database. It is the framework's
+  Postgres is the only database so far. `Database::dialect()` answers its
+  `AIC\Database\Contracts\SqlDialect` (#368): the SQL forms databases write differently (the current time, a
+  bound bool, a day, a month or a year as text, the days to a bound day, a JSON path's text and its bound path,
+  JSON containment, similarity, likeness, a case-insensitive `LIKE` and a JSON object of bound texts), which the
+  entity layer asks for instead of writing them; forms databases share (`CAST`, RETURNING, ON CONFLICT, FILTER,
+  window functions, `lower()`, `coalesce()`) stay standard SQL. `SqlDialect::supports(Capability)` names the
+  optional forms (`Similarity`, `JsonContainment`): a `Similarity` column, a `Similar` or a `Contains` condition
+  on a dialect lacking one is refused when the query is built. `AIC\Database\Infrastructure\PostgresDialect`
+  is the only dialect, with every capability. It is the framework's
   seam: an app's modules and theme never depend on it (gate:9). They read and write tables through
   `AIC\Entity`, and ask the database about itself (whether it answers, its version, a setting)
   through `AIC\Database\Application\DatabaseStatus`.

@@ -95,14 +95,14 @@ final readonly class DerivedSource
     private function read(Output $output): string
     {
         if ($output->text !== null) {
-            return '?::text';
+            return 'CAST(? AS text)';
         }
 
-        $number = $this->type($output) === FieldType::Numeric
-            ? '::numeric'
-            : '';
+        $column = 'aic_source.' . $output->column;
 
-        return 'aic_source.' . $output->column . $number;
+        return $this->type($output) === FieldType::Numeric
+            ? 'CAST(' . $column . ' AS numeric)'
+            : $column;
     }
 
     /**

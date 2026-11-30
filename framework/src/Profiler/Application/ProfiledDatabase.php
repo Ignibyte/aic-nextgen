@@ -8,6 +8,7 @@ use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Kernel\Domain\Monotonic;
 use AIC\Profiler\Domain\StatementRecord;
 use Override;
@@ -31,6 +32,15 @@ final readonly class ProfiledDatabase implements Database
         private Profile $profile,
         private Monotonic $monotonic = new Monotonic(),
     ) {
+    }
+
+    /**
+     * @return SqlDialect The inner database's dialect.
+     */
+    #[Override]
+    public function dialect(): SqlDialect
+    {
+        return $this->database->dialect();
     }
 
     /**

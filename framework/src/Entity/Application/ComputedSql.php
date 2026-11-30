@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\Capability;
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\Direction;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\FieldType;
@@ -26,9 +28,11 @@ final readonly class ComputedSql
 {
     /**
      * @param EntityType $entityType The entity type queried.
+     * @param SqlDialect $sqlDialect How the database reads JSON paths and similarity (#368).
      */
     public function __construct(
         private EntityType $entityType,
+        private SqlDialect $sqlDialect,
     ) {
     }
 
@@ -49,27 +53,33 @@ final readonly class ComputedSql
      *
      * @throws InvalidArgumentException When its field is not a Json field, or its alias is a column.
      *
-     * @return string `, <field> #>> ?::text[] AS <alias>`, its path bound as `{a,b}` (`JsonValue` checks its keys).
+     * @return string `, <the field's text at a bound path> AS <alias>`, the path bound as the dialect's `jsonPath()`
+     *                gives it (`JsonValue` checks its keys).
      */
     public function jsonColumn(JsonValue $jsonValue): string
     {
         $field = $this->typedField($jsonValue->field, FieldType::Json);
 
-        return ', ' . $field . ' #>> ?::text[] AS ' . $this->alias($jsonValue->alias);
+        return ', ' . $this->sqlDialect->jsonText($field) . ' AS ' . $this->alias($jsonValue->alias);
     }
 
     /**
      * @param Similarity $similarity A similarity.
      *
-     * @throws InvalidArgumentException When its field is not a Text field, or its alias is a column.
+     * @throws InvalidArgumentException When its field is not a Text field, its alias is a column, or the database has
+     *                                  no similarity.
      *
-     * @return string `, similarity(<field>, ?)::text AS <alias>`, its text bound.
+     * @return string `, <the field's similarity to a bound text> AS <alias>`.
      */
     public function similarityColumn(Similarity $similarity): string
     {
+        if (!$this->sqlDialect->supports(Capability::Similarity)) {
+            throw new InvalidArgumentException('This database has no similarity, so a Similarity column cannot be used.');
+        }
+
         $field = $this->typedField($similarity->field, FieldType::Text);
 
-        return ', similarity(' . $field . ', ?)::text AS ' . $this->alias($similarity->alias);
+        return ', ' . $this->sqlDialect->similarity($field) . ' AS ' . $this->alias($similarity->alias);
     }
 
     /**

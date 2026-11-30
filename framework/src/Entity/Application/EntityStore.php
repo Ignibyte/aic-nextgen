@@ -83,13 +83,8 @@ final readonly class EntityStore
     public function insert(EntityType $entityType, array $values): int
     {
         (new EntityKeys())->integerKeyed($entityType);
-        $key = $this->inserted($entityType, new EntityValues($entityType, $values, $entityType->initialState()), '');
 
-        if ($key === null) {
-            throw new QueryException('The insert returned no row.');
-        }
-
-        return (int) $key;
+        return (int) $this->newKey($entityType, $values);
     }
 
     /**
@@ -107,13 +102,8 @@ final readonly class EntityStore
     public function insertUuid(EntityType $entityType, array $values): string
     {
         (new EntityKeys())->uuidKeyed($entityType);
-        $key = $this->inserted($entityType, new EntityValues($entityType, $values, $entityType->initialState()), '');
 
-        if ($key === null) {
-            throw new QueryException('The insert returned no row.');
-        }
-
-        return $key;
+        return $this->newKey($entityType, $values);
     }
 
     /**
@@ -129,7 +119,7 @@ final readonly class EntityStore
     public function insertIfAbsent(EntityType $entityType, array $values, string $unique): ?int
     {
         (new EntityKeys())->integerKeyed($entityType);
-        $entityValues = new EntityValues($entityType, $values, $entityType->initialState());
+        $entityValues = new EntityValues($entityType, $this->database->dialect(), $values, $entityType->initialState());
         $key = $this->inserted($entityType, $entityValues, ' ON CONFLICT (' . self::unique($entityValues, $unique) . ') DO NOTHING');
 
         return $key === null
@@ -154,7 +144,7 @@ final readonly class EntityStore
             );
         }
 
-        $entityValues = new EntityValues($entityType, $values);
+        $entityValues = new EntityValues($entityType, $this->database->dialect(), $values);
         $column = self::unique($entityValues, $unique);
         $assignments = [];
 
@@ -163,7 +153,7 @@ final readonly class EntityStore
         }
 
         foreach ($entityType->updatedAt() as $updatedAt) {
-            $assignments[] = $updatedAt . ' = now()';
+            $assignments[] = $updatedAt . ' = ' . $this->database->dialect()->now();
         }
 
         $sql = $this->insertSql($entityType, $entityValues, ' ON CONFLICT (' . $column . ') DO UPDATE SET ' . implode(', ', $assignments));
@@ -248,20 +238,42 @@ final readonly class EntityStore
     }
 
     /**
+     * @param EntityType                          $entityType The entity type.
+     * @param array<string, string|int|bool|null> $values     The writable fields' values.
+     *
+     * @throws InvalidArgumentException When a value names a field that is not writable, or does not fit it.
+     * @throws QueryException           When the insert fails or returns no row.
+     *
+     * @return string The new row's key, as text.
+     */
+    private function newKey(EntityType $entityType, array $values): string
+    {
+        $entityValues = new EntityValues($entityType, $this->database->dialect(), $values, $entityType->initialState());
+        $key = $this->inserted($entityType, $entityValues, '');
+
+        if ($key === null) {
+            throw new QueryException('The insert returned no row.');
+        }
+
+        return $key;
+    }
+
+    /**
      * @param EntityType   $entityType   The entity type.
      * @param EntityValues $entityValues The checked values.
      * @param string       $conflict     An `ON CONFLICT` clause, or empty.
      *
-     * @return string The INSERT, its CreatedAt and UpdatedAt fields `now()`, returning the key.
+     * @return string The INSERT, its CreatedAt and UpdatedAt fields the dialect's now, returning the key.
      */
     private function insertSql(EntityType $entityType, EntityValues $entityValues, string $conflict): string
     {
         $stamped = array_merge($entityType->createdAt(), $entityType->updatedAt());
         $columns = array_merge($entityValues->columns(), $stamped);
-        $marks = array_merge(array_fill(0, count($entityValues->columns()), '?'), array_fill(0, count($stamped), 'now()'));
+        $now = $this->database->dialect()->now();
+        $marks = array_merge(array_fill(0, count($entityValues->columns()), '?'), array_fill(0, count($stamped), $now));
 
         return 'INSERT INTO ' . $entityType->table . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $marks) . ')'
-            . $conflict . ' RETURNING ' . $entityType->key . ', ' . $entityType->key . '::text AS aic_key';
+            . $conflict . ' RETURNING ' . $entityType->key . ', CAST(' . $entityType->key . ' AS text) AS aic_key';
     }
 
     /**

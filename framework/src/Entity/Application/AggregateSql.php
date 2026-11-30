@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\Aggregate;
 use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\Condition;
@@ -31,10 +32,12 @@ final readonly class AggregateSql
     /**
      * @param EntityType       $entityType       The queried type, for its fields' types.
      * @param EntityConditions $entityConditions The query's conditions, which resolve a field to its column.
+     * @param SqlDialect       $sqlDialect       The database's dialect, for days, buckets and filters (#368).
      */
     public function __construct(
         private EntityType $entityType,
         private EntityConditions $entityConditions,
+        private SqlDialect $sqlDialect,
     ) {
     }
 
@@ -69,7 +72,7 @@ final readonly class AggregateSql
      */
     public function params(array $groupings, array $aggregates): array
     {
-        $conditionSql = new ConditionSql();
+        $conditionSql = new ConditionSql($this->sqlDialect);
         $params = [];
 
         foreach ($groupings as $grouping) {
@@ -111,7 +114,7 @@ final readonly class AggregateSql
         $dates = [FieldType::Date, FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt];
         $this->requireType($field->field, $dates, 'days');
 
-        return '(?::date - ' . $this->entityConditions->column($field->field) . '::date)';
+        return $this->sqlDialect->daysTo($this->entityConditions->column($field->field));
     }
 
     /**
@@ -175,10 +178,10 @@ final readonly class AggregateSql
         }
 
         return match ($grouping->dateBucket) {
-            DateBucket::None => $column . '::text',
-            DateBucket::Day => $column . '::date::text',
-            DateBucket::Month => 'to_char(' . $column . ", 'YYYY-MM')",
-            DateBucket::Year => 'to_char(' . $column . ", 'YYYY')",
+            DateBucket::None => 'CAST(' . $column . ' AS text)',
+            DateBucket::Day => $this->sqlDialect->dayText($column),
+            DateBucket::Month => $this->sqlDialect->monthText($column),
+            DateBucket::Year => $this->sqlDialect->yearText($column),
         };
     }
 
@@ -203,11 +206,11 @@ final readonly class AggregateSql
         }
 
         return match ($aggregate->aggregateFunction) {
-            AggregateFunction::Count => '(count(' . $column . ')' . $filter . ')::integer',
-            AggregateFunction::Sum => 'coalesce(sum(' . $column . ')' . $filter . ', 0)::text',
-            AggregateFunction::Average => 'round(avg(' . $column . ')' . $filter . ', ' . $aggregate->scale . ')::text',
-            AggregateFunction::Minimum => '(min(' . $column . ')' . $filter . ')::text',
-            AggregateFunction::Maximum => '(max(' . $column . ')' . $filter . ')::text',
+            AggregateFunction::Count => 'CAST(count(' . $column . ')' . $filter . ' AS integer)',
+            AggregateFunction::Sum => 'CAST(coalesce(sum(' . $column . ')' . $filter . ', 0) AS text)',
+            AggregateFunction::Average => 'CAST(round(avg(' . $column . ')' . $filter . ', ' . $aggregate->scale . ') AS text)',
+            AggregateFunction::Minimum => 'CAST(min(' . $column . ')' . $filter . ' AS text)',
+            AggregateFunction::Maximum => 'CAST(max(' . $column . ')' . $filter . ' AS text)',
         };
     }
 
@@ -224,7 +227,7 @@ final readonly class AggregateSql
             return '';
         }
 
-        $conditionSql = new ConditionSql();
+        $conditionSql = new ConditionSql($this->sqlDialect);
         $clauses = [];
 
         foreach ($conditions as $condition) {

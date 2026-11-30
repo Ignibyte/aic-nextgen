@@ -4,6 +4,16 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Changed
+
+- **The SQL dialect seam** (#368). The entity layer writes no Postgres-only SQL inline: `Database::dialect()`
+  answers an `SqlDialect` (`PostgresDialect`, the only one), which writes the current time, bools, days, months,
+  years and day differences, JSON paths and containment, similarity and likeness, case-insensitive matching and
+  the audit's JSON object. Shared casts are `CAST(x AS type)`. `SqlDialect::supports(Capability)` names the
+  optional forms, and a query needing one its database lacks is refused when it is built. `Comparison::Contains`
+  and `Similar` are backed by `contains` and `similar`, not operators. A second database (#293) is a second
+  dialect.
+
 ## 0.1.4 — 2026-11-30
 
 ### Added

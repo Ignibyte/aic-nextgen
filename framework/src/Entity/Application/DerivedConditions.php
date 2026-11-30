@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
 use InvalidArgumentException;
@@ -34,9 +35,11 @@ final class DerivedConditions
 
     /**
      * @param DerivedColumns $derivedColumns The rows' columns.
+     * @param SqlDialect     $sqlDialect     The database's dialect (#368).
      */
     public function __construct(
         private readonly DerivedColumns $derivedColumns,
+        private readonly SqlDialect $sqlDialect,
     ) {
     }
 
@@ -51,7 +54,7 @@ final class DerivedConditions
         $column = $this->column($condition->field);
         $comparison = $condition->comparison;
         $value = $condition->value;
-        $conditionSql = new ConditionSql();
+        $conditionSql = new ConditionSql($this->sqlDialect);
 
         if ($comparison === Comparison::Contains || $comparison === Comparison::Similar) {
             throw new InvalidArgumentException('A derived query compares a column by value, not by ' . $comparison->name . '.');
@@ -78,10 +81,10 @@ final class DerivedConditions
         $searched = [];
 
         foreach ($columns as $column) {
-            $searched[] = $this->column($column) . '::text';
+            $searched[] = 'CAST(' . $this->column($column) . ' AS text)';
         }
 
-        $searchSql = new SearchSql();
+        $searchSql = new SearchSql($this->sqlDialect);
         $clause = $searchSql->clause($searched, $text);
 
         if ($clause === '') {

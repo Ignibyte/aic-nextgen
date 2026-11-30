@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\EntityJoin;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\FieldType;
@@ -35,11 +36,21 @@ final class EntityJoins
 
     /**
      * @param EntityType $entityType The entity type queried.
+     * @param SqlDialect $sqlDialect The database's dialect, which the query's conditions and columns write in (#368).
      */
     public function __construct(
         private readonly EntityType $entityType,
+        private readonly SqlDialect $sqlDialect,
     ) {
-        $this->computedColumns = new ComputedColumns($entityType);
+        $this->computedColumns = new ComputedColumns($entityType, $sqlDialect);
+    }
+
+    /**
+     * @return SqlDialect The database's dialect.
+     */
+    public function dialect(): SqlDialect
+    {
+        return $this->sqlDialect;
     }
 
     /**

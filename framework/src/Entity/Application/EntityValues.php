@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Field;
 use AIC\Entity\Domain\FieldFormats;
@@ -17,8 +18,8 @@ use function is_bool;
  * Values written to an entity type's fields (#184), checked against each
  * field by `FieldFormats` (#307): a bool for Boolean, an int for Integer and an
  * integer-keyed Reference, and for every other type a string in its form; null
- * only where the field is nullable. A bool is bound as `true` or `false`, as
- * Postgres reads it, and Postgres casts each string to its column's type.
+ * only where the field is nullable. A bool is bound as the dialect binds it
+ * (#368), and the database casts each string to its column's type.
  */
 final readonly class EntityValues
 {
@@ -38,6 +39,7 @@ final readonly class EntityValues
 
     /**
      * @param EntityType                          $entityType The entity type written.
+     * @param SqlDialect                          $sqlDialect How the database binds a bool (#368).
      * @param array<string, string|int|bool|null> $values     Values by field name.
      * @param array<string, string>               $set        Values the store sets itself, past the writable check: an
      *                                                        insert's initial state (#308), from `initialState()`.
@@ -47,6 +49,7 @@ final readonly class EntityValues
      */
     public function __construct(
         EntityType $entityType,
+        private SqlDialect $sqlDialect,
         array $values,
         array $set = [],
     ) {
@@ -91,10 +94,24 @@ final readonly class EntityValues
         $params = [];
 
         foreach ($this->columns as $column) {
-            $params[] = self::bound($this->values[$column] ?? null);
+            $params[] = $this->bound($this->values[$column] ?? null);
         }
 
         return $params;
+    }
+
+    /**
+     * @param string|int|bool|null $value A checked value.
+     *
+     * @return string|int|null It as bound: a bool as the dialect binds it.
+     */
+    private function bound(string|int|bool|null $value): string|int|null
+    {
+        if (!is_bool($value)) {
+            return $value;
+        }
+
+        return $this->sqlDialect->boolean($value);
     }
 
     /**
@@ -114,21 +131,5 @@ final readonly class EntityValues
             'The ' . $table . ' entity\'s field "' . $field->name . '" does not take that value'
             . ($value === null ? ': it is not nullable.' : '.'),
         );
-    }
-
-    /**
-     * @param string|int|bool|null $value A checked value.
-     *
-     * @return string|int|null It as bound: a bool as `true` or `false`.
-     */
-    private static function bound(string|int|bool|null $value): string|int|null
-    {
-        if (!is_bool($value)) {
-            return $value;
-        }
-
-        return $value
-            ? 'true'
-            : 'false';
     }
 }

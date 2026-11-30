@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\FieldType;
@@ -54,9 +55,11 @@ final class ComputedColumns
 
     /**
      * @param EntityType $entityType The entity type queried.
+     * @param SqlDialect $sqlDialect The database's dialect (#368).
      */
     public function __construct(
         private readonly EntityType $entityType,
+        private readonly SqlDialect $sqlDialect,
     ) {
     }
 
@@ -68,7 +71,7 @@ final class ComputedColumns
      */
     public function relation(string $relation, string $field): void
     {
-        $relationSql = new RelationSql();
+        $relationSql = new RelationSql($this->sqlDialect);
 
         if ($field === '') {
             $name = $relation . '_count';
@@ -88,7 +91,7 @@ final class ComputedColumns
      */
     public function add(array $columns): void
     {
-        $computedSql = new ComputedSql($this->entityType);
+        $computedSql = new ComputedSql($this->entityType, $this->sqlDialect);
         $computed = $this->windows($computedSql, $columns) + $this->jsonValues($computedSql, $columns)
             + $this->similarities($computedSql, $columns) + $this->relatedValues($columns);
 
@@ -170,7 +173,7 @@ final class ComputedColumns
             }
 
             $this->push($column->alias, FieldType::Text, $computedSql->jsonColumn($column));
-            $this->params[] = '{' . implode(',', $column->path) . '}';
+            $this->params[] = $this->sqlDialect->jsonPath($column->path);
         }
 
         return count($this->columns) - $before;
@@ -211,7 +214,7 @@ final class ComputedColumns
     private function relatedValues(array $columns): int
     {
         $before = count($this->columns);
-        $relationSql = new RelationSql();
+        $relationSql = new RelationSql($this->sqlDialect);
 
         foreach ($columns as $column) {
             if (!($column instanceof RelatedValue)) {

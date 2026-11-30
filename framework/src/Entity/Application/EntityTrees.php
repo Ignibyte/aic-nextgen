@@ -83,7 +83,7 @@ final readonly class EntityTrees
     private function walk(EntityType $entityType, int|string $key, string $link): Rows
     {
         $table = $entityType->table;
-        $selected = (new EntityJoins($entityType))->selected();
+        $selected = (new EntityJoins($entityType, $this->database->dialect()))->selected();
         $live = $entityType->live($table);
         $alsoLive = $live === ''
             ? ''

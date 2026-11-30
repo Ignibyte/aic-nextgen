@@ -8,6 +8,7 @@ use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Database\Domain\DatabaseConfig;
 use Override;
 use PDO;
@@ -45,11 +46,22 @@ final class PdoDatabase implements Database
     /**
      * @param DatabaseConfig $databaseConfig Where the database is.
      * @param PdoRows        $pdoRows        Narrows each fetched row.
+     * @param SqlDialect     $sqlDialect     Postgres's SQL forms.
      */
     public function __construct(
         private readonly DatabaseConfig $databaseConfig,
         private readonly PdoRows $pdoRows = new PdoRows(),
+        private readonly SqlDialect $sqlDialect = new PostgresDialect(),
     ) {
+    }
+
+    /**
+     * @return SqlDialect Postgres's SQL forms.
+     */
+    #[Override]
+    public function dialect(): SqlDialect
+    {
+        return $this->sqlDialect;
     }
 
     /**

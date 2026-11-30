@@ -48,7 +48,7 @@ final readonly class EntityQuery
         private EntityType $entityType,
         private string $actor = '',
     ) {
-        $this->entityJoins = new EntityJoins($entityType);
+        $this->entityJoins = new EntityJoins($entityType, $database->dialect());
         $this->entityConditions = new EntityConditions($entityType, $this->entityJoins);
         $this->entityPaging = new EntityPaging();
     }
