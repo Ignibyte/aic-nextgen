@@ -45,8 +45,26 @@ final readonly class ClockDates
             throw new InvalidArgumentException('A cut-off is 0 days back or more, not ' . $days . '.');
         }
 
+        return $this->secondsAgo($days * 86_400);
+    }
+
+    /**
+     * @param int $seconds How many seconds back, 0 or more (#361): a cut-off under a day, such as a typing mark's five
+     *                     seconds.
+     *
+     * @throws InvalidArgumentException When the seconds are below 0.
+     *
+     * @return string The instant that many seconds before the clock's now, `YYYY-MM-DD HH:MM:SS+HH:MM` in its time
+     *                zone: a Timestamp, CreatedAt or UpdatedAt field's value.
+     */
+    public function secondsAgo(int $seconds): string
+    {
+        if ($seconds < 0) {
+            throw new InvalidArgumentException('A cut-off is 0 seconds back or more, not ' . $seconds . '.');
+        }
+
         $now = $this->clock->now();
 
-        return $now->setTimestamp($now->getTimestamp() - $days * 86_400)->format('Y-m-d H:i:sP');
+        return $now->setTimestamp($now->getTimestamp() - $seconds)->format('Y-m-d H:i:sP');
     }
 }

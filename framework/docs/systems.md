@@ -247,7 +247,8 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   `current_date`; the fixture's stock report counts what arrived today that way. `daysAgo(days)` is
   the instant that many 24-hour days before now as a Timestamp field takes it
   (`YYYY-MM-DD HH:MM:SS+HH:MM`), which `make:export`'s repository holds an export's `created_at`
-  against (#358). Both read the runtime's default zone (`date.timezone`).
+  against (#358); `secondsAgo(seconds)` is the same for a cut-off under a day (#361). Both read the
+  runtime's default zone (`date.timezone`).
 - `AIC\Storage`: the app's stored files (#213), in two stores under `<root>/var/storage/`, which a
   deploy keeps across releases. `AIC\Storage\Application\PublicFiles` holds what any visitor may
   fetch; `AIC\Storage\Application\PublicFileHandler` serves it at `/files/<key>` after the assets
