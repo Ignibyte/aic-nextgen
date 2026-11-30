@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AIC\Database\Domain;
+namespace AIC\Database\Contracts;
 
 /**
  * Which database an app runs on (#369): Postgres, the default and the one

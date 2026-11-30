@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace AIC\Database\Infrastructure;
 
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
 use AIC\Database\Contracts\SqlDialect;
 use AIC\Database\Domain\DatabaseConfig;
-use AIC\Database\Domain\DatabaseDriver;
 use Override;
 use PDO;
 use PDOException;
@@ -39,6 +39,9 @@ final class PdoDatabase implements Database
     /** The driver's SQL forms (#368). */
     private readonly SqlDialect $sqlDialect;
 
+    /** Which database it is (#370). */
+    private readonly DatabaseDriver $databaseDriver;
+
     /**
      * The savepoints open inside the transaction (#332): a begin inside an open
      * transaction sets `aic_<n>`, and its commit or roll back ends that one.
@@ -51,6 +54,7 @@ final class PdoDatabase implements Database
     public function __construct(
         DatabaseConfig $databaseConfig,
     ) {
+        $this->databaseDriver = $databaseConfig->driver;
         $sqlite = $databaseConfig->driver === DatabaseDriver::Sqlite;
         $this->pdoConnections = new PdoConnections($databaseConfig);
         $this->pdoRows = new PdoRows($sqlite);
@@ -66,6 +70,15 @@ final class PdoDatabase implements Database
     public function dialect(): SqlDialect
     {
         return $this->sqlDialect;
+    }
+
+    /**
+     * @return DatabaseDriver Postgres or SQLite, as configured.
+     */
+    #[Override]
+    public function driver(): DatabaseDriver
+    {
+        return $this->databaseDriver;
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIC\Profiler\Application;
 
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Database\Contracts\Rows;
@@ -41,6 +42,15 @@ final readonly class ProfiledDatabase implements Database
     public function dialect(): SqlDialect
     {
         return $this->database->dialect();
+    }
+
+    /**
+     * @return DatabaseDriver The inner database's driver.
+     */
+    #[Override]
+    public function driver(): DatabaseDriver
+    {
+        return $this->database->driver();
     }
 
     /**

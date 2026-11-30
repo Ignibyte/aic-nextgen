@@ -16,10 +16,12 @@ use function array_merge;
 use function implode;
 
 /**
- * Postgres table constraints, as `CREATE TABLE` lists them and `ALTER TABLE
- * ... ADD` adds them: unique constraints, foreign keys and checks (#310).
+ * Table constraints, as `CREATE TABLE` lists them and `ALTER TABLE ... ADD`
+ * adds them: unique constraints, foreign keys and checks (#310). Postgres
+ * and SQLite write them alike (#370) but a nulls-equal unique, which only
+ * Postgres has, so `SqliteDdl` refuses one before asking.
  */
-final readonly class PostgresClauseDdl
+final readonly class ClauseDdl
 {
     /**
      * @param Identifier  $identifier  The table.

@@ -12,7 +12,7 @@ use function count;
 use function implode;
 
 /**
- * How PostgresExpressions joins the parts of a compound term or predicate
+ * How the expression classes join the parts of a compound term or predicate
  * (#310): their SQL in parentheses, and the columns they read, once each.
  */
 final readonly class ExpressionParts

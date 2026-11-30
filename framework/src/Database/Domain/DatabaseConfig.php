@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Database\Domain;
 
+use AIC\Database\Contracts\DatabaseDriver;
 use InvalidArgumentException;
 
 use function trim;

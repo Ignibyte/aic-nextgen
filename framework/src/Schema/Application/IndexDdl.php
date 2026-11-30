@@ -17,10 +17,12 @@ use function array_merge;
 use function implode;
 
 /**
- * Postgres `CREATE INDEX` for a table's indexes: the ordered ones, then the
- * partial ones, unique or not, then those of another method (#310).
+ * `CREATE INDEX` for a table's indexes: the ordered ones, then the partial
+ * ones, unique or not, then those of another method (#310). Postgres and
+ * SQLite write the first two alike (#370); only Postgres has other methods,
+ * so `SqliteDdl` refuses them before asking.
  */
-final readonly class PostgresIndexDdl
+final readonly class IndexDdl
 {
     /**
      * @param Identifier  $identifier  The table.
