@@ -81,7 +81,7 @@ final readonly class ProfileWriter
     {
         $this->database->execute(
             'INSERT INTO aic_profiles (id, created_at, method, path, status, microseconds, profile)'
-                . ' VALUES (?, now(), ?, ?, ?, ?, ?)',
+                . ' VALUES (?, ' . $this->database->dialect()->time()->now() . ', ?, ?, ?, ?, ?)',
             [$id, $requestFacts->method, $requestFacts->path, $requestFacts->status, $profileTimes->total, $profile],
         );
     }

@@ -61,10 +61,11 @@ final readonly class RefreshTokens
     public function issue(string $clientId, CodeGrant $codeGrant, OAuthServer $oauthServer): string
     {
         $value = $this->randomTokens->fresh();
-        $this->database->execute('DELETE FROM aic_oauth_refresh_tokens WHERE expires_at < now()', []);
+        $this->database->execute('DELETE FROM aic_oauth_refresh_tokens WHERE expires_at < '
+            . $this->database->dialect()->time()->now(), []);
         $this->database->execute(
             'INSERT INTO aic_oauth_refresh_tokens (token_hash, family, client_id, user_id, scopes, resource, expires_at)'
-                . " VALUES (?, ?, ?, ?, ?, ?, now() + (? || ' seconds')::interval)",
+                . ' VALUES (?, ?, ?, ?, ?, ?, ' . $this->database->dialect()->time()->later('?') . ')',
             [
                 hash('sha256', $value),
                 $codeGrant->family,
@@ -96,8 +97,9 @@ final readonly class RefreshTokens
             ? null
             : $this->database->fetchAll(
                 'UPDATE aic_oauth_refresh_tokens SET used = true WHERE token_hash = ? AND client_id = ? AND NOT used'
-                    . ' AND expires_at > now() RETURNING family, client_id, user_id, scopes, resource,'
-                    . ' extract(epoch FROM expires_at)::bigint AS expires',
+                    . ' AND expires_at > '
+                    . $this->database->dialect()->time()->now() . ' RETURNING family, client_id, user_id, scopes, resource,'
+                    . ' ' . $this->database->dialect()->time()->epoch('expires_at') . ' AS expires',
                 [hash('sha256', $token), $clientId],
             )->first();
 
@@ -148,8 +150,9 @@ final readonly class RefreshTokens
         string $token, ): ?TokenStanding
     {
         $row = $this->database->fetchAll(
-            'SELECT client_id, user_id, scopes, resource, extract(epoch FROM expires_at)::bigint AS expires'
-                . ' FROM aic_oauth_refresh_tokens WHERE token_hash = ? AND NOT used AND expires_at > now()',
+            'SELECT client_id, user_id, scopes, resource, ' . $this->database->dialect()->time()->epoch('expires_at') . ' AS expires'
+                . ' FROM aic_oauth_refresh_tokens WHERE token_hash = ? AND NOT used AND expires_at > '
+                . $this->database->dialect()->time()->now(),
             [hash('sha256', $token)],
         )->first();
 

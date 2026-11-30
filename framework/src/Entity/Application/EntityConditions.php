@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
-use AIC\Database\Contracts\Capability;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\DeletedScope;
 use AIC\Entity\Domain\EntityType;
@@ -229,21 +228,30 @@ final class EntityConditions
     }
 
     /**
-     * @param string $field A field of the entity type, or a joined `prefix.field`.
+     * @param string      $field A field of the entity type, or a joined `prefix.field`.
+     * @param string|null $sql   What compares as the field does: its column by default, or a bound mark.
      *
      * @throws InvalidArgumentException When the query has no such field.
      *
-     * @return string Its column as compared, ordered and aggregated: a Numeric field as the dialect's number where
-     *                the database keeps decimals as text (#374), so `13.00` is above `7.25` there too.
+     * @return string It as compared and ordered (`EntityJoins::compared()`, #371, #374).
      */
-    public function comparable(string $field): string
+    public function comparable(string $field, ?string $sql = null): string
     {
-        $column = $this->column($field);
-        $sqlDialect = $this->entityJoins->dialect();
+        return $this->entityJoins->compared($field, $sql ?? $this->column($field), true);
+    }
 
-        return $sqlDialect->supports(Capability::ExactDecimals) || !$this->entityJoins->numeric($field)
-            ? $column
-            : $sqlDialect->number($column);
+    /**
+     * @param string $field    A field of the entity type, or a joined `prefix.field`.
+     * @param string $function `sum`, `min` or `max`.
+     * @param string $filter   The aggregate's ` FILTER (WHERE …)`, or empty.
+     *
+     * @throws InvalidArgumentException When the query has no such field.
+     *
+     * @return string The aggregate over the field (`EntityJoins::total()`, #371).
+     */
+    public function total(string $field, string $function, string $filter = ''): string
+    {
+        return $this->entityJoins->total($field, $function, $this->column($field), $filter);
     }
 
     /**
@@ -302,10 +310,9 @@ final class EntityConditions
         }
 
         $this->params[] = $conditionSql->bound($value);
-        $column = $this->comparable($condition->field);
 
-        return $column === $this->column($condition->field)
-            ? $conditionSql->compared($column, $condition->comparison)
-            : $conditionSql->compared($column, $condition->comparison, $this->entityJoins->dialect()->number('?'));
+        $mark = $this->comparable($condition->field, '?');
+
+        return $conditionSql->compared($this->comparable($condition->field), $condition->comparison, $mark);
     }
 }

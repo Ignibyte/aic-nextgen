@@ -47,13 +47,16 @@ final readonly class RateLimiter
             );
         }
 
+        $time = $this->database->dialect()->time();
+        $live = 'aic_rate_limits.window_ends_at > ' . $time->now();
+        $left = $time->secondsUntil('window_ends_at');
         $row = $this->database->fetchOne(
-            "INSERT INTO aic_rate_limits (name, client, hits, window_ends_at) VALUES (?, ?, 1, now() + ? * interval '1 second')"
+            'INSERT INTO aic_rate_limits (name, client, hits, window_ends_at) VALUES (?, ?, 1, ' . $time->later('?') . ')'
                 . ' ON CONFLICT (name, client) DO UPDATE SET'
-                . ' hits = CASE WHEN aic_rate_limits.window_ends_at > now() THEN aic_rate_limits.hits + 1 ELSE 1 END,'
-                . ' window_ends_at = CASE WHEN aic_rate_limits.window_ends_at > now() THEN aic_rate_limits.window_ends_at'
+                . ' hits = CASE WHEN ' . $live . ' THEN aic_rate_limits.hits + 1 ELSE 1 END,'
+                . ' window_ends_at = CASE WHEN ' . $live . ' THEN aic_rate_limits.window_ends_at'
                 . ' ELSE EXCLUDED.window_ends_at END'
-                . ' RETURNING hits, GREATEST(1, ceil(extract(epoch FROM window_ends_at - now())))::integer AS retry_after',
+                . ' RETURNING hits, CASE WHEN ' . $left . ' < 1 THEN 1 ELSE ' . $left . ' END AS retry_after',
             [(new CacheKey($name))->value, $client, $seconds],
         );
         return new RateDecision($row->int('hits') <= $limit, $row->int('retry_after'));
@@ -79,6 +82,7 @@ final readonly class RateLimiter
      */
     public function prune(): int
     {
-        return $this->database->execute('DELETE FROM aic_rate_limits WHERE window_ends_at <= now()', []);
+        return $this->database->execute('DELETE FROM aic_rate_limits WHERE window_ends_at <= '
+            . $this->database->dialect()->time()->now(), []);
     }
 }

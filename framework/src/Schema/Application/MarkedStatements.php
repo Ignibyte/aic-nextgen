@@ -35,19 +35,48 @@ final readonly class MarkedStatements
      */
     public function run(string $statement): void
     {
-        if (str_starts_with($statement, Ddl::REBUILD)) {
-            [$table, $clause] = self::marked($statement, Ddl::REBUILD);
-            (new SqliteRebuild($this->database))->add($table, $clause);
+        if (str_starts_with($statement, Ddl::REBUILD) || str_starts_with($statement, Ddl::IDENTITY)) {
+            $this->rebuild($statement);
 
             return;
         }
 
-        if (!str_starts_with($statement, Ddl::WHEN_ROWS)) {
-            $this->database->execute($statement, []);
+        if (str_starts_with($statement, Ddl::WHEN_ROWS)) {
+            $this->whenRows($statement);
 
             return;
         }
 
+        $this->database->execute($statement, []);
+    }
+
+    /**
+     * @param string $statement A `Ddl::REBUILD` or `Ddl::IDENTITY` statement.
+     *
+     * @throws QueryException When the rebuild fails.
+     */
+    private function rebuild(string $statement): void
+    {
+        $sqliteRebuild = new SqliteRebuild($this->database);
+
+        if (str_starts_with($statement, Ddl::IDENTITY)) {
+            [$table, $column] = self::marked($statement, Ddl::IDENTITY);
+            $sqliteRebuild->identity($table, $column);
+
+            return;
+        }
+
+        [$table, $clause] = self::marked($statement, Ddl::REBUILD);
+        $sqliteRebuild->add($table, $clause);
+    }
+
+    /**
+     * @param string $statement A `Ddl::WHEN_ROWS` statement.
+     *
+     * @throws QueryException When the look or the statement fails.
+     */
+    private function whenRows(string $statement): void
+    {
         [$table, $update] = self::marked($statement, Ddl::WHEN_ROWS);
         $rows = $this->database->fetchOne('SELECT CASE WHEN EXISTS (SELECT 1 FROM ' . $table . ') THEN 1 ELSE 0 END AS found', []);
 

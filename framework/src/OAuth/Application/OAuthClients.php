@@ -25,13 +25,6 @@ use function implode;
 final readonly class OAuthClients
 {
     /**
-     * The columns a client is read from.
-     */
-    private const string SELECT = 'SELECT id, secret_hash, scopes, redirect_uris, created_at::text AS created_at,'
-        . ' (SELECT count(*) FROM aic_oauth_tokens WHERE client_id = aic_oauth_clients.id AND expires_at > now())'
-        . ' AS live_tokens FROM aic_oauth_clients';
-
-    /**
      * @param Database $database The connection.
      */
     public function __construct(
@@ -97,7 +90,8 @@ final readonly class OAuthClients
         string $secret, array $scopes, array $redirectUris, ): bool
     {
         return $this->database->execute(
-            'INSERT INTO aic_oauth_clients (id, secret_hash, scopes, redirect_uris, created_at) VALUES (?, ?, ?, ?, now())'
+            'INSERT INTO aic_oauth_clients (id, secret_hash, scopes, redirect_uris, created_at) VALUES (?, ?, ?, ?, '
+                . $this->database->dialect()->time()->now() . ')'
                 . ' ON CONFLICT DO NOTHING',
             [$clientId, $secret === '' ? '' : hash('sha256', $secret), implode(' ', $scopes), implode(' ', $redirectUris)],
         ) > 0;
@@ -112,12 +106,21 @@ final readonly class OAuthClients
      */
     public function revoke(string $clientId): bool
     {
-        return $this->database->execute(
-            'WITH codes AS (DELETE FROM aic_oauth_codes WHERE client_id = ?), tokens AS (DELETE FROM aic_oauth_tokens WHERE'
-                . ' client_id = ?), refreshes AS (DELETE FROM aic_oauth_refresh_tokens WHERE client_id = ?)'
-                . ' DELETE FROM aic_oauth_clients WHERE id = ?',
-            [$clientId, $clientId, $clientId, $clientId],
-        ) > 0;
+        $this->database->beginTransaction();
+
+        try {
+            $this->database->execute('DELETE FROM aic_oauth_codes WHERE client_id = ?', [$clientId]);
+            $this->database->execute('DELETE FROM aic_oauth_tokens WHERE client_id = ?', [$clientId]);
+            $this->database->execute('DELETE FROM aic_oauth_refresh_tokens WHERE client_id = ?', [$clientId]);
+            $revoked = $this->database->execute('DELETE FROM aic_oauth_clients WHERE id = ?', [$clientId]) > 0;
+            $this->database->commit();
+        } catch (QueryException $queryException) {
+            $this->database->rollBack();
+
+            throw $queryException;
+        }
+
+        return $revoked;
     }
 
     /**
@@ -129,7 +132,7 @@ final readonly class OAuthClients
     {
         $clients = [];
 
-        foreach ($this->database->fetchAll(self::SELECT . ' ORDER BY id', []) as $row) {
+        foreach ($this->database->fetchAll($this->select() . ' ORDER BY id', []) as $row) {
             $clients[] = self::oauthClient($row);
         }
 
@@ -145,7 +148,17 @@ final readonly class OAuthClients
      */
     private function row(string $clientId): ?Row
     {
-        return $this->database->fetchAll(self::SELECT . ' WHERE id = ?', [$clientId])->first();
+        return $this->database->fetchAll($this->select() . ' WHERE id = ?', [$clientId])->first();
+    }
+
+    /**
+     * @return string The columns a client is read from, its live tokens counted at the statement's time.
+     */
+    private function select(): string
+    {
+        return 'SELECT id, secret_hash, scopes, redirect_uris, CAST(created_at AS text) AS created_at,'
+            . ' (SELECT count(*) FROM aic_oauth_tokens WHERE client_id = aic_oauth_clients.id AND expires_at > '
+            . $this->database->dialect()->time()->now() . ') AS live_tokens FROM aic_oauth_clients';
     }
 
     /**

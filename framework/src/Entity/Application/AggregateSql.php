@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AIC\Entity\Application;
 
 use AIC\Database\Contracts\DateText;
-use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\Aggregate;
 use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\Condition;
@@ -33,12 +32,13 @@ final readonly class AggregateSql
     /**
      * @param EntityType       $entityType       The queried type, for its fields' types.
      * @param EntityConditions $entityConditions The query's conditions, which resolve a field to its column.
-     * @param SqlDialect       $sqlDialect       The database's dialect, for days, buckets and filters (#368).
+     * @param EntityJoins      $entityJoins      The query's joins, with the database's dialect for days, buckets,
+     *                                           filters and a bool's text (#368, #371).
      */
     public function __construct(
         private EntityType $entityType,
         private EntityConditions $entityConditions,
-        private SqlDialect $sqlDialect,
+        private EntityJoins $entityJoins,
     ) {
     }
 
@@ -73,7 +73,7 @@ final readonly class AggregateSql
      */
     public function params(array $groupings, array $aggregates): array
     {
-        $conditionSql = new ConditionSql($this->sqlDialect);
+        $conditionSql = new ConditionSql($this->entityJoins->dialect());
         $params = [];
 
         foreach ($groupings as $grouping) {
@@ -109,13 +109,13 @@ final readonly class AggregateSql
     private function expression(string|DaysBetween $field): string
     {
         if (is_string($field)) {
-            return $this->entityConditions->comparable($field);
+            return $this->entityConditions->column($field);
         }
 
         $dates = [FieldType::Date, FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt];
         $this->requireType($field->field, $dates, 'days');
 
-        return $this->sqlDialect->daysTo($this->entityConditions->column($field->field));
+        return $this->entityJoins->dialect()->daysTo($this->entityConditions->column($field->field));
     }
 
     /**
@@ -179,10 +179,12 @@ final readonly class AggregateSql
         }
 
         return match ($grouping->dateBucket) {
-            DateBucket::None => 'CAST(' . $column . ' AS text)',
-            DateBucket::Day => $this->sqlDialect->dateText($column, DateText::Day),
-            DateBucket::Month => $this->sqlDialect->dateText($column, DateText::Month),
-            DateBucket::Year => $this->sqlDialect->dateText($column, DateText::Year),
+            DateBucket::None => is_string($grouping->field)
+                ? $this->entityJoins->text($grouping->field, $column)
+                : 'CAST(' . $column . ' AS text)',
+            DateBucket::Day => $this->entityJoins->dialect()->dateText($column, DateText::Day),
+            DateBucket::Month => $this->entityJoins->dialect()->dateText($column, DateText::Month),
+            DateBucket::Year => $this->entityJoins->dialect()->dateText($column, DateText::Year),
         };
     }
 
@@ -208,10 +210,10 @@ final readonly class AggregateSql
 
         return match ($aggregate->aggregateFunction) {
             AggregateFunction::Count => 'CAST(count(' . $column . ')' . $filter . ' AS integer)',
-            AggregateFunction::Sum => 'CAST(coalesce(sum(' . $column . ')' . $filter . ', 0) AS text)',
+            AggregateFunction::Sum => 'CAST(coalesce(' . $this->total($aggregate, 'sum', $column, $filter) . ', 0) AS text)',
             AggregateFunction::Average => 'CAST(round(avg(' . $column . ')' . $filter . ', ' . $aggregate->scale . ') AS text)',
-            AggregateFunction::Minimum => 'CAST(min(' . $column . ')' . $filter . ' AS text)',
-            AggregateFunction::Maximum => 'CAST(max(' . $column . ')' . $filter . ' AS text)',
+            AggregateFunction::Minimum => 'CAST(' . $this->total($aggregate, 'min', $column, $filter) . ' AS text)',
+            AggregateFunction::Maximum => 'CAST(' . $this->total($aggregate, 'max', $column, $filter) . ' AS text)',
         };
     }
 
@@ -228,7 +230,7 @@ final readonly class AggregateSql
             return '';
         }
 
-        $conditionSql = new ConditionSql($this->sqlDialect);
+        $conditionSql = new ConditionSql($this->entityJoins->dialect());
         $clauses = [];
 
         foreach ($conditions as $condition) {
@@ -260,5 +262,22 @@ final readonly class AggregateSql
                 . ' type itself of a matching type.',
             );
         }
+    }
+
+    /**
+     * @param Aggregate $aggregate An aggregate.
+     * @param string    $function  `sum`, `min` or `max`.
+     * @param string    $column    Its expression.
+     * @param string    $filter    Its ` FILTER (WHERE …)`, or empty.
+     *
+     * @throws InvalidArgumentException When its field is missing.
+     *
+     * @return string The aggregate: over a field through the query's totals, so a Numeric one keeps its scale.
+     */
+    private function total(Aggregate $aggregate, string $function, string $column, string $filter): string
+    {
+        return is_string($aggregate->field) && $aggregate->field !== ''
+            ? $this->entityConditions->total($aggregate->field, $function, $filter)
+            : $function . '(' . $column . ')' . $filter;
     }
 }

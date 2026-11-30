@@ -152,7 +152,8 @@ final readonly class Migrator
         try {
             $this->executeAll($schemaPlan->statements($this->ddl, $droppedViews));
             $this->database->execute(
-                'INSERT INTO ' . self::LEDGER . ' (version, checksum, applied_at) VALUES (?, ?, ' . $this->database->dialect()->now() . ')',
+                'INSERT INTO ' . self::LEDGER . ' (version, checksum, applied_at) VALUES (?, ?, '
+                    . $this->database->dialect()->time()->now() . ')',
                 [$migration->version(), self::checksum($statements)],
             );
             $this->database->commit();

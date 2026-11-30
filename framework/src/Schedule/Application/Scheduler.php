@@ -12,6 +12,7 @@ use JsonException;
 
 use function array_map;
 use function array_sum;
+use function gmdate;
 
 /**
  * Queues the schedules due in a minute (#47), each once: a schedule's row in
@@ -56,11 +57,12 @@ final readonly class Scheduler
      */
     public function lastRun(string $name): string
     {
-        return $this->database->fetchOne(
-            "SELECT coalesce(to_char(max(minute) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), '') AS last"
-            . ' FROM aic_schedule_runs WHERE name = ?',
-            [$name],
-        )->string('last');
+        $sql = 'SELECT ' . $this->database->dialect()->time()->epoch('max(minute)') . ' AS last FROM aic_schedule_runs WHERE name = ?';
+        $last = $this->database->fetchOne($sql, [$name])->intOrNull('last');
+
+        return $last === null
+            ? ''
+            : gmdate('Y-m-d H:i', $last);
     }
 
     /**
@@ -79,7 +81,8 @@ final readonly class Scheduler
         }
 
         $claimed = $this->database->execute(
-            'INSERT INTO aic_schedule_runs (name, minute) VALUES (?, to_timestamp(?)) ON CONFLICT DO NOTHING',
+            'INSERT INTO aic_schedule_runs (name, minute) VALUES (?, ' . $this->database->dialect()->time()->fromEpoch('?') . ')'
+            . ' ON CONFLICT DO NOTHING',
             [$schedule->name, $minute],
         );
 

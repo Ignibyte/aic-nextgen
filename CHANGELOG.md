@@ -6,6 +6,13 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **SQLite, the framework's systems** (#371). `SqlDialect::time()` (`TimeSql`) and `decimals()` (`DecimalSql`) in
+  place of `now()` and `number()`; sessions, the queue, cache, rate limits, locks, broadcasts (polled on SQLite),
+  notifications, schedules, OAuth, tokens and the MCP log write through them. `DatabasePasswordHasher` (bcrypt via
+  pgcrypto on Postgres, `Pbkdf2PasswordHasher` on SQLite); the fixture binds it. On SQLite an identity key is
+  `INTEGER PRIMARY KEY AUTOINCREMENT`, an identity added to a table rebuilds it as its key, times compare as
+  instants, decimals total with their scale and bools group as `true`/`false`. The profiler refuses SQLite (#375).
+
 - **SQLite, decimals compare as numbers** (#374). `SqlDialect::number()` and `Capability::ExactDecimals`: on a
   database keeping decimals as text, a Numeric field's conditions, order, report and `max()` go through `number()`.
   Postgres's SQL is unchanged.

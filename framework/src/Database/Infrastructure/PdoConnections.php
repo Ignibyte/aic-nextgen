@@ -7,10 +7,13 @@ namespace AIC\Database\Infrastructure;
 use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Domain\DatabaseConfig;
+use AIC\Kernel\Domain\Monotonic;
 use PDO;
 use Pdo\Pgsql;
 use Pdo\Sqlite;
 use PDOException;
+
+use function usleep;
 
 /**
  * `PdoDatabase`'s connection (#369, out of it): Postgres over `Pdo\Pgsql`, or a
@@ -37,10 +40,17 @@ final class PdoConnections
     private array $sqlite = [];
 
     /**
+     * When `poll()` last woke a reader, in microseconds of the monotonic clock; 0 before the first.
+     */
+    private int $woke = 0;
+
+    /**
      * @param DatabaseConfig $databaseConfig Where the database is, and which.
+     * @param Monotonic      $monotonic      The clock SQLite's poll waits by.
      */
     public function __construct(
         private readonly DatabaseConfig $databaseConfig,
+        private readonly Monotonic $monotonic = new Monotonic(),
     ) {
     }
 
@@ -53,6 +63,33 @@ final class PdoConnections
         $sqlite = $this->sqlite[0] ?? null;
 
         return ($pgsql instanceof Pgsql && $pgsql->inTransaction()) || ($sqlite instanceof Sqlite && $sqlite->inTransaction());
+    }
+
+    /**
+     * SQLite's stand-in for a notification (#371): a wake at most every quarter second, so a reader of
+     * `aic_broadcasts` polls it.
+     *
+     * @param int $timeoutMs How long a caller would wait; 0 only looks.
+     *
+     * @return string `*` once a quarter second has passed since the last wake, waiting up to the timeout for it;
+     *                empty otherwise.
+     */
+    public function poll(int $timeoutMs): string
+    {
+        $now = $this->monotonic->microseconds();
+        $due = $this->woke + 250_000;
+        $timeout = $timeoutMs * 1_000;
+
+        if ($due - $now > $timeout) {
+            self::sleep($timeout);
+
+            return '';
+        }
+
+        self::sleep($due - $now);
+        $this->woke = $this->monotonic->microseconds();
+
+        return '*';
     }
 
     /**
@@ -125,5 +162,17 @@ final class PdoConnections
         $this->sqlite = [$sqlite];
 
         return $sqlite;
+    }
+
+    /**
+     * @param int $microseconds How long to wait; nothing at 0 or below.
+     */
+    private static function sleep(int $microseconds): void
+    {
+        if ($microseconds <= 0) {
+            return;
+        }
+
+        usleep($microseconds);
     }
 }

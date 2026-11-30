@@ -224,13 +224,18 @@ final class PdoDatabase implements Database
     /**
      * @param string $channel A lower-case identifier, 1 to 63 characters.
      *
-     * @throws QueryException When the name is not one, LISTEN fails, or the database is SQLite, which has none.
+     * @throws QueryException When the name is not one, or LISTEN fails. SQLite has no LISTEN: there it does nothing,
+     *                        and `notification()` polls (#371).
      */
     #[Override]
     public function listen(string $channel): void
     {
         if (preg_match('/^[a-z_][a-z0-9_]{0,62}$/', $channel) !== 1) {
             throw new QueryException('"' . $channel . '" is not a channel: a lower-case identifier of up to 63 characters.');
+        }
+
+        if ($this->databaseDriver === DatabaseDriver::Sqlite) {
+            return;
         }
 
         try {
@@ -243,13 +248,18 @@ final class PdoDatabase implements Database
     /**
      * @param int $timeoutMs How long to wait, in milliseconds; 0 only takes one already here.
      *
-     * @throws QueryException When the wait fails, or the database is SQLite, which has no notifications.
+     * @throws QueryException When the wait fails.
      *
-     * @return string The next notification's payload on a channel listened to; empty when none came in time.
+     * @return string The next notification's payload on a channel listened to; empty when none came in time. On
+     *                SQLite, which has none, a wake (`*`) at most every quarter second, so a reader polls (#371).
      */
     #[Override]
     public function notification(int $timeoutMs): string
     {
+        if ($this->databaseDriver === DatabaseDriver::Sqlite) {
+            return $this->pdoConnections->poll(max(0, $timeoutMs));
+        }
+
         try {
             $notice = $this->pdoConnections->pgsql()->getNotify(PDO::FETCH_ASSOC, max(0, $timeoutMs));
 

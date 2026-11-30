@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIC\Broadcast\Application;
 
 use AIC\Database\Contracts\Database;
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 
 /**
@@ -37,6 +38,10 @@ final readonly class StreamSlots
      */
     public function claim(int $streams): bool
     {
+        if ($this->database->driver() === DatabaseDriver::Sqlite) {
+            return $streams > 0;
+        }
+
         for ($slot = 1; $slot <= $streams; $slot += 1) {
             $row = $this->database->fetchOne('SELECT pg_try_advisory_lock(?, ?) AS held', [self::KEY, $slot]);
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Controller\Contracts\Command;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
@@ -34,10 +34,10 @@ final readonly class AccountCommands
     public function byName(): array
     {
         $userRepository = new UserRepository(new EntityStore($this->consoleContext->database()));
-        $pgcryptoPasswordHasher = new PgcryptoPasswordHasher($this->consoleContext->database());
+        $databasePasswordHasher = new DatabasePasswordHasher($this->consoleContext->database());
 
         return [
-            'user:add' => new UserAdd($userRepository, $pgcryptoPasswordHasher),
+            'user:add' => new UserAdd($userRepository, $databasePasswordHasher),
         ];
     }
 }

@@ -14,7 +14,7 @@ declare(strict_types=1);
  * build reads it; nothing reads it at run time.
  */
 
-use AIC\Auth\Application\PgcryptoPasswordHasher;
+use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\RequireAuthenticationMiddleware;
 use AIC\Auth\Contracts\PasswordHasher;
 use AIC\Auth\Contracts\UserProvider;
@@ -55,7 +55,7 @@ return (new ModuleManifest('account'))
     ->route(RouteMethod::Post, '/uploads', UploadsPost::class)
     ->route(RouteMethod::Get, '/uploads/latest', UploadDownload::class)
     ->binding(UserProvider::class, UserRepository::class)
-    ->binding(PasswordHasher::class, PgcryptoPasswordHasher::class)
+    ->binding(PasswordHasher::class, DatabasePasswordHasher::class)
     ->middleware(RequireAuthenticationMiddleware::class, MiddlewarePosition::AfterSession)
     ->protectedPrefix('/account')
     ->factory(AccessRules::class)

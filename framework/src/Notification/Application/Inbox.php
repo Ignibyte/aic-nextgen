@@ -19,13 +19,6 @@ use AIC\Notification\Domain\InboxItem;
 final readonly class Inbox
 {
     /**
-     * The columns an item is read from.
-     */
-    private const string COLUMNS = "id, subject, body, coalesce(link, '') AS link, "
-        . "to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS sent_at, "
-        . 'CASE WHEN read_at IS NULL THEN 0 ELSE 1 END AS seen';
-
-    /**
      * @param Database $database The database, with the table (CreateNotificationsTable, AddNotificationInbox).
      */
     public function __construct(
@@ -43,7 +36,7 @@ final readonly class Inbox
     public function unread(string $userId): int
     {
         return $this->database->fetchOne(
-            'SELECT count(*)::int AS n FROM aic_notifications WHERE user_id = ? AND read_at IS NULL',
+            'SELECT CAST(count(*) AS integer) AS n FROM aic_notifications WHERE user_id = ? AND read_at IS NULL',
             [$userId],
         )->int('n');
     }
@@ -57,7 +50,9 @@ final readonly class Inbox
      */
     public function total(string $userId): int
     {
-        return $this->database->fetchOne('SELECT count(*)::int AS n FROM aic_notifications WHERE user_id = ?', [$userId])->int('n');
+        $sql = 'SELECT CAST(count(*) AS integer) AS n FROM aic_notifications WHERE user_id = ?';
+
+        return $this->database->fetchOne($sql, [$userId])->int('n');
     }
 
     /**
@@ -73,7 +68,7 @@ final readonly class Inbox
     {
         return $this->items(
             $this->database->fetchAll(
-                'SELECT ' . self::COLUMNS . ' FROM aic_notifications WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?',
+                'SELECT ' . $this->columns() . ' FROM aic_notifications WHERE user_id = ? ORDER BY id DESC LIMIT ? OFFSET ?',
                 [$userId, $limit, $offset],
             ),
         );
@@ -91,7 +86,7 @@ final readonly class Inbox
     {
         $items = $this->items(
             $this->database->fetchAll(
-                'SELECT ' . self::COLUMNS . ' FROM aic_notifications WHERE user_id = ? AND id = ?',
+                'SELECT ' . $this->columns() . ' FROM aic_notifications WHERE user_id = ? AND id = ?',
                 [$userId, $id],
             ),
         );
@@ -112,7 +107,7 @@ final readonly class Inbox
     {
         return $this->items(
             $this->database->fetchAll(
-                'SELECT * FROM (SELECT ' . self::COLUMNS
+                'SELECT * FROM (SELECT ' . $this->columns()
                     . ' FROM aic_notifications WHERE user_id = ? AND id > ? ORDER BY id DESC LIMIT ?) AS newest ORDER BY id',
                 [$userId, $id, $limit],
             ),
@@ -130,7 +125,8 @@ final readonly class Inbox
     public function markRead(string $userId, int $id): bool
     {
         $this->database->execute(
-            'UPDATE aic_notifications SET read_at = now() WHERE user_id = ? AND id = ? AND read_at IS NULL',
+            'UPDATE aic_notifications SET read_at = '
+                . $this->database->dialect()->time()->now() . ' WHERE user_id = ? AND id = ? AND read_at IS NULL',
             [$userId, $id],
         );
 
@@ -145,7 +141,8 @@ final readonly class Inbox
     public function markAllRead(string $userId): void
     {
         $this->database->execute(
-            'UPDATE aic_notifications SET read_at = now() WHERE user_id = ? AND read_at IS NULL',
+            'UPDATE aic_notifications SET read_at = '
+                . $this->database->dialect()->time()->now() . ' WHERE user_id = ? AND read_at IS NULL',
             [$userId],
         );
     }
@@ -200,5 +197,15 @@ final readonly class Inbox
             $row->string('sent_at'),
             $row->int('seen') === 1,
         );
+    }
+
+    /**
+     * @return string The columns an item is read from, its time as UTC ISO 8601 text.
+     */
+    private function columns(): string
+    {
+        return "id, subject, body, coalesce(link, '') AS link, "
+            . $this->database->dialect()->time()->iso('created_at') . ' AS sent_at, '
+            . 'CASE WHEN read_at IS NULL THEN 0 ELSE 1 END AS seen';
     }
 }

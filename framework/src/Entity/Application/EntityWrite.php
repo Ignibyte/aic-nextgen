@@ -38,6 +38,6 @@ final readonly class EntityWrite
     public function auditSql(SqlDialect $sqlDialect): string
     {
         return 'INSERT INTO aic_entity_audit (entity, entity_key, event, actor, changes, recorded_at) VALUES (?, ?, ?, ?, '
-            . $sqlDialect->jsonObject($this->columns) . ', ' . $sqlDialect->now() . ')';
+            . $sqlDialect->jsonObject($this->columns) . ', ' . $sqlDialect->time()->now() . ')';
     }
 }

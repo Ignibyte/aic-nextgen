@@ -21,9 +21,9 @@ interface SqlDialect
     public function supports(Capability $capability): bool;
 
     /**
-     * @return string The statement's current time, as a timestamp column takes it.
+     * @return TimeSql The time forms (#371): now, a time some seconds on, the seconds until one.
      */
-    public function now(): string;
+    public function time(): TimeSql;
 
     /**
      * @param bool $value A condition's or a column's bool.
@@ -97,11 +97,9 @@ interface SqlDialect
     public function jsonObject(array $keys): string;
 
     /**
-     * @param string $sql A decimal: a column or a bound mark.
-     *
-     * @return string It as a number to compute with (#374).
+     * @return DecimalSql The decimal forms (#374, #371): a decimal compared, read and aggregated.
      */
-    public function number(string $sql): string;
+    public function decimals(): DecimalSql;
 
     /**
      * @return string A query answering the database's version line as `version`.

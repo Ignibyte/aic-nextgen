@@ -6,7 +6,9 @@ namespace AIC\Database\Infrastructure;
 
 use AIC\Database\Contracts\Capability;
 use AIC\Database\Contracts\DateText;
+use AIC\Database\Contracts\DecimalSql;
 use AIC\Database\Contracts\SqlDialect;
+use AIC\Database\Contracts\TimeSql;
 use LogicException;
 use Override;
 
@@ -38,12 +40,12 @@ final readonly class SqliteDialect implements SqlDialect
     }
 
     /**
-     * @return string The current UTC time to the millisecond, `YYYY-MM-DDTHH:MM:SS.SSSZ`.
+     * @return TimeSql SQLite's time forms: ISO 8601 UTC text to the millisecond.
      */
     #[Override]
-    public function now(): string
+    public function time(): TimeSql
     {
-        return "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
+        return new SqliteTime();
     }
 
     /**
@@ -178,14 +180,12 @@ final readonly class SqliteDialect implements SqlDialect
     }
 
     /**
-     * @param string $sql A decimal, kept as exact text.
-     *
-     * @return string `CAST(<sql> AS REAL)`.
+     * @return DecimalSql SQLite's forms for decimals kept as exact text.
      */
     #[Override]
-    public function number(string $sql): string
+    public function decimals(): DecimalSql
     {
-        return 'CAST(' . $sql . ' AS REAL)';
+        return new SqliteDecimals();
     }
 
     /**

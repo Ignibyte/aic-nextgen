@@ -33,10 +33,12 @@ final readonly class TesseraWrites
      */
     public function claim(string $scope, string $writeId): bool
     {
-        $this->database->execute("DELETE FROM aic_tessera_writes WHERE created_at < now() - interval '10 minutes'", []);
+        $this->database->execute('DELETE FROM aic_tessera_writes WHERE created_at < '
+            . $this->database->dialect()->time()->later('-600'), []);
 
         return $this->database->execute(
-            "INSERT INTO aic_tessera_writes (scope, write_id, status, headers, body, created_at) VALUES (?, ?, 0, '', '', now())"
+            "INSERT INTO aic_tessera_writes (scope, write_id, status, headers, body, created_at) VALUES (?, ?, 0, '', '', "
+                . $this->database->dialect()->time()->now() . ')'
             . ' ON CONFLICT (scope, write_id) DO NOTHING',
             [$scope, $writeId],
         ) === 1;

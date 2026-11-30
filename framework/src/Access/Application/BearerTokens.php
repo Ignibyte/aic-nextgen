@@ -52,9 +52,9 @@ final readonly class BearerTokens
         $row = $token === ''
             ? null
             : $this->database->fetchAll(
-                "SELECT name, scopes, created_at::text AS created_at, '' AS user_id, '' AS resource FROM aic_api_tokens"
-                    . ' WHERE token_hash = ? UNION ALL SELECT client_id, scopes, expires_at::text, user_id, resource'
-                    . ' FROM aic_oauth_tokens WHERE token_hash = ? AND expires_at > now()',
+                "SELECT name, scopes, CAST(created_at AS text) AS created_at, '' AS user_id, '' AS resource FROM aic_api_tokens"
+                    . ' WHERE token_hash = ? UNION ALL SELECT client_id, scopes, CAST(expires_at AS text), user_id, resource'
+                    . ' FROM aic_oauth_tokens WHERE token_hash = ? AND expires_at > ' . $this->database->dialect()->time()->now(),
                 [hash('sha256', $token), hash('sha256', $token)],
             )->first();
 
@@ -76,7 +76,8 @@ final readonly class BearerTokens
         string $token, array $scopes, ): bool
     {
         return $this->database->execute(
-            'INSERT INTO aic_api_tokens (name, token_hash, scopes, created_at) VALUES (?, ?, ?, now()) ON CONFLICT DO NOTHING',
+            'INSERT INTO aic_api_tokens (name, token_hash, scopes, created_at) VALUES (?, ?, ?, '
+                . $this->database->dialect()->time()->now() . ') ON CONFLICT DO NOTHING',
             [$name, hash('sha256', $token), implode(' ', $scopes)],
         ) > 0;
     }
@@ -102,7 +103,7 @@ final readonly class BearerTokens
     {
         $apiTokens = [];
         $rows = $this->database->fetchAll(
-            'SELECT name, scopes, created_at::text AS created_at FROM aic_api_tokens ORDER BY name',
+            'SELECT name, scopes, CAST(created_at AS text) AS created_at FROM aic_api_tokens ORDER BY name',
             [],
         );
 

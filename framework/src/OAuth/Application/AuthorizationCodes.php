@@ -70,10 +70,10 @@ final readonly class AuthorizationCodes
         OAuthServer $oauthServer,
     ): string {
         $code = $this->randomTokens->fresh();
-        $this->database->execute('DELETE FROM aic_oauth_codes WHERE expires_at < now()', []);
+        $this->database->execute('DELETE FROM aic_oauth_codes WHERE expires_at < ' . $this->database->dialect()->time()->now(), []);
         $this->database->execute(
             'INSERT INTO aic_oauth_codes (code_hash, client_id, user_id, redirect_uri, scopes, challenge, resource,'
-                . " expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, now() + (? || ' seconds')::interval)",
+                . ' expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ' . $this->database->dialect()->time()->later('?') . ')',
             [
                 hash('sha256', $code),
                 $authorizationRequest->clientId,
@@ -136,7 +136,7 @@ final readonly class AuthorizationCodes
         return $this->database->fetchAll(
             'DELETE FROM aic_oauth_codes WHERE code_hash = ? RETURNING client_id, user_id, redirect_uri, scopes, challenge,'
                 . ' resource,'
-                . " CASE WHEN expires_at > now() THEN 'live' ELSE '' END AS live",
+                . ' CASE WHEN expires_at > ' . $this->database->dialect()->time()->now() . " THEN 'live' ELSE '' END AS live",
             [hash('sha256', $code)],
         )->first();
     }

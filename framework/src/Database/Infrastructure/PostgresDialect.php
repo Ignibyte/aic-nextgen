@@ -6,7 +6,9 @@ namespace AIC\Database\Infrastructure;
 
 use AIC\Database\Contracts\Capability;
 use AIC\Database\Contracts\DateText;
+use AIC\Database\Contracts\DecimalSql;
 use AIC\Database\Contracts\SqlDialect;
+use AIC\Database\Contracts\TimeSql;
 use Override;
 
 use function implode;
@@ -32,12 +34,12 @@ final readonly class PostgresDialect implements SqlDialect
     }
 
     /**
-     * @return string `now()`.
+     * @return TimeSql Postgres's time forms.
      */
     #[Override]
-    public function now(): string
+    public function time(): TimeSql
     {
-        return 'now()';
+        return new PostgresTime();
     }
 
     /**
@@ -164,14 +166,12 @@ final readonly class PostgresDialect implements SqlDialect
     }
 
     /**
-     * @param string $sql A decimal.
-     *
-     * @return string `CAST(<sql> AS numeric)`.
+     * @return DecimalSql Postgres's numeric forms.
      */
     #[Override]
-    public function number(string $sql): string
+    public function decimals(): DecimalSql
     {
-        return 'CAST(' . $sql . ' AS numeric)';
+        return new PostgresDecimals();
     }
 
     /**

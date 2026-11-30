@@ -153,7 +153,7 @@ final readonly class EntityStore
         }
 
         foreach ($entityType->updatedAt() as $updatedAt) {
-            $assignments[] = $updatedAt . ' = ' . $this->database->dialect()->now();
+            $assignments[] = $updatedAt . ' = ' . $this->database->dialect()->time()->now();
         }
 
         $sql = $this->insertSql($entityType, $entityValues, ' ON CONFLICT (' . $column . ') DO UPDATE SET ' . implode(', ', $assignments));
@@ -269,7 +269,7 @@ final readonly class EntityStore
     {
         $stamped = array_merge($entityType->createdAt(), $entityType->updatedAt());
         $columns = array_merge($entityValues->columns(), $stamped);
-        $now = $this->database->dialect()->now();
+        $now = $this->database->dialect()->time()->now();
         $marks = array_merge(array_fill(0, count($entityValues->columns()), '?'), array_fill(0, count($stamped), $now));
 
         return 'INSERT INTO ' . $entityType->table . ' (' . implode(', ', $columns) . ') VALUES (' . implode(', ', $marks) . ')'

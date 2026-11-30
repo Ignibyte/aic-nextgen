@@ -60,10 +60,10 @@ final readonly class AccessTokens
         string $resource = '',
     ): IssuedToken {
         $value = $this->randomTokens->fresh();
-        $this->database->execute('DELETE FROM aic_oauth_tokens WHERE expires_at < now()', []);
+        $this->database->execute('DELETE FROM aic_oauth_tokens WHERE expires_at < ' . $this->database->dialect()->time()->now(), []);
         $this->database->execute(
             'INSERT INTO aic_oauth_tokens (token_hash, client_id, user_id, scopes, family, resource, expires_at)'
-                . " VALUES (?, ?, ?, ?, ?, ?, now() + (? || ' seconds')::interval)",
+                . ' VALUES (?, ?, ?, ?, ?, ?, ' . $this->database->dialect()->time()->later('?') . ')',
             [
                 hash('sha256', $value),
                 $clientId,
@@ -114,8 +114,8 @@ final readonly class AccessTokens
         string $token, ): ?TokenStanding
     {
         $row = $this->database->fetchAll(
-            'SELECT client_id, user_id, scopes, resource, extract(epoch FROM expires_at)::bigint AS expires'
-                . ' FROM aic_oauth_tokens WHERE token_hash = ? AND expires_at > now()',
+            'SELECT client_id, user_id, scopes, resource, ' . $this->database->dialect()->time()->epoch('expires_at') . ' AS expires'
+                . ' FROM aic_oauth_tokens WHERE token_hash = ? AND expires_at > ' . $this->database->dialect()->time()->now(),
             [hash('sha256', $token)],
         )->first();
 

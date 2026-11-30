@@ -107,7 +107,7 @@ final readonly class EntityTransitions
         $assignments = [$stateMachine->field . ' = ?'];
 
         foreach ($entityType->updatedAt() as $column) {
-            $assignments[] = $column . ' = ' . $this->database->dialect()->now();
+            $assignments[] = $column . ' = ' . $this->database->dialect()->time()->now();
         }
 
         $live = $entityType->live($table);
