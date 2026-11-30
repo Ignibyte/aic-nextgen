@@ -4,6 +4,14 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- **Related values and the owner's column** (#362). `withColumns()` takes `RelatedValue(alias, relation,
+  AggregateFunction, field, conditions)`: per row, how many related rows meet the conditions, or a related field's
+  Sum, Minimum or Maximum over them. A relation's conditions take `OwnerCondition(field, comparison, ownerField)`,
+  a related field against the owner row's own column, in a related value and in `withExisting()`/`withMissing()`.
+  `Comparison::GreaterThan` joins. The fixture's `/notes/relations` reads red tags, later mentions and the latest one.
+
 ## 0.1.3 — 2026-11-30
 
 ### Added

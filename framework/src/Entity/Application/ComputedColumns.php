@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Entity\Domain\AggregateFunction;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\FieldType;
 use AIC\Entity\Domain\JsonValue;
+use AIC\Entity\Domain\RelatedValue;
 use AIC\Entity\Domain\Similarity;
 use AIC\Entity\Domain\Window;
 use InvalidArgumentException;
 
 use function count;
 use function implode;
+use function in_array;
 
 /**
  * The columns a query computes past its fields (moved out of `EntityJoins` by
@@ -31,7 +34,7 @@ final class ComputedColumns
     /**
      * Their bound values, in the order of their marks.
      *
-     * @var list<string>
+     * @var list<string|int>
      */
     private array $params = [];
 
@@ -87,10 +90,10 @@ final class ComputedColumns
     {
         $computedSql = new ComputedSql($this->entityType);
         $computed = $this->windows($computedSql, $columns) + $this->jsonValues($computedSql, $columns)
-            + $this->similarities($computedSql, $columns);
+            + $this->similarities($computedSql, $columns) + $this->relatedValues($columns);
 
         if ($computed !== count($columns)) {
-            throw new InvalidArgumentException('A computed column is a Window, a JsonValue or a Similarity.');
+            throw new InvalidArgumentException('A computed column is a Window, a JsonValue, a Similarity or a RelatedValue.');
         }
     }
 
@@ -103,7 +106,7 @@ final class ComputedColumns
     }
 
     /**
-     * @return list<string> The values they bind.
+     * @return list<string|int> The values they bind.
      */
     public function params(): array
     {
@@ -195,6 +198,52 @@ final class ComputedColumns
         }
 
         return count($this->columns) - $before;
+    }
+
+    /**
+     * @param list<object> $columns The computed columns asked for.
+     *
+     * @throws InvalidArgumentException When a related value names no relation or field the types have, or its alias is a
+     *                                  column (#362).
+     *
+     * @return int How many were RelatedValues.
+     */
+    private function relatedValues(array $columns): int
+    {
+        $before = count($this->columns);
+        $relationSql = new RelationSql();
+
+        foreach ($columns as $column) {
+            if (!($column instanceof RelatedValue)) {
+                continue;
+            }
+
+            $this->relatedValue($relationSql, $column);
+        }
+
+        return count($this->columns) - $before;
+    }
+
+    /**
+     * @param RelationSql  $relationSql  Renders it.
+     * @param RelatedValue $relatedValue An aggregate over a relation's rows.
+     *
+     * @throws InvalidArgumentException When it names no relation or field the types have, or its alias is a column.
+     */
+    private function relatedValue(RelationSql $relationSql, RelatedValue $relatedValue): void
+    {
+        if (in_array($relatedValue->alias, $this->entityType->columns(), true)) {
+            throw new InvalidArgumentException(
+                'The related value "' . $relatedValue->alias . '" is named like a column of ' . $this->entityType->table . '.',
+            );
+        }
+
+        [$sql, $params] = $relationSql->aggregate($this->entityType, $relatedValue);
+        $type = $relatedValue->aggregateFunction === AggregateFunction::Count
+            ? FieldType::Integer
+            : FieldType::Text;
+        $this->push($relatedValue->alias, $type, ', ' . $sql . ' AS ' . $relatedValue->alias);
+        $this->params = [...$this->params, ...$params];
     }
 
     /**

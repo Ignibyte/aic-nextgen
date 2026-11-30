@@ -19,7 +19,9 @@ use Override;
 final readonly class NoteRelationsBody implements JsonSerializable
 {
     /**
-     * @param Rows                                         $notes    The notes, with `tags_count` and `stock_items_sum_price`.
+     * @param Rows                                         $notes    The notes, with `tags_count`, `stock_items_sum_price` and
+     *                                                               the related values `red_tags`, `later_mentions` and
+     *                                                               `latest_mention` (#362).
      * @param array{Rows, Rows}                            $filters  The notes with a red tag, then those with no tag.
      * @param array{RelatedRows, RelatedRows, RelatedRows} $related  The notes' tags and stock items, the mentions' subjects.
      * @param Rows                                         $mentions The first note's mentions.
@@ -45,7 +47,9 @@ final readonly class NoteRelationsBody implements JsonSerializable
 
         foreach ($this->notes as $note) {
             $title = $note->string('title');
-            $lines['counted'][] = $title . ': ' . $note->int('tags_count') . ' tag(s), stock ' . $note->string('stock_items_sum_price');
+            $lines['counted'][] = $title . ': ' . $note->int('tags_count') . ' tag(s), stock ' . $note->string('stock_items_sum_price')
+                . ', ' . $note->int('red_tags') . ' red, ' . $note->int('later_mentions') . ' mention(s) since, latest '
+                . ($note->stringOrNull('latest_mention') === null ? 'none' : 'set');
             $lines['tags'] = [...$lines['tags'], ...self::each($title, $tags->rowsOf($note->int('id')), 'tag', '')];
             $lines['stock'] = [...$lines['stock'], ...self::each($title, $stock->rowsOf($note->int('id')), 'name', 'pivot_amount')];
         }

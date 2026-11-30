@@ -10,8 +10,8 @@ namespace AIC\Entity\Domain;
  * (`Contains`), text equal without case (`EqualsIgnoringCase`) and text alike
  * by trigrams (`Similar`, pg_trgm's `%` at its threshold). Against null only
  * Equals (`IS NULL`) and NotEquals (`IS NOT NULL`) apply. The strict `<`
- * joined in #358, for an export's age against the clock; `>` joins with its
- * first caller.
+ * joined in #358, for an export's age against the clock, and `>` in #362, for
+ * a message newer than the owner's mark.
  */
 enum Comparison: string
 {
@@ -20,6 +20,7 @@ enum Comparison: string
     case LessOrEqual = '<=';
     case GreaterOrEqual = '>=';
     case LessThan = '<';
+    case GreaterThan = '>';
     case Contains = '@>';
     case EqualsIgnoringCase = 'lower';
     case Similar = '%';

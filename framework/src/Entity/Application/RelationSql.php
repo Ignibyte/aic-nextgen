@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Entity\Domain\AggregateFunction;
+use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\EntityType;
+use AIC\Entity\Domain\OwnerCondition;
+use AIC\Entity\Domain\RelatedValue;
 use AIC\Entity\Domain\Relation;
 use InvalidArgumentException;
 
@@ -59,12 +63,13 @@ final readonly class RelationSql
     }
 
     /**
-     * @param EntityType      $entityType The query's entity type.
-     * @param string          $name       One of its relations.
-     * @param list<Condition> $conditions Conditions on the target's fields, all of which a related row meets.
+     * @param EntityType                     $entityType The query's entity type.
+     * @param string                         $name       One of its relations.
+     * @param list<Condition|OwnerCondition> $conditions Conditions on the target's fields, all of which a related row
+     *                                                   meets; an OwnerCondition against the owner's column (#362).
      *
      * @throws InvalidArgumentException When it has no such relation, the relation cannot be filtered by, or a condition
-     *                                  names no target field.
+     *                                  names no target or owner field.
      *
      * @return array{string, list<string|int>} `EXISTS (SELECT 1 ...)` and its values.
      */
@@ -76,11 +81,48 @@ final readonly class RelationSql
     }
 
     /**
-     * @param EntityType      $entityType The owner.
-     * @param Relation        $relation   One of its relations.
-     * @param list<Condition> $conditions Conditions on the target's fields.
+     * @param EntityType   $entityType   The query's entity type.
+     * @param RelatedValue $relatedValue An aggregate over one of its relations (#362).
      *
-     * @throws InvalidArgumentException When the relation cannot be a subquery, or a condition names no target field.
+     * @throws InvalidArgumentException When it has no such relation or field, the relation cannot be a subquery, or a
+     *                                  condition names no target or owner field.
+     *
+     * @return array{string, list<string|int>} `(SELECT <aggregate> ...)` and its values: a count as an integer, the
+     *                                         rest as text.
+     */
+    public function aggregate(EntityType $entityType, RelatedValue $relatedValue): array
+    {
+        $relation = $entityType->relation($relatedValue->relation);
+        $target = $this->target($entityType, $relation);
+        $field = $relatedValue->field;
+
+        if ($field !== '' && !in_array($field, $target->columns(), true)) {
+            throw new InvalidArgumentException('The ' . $target->table . ' entity has no field "' . $field . '".');
+        }
+
+        $column = $field === ''
+            ? '*'
+            : $target->table . '.' . $field;
+        [$scope, $params] = $this->scope($entityType, $relation, $relatedValue->conditions);
+        $aggregate = match ($relatedValue->aggregateFunction) {
+            AggregateFunction::Count => 'count(' . $column . ')::integer',
+            AggregateFunction::Sum => 'sum(' . $column . ')::text',
+            AggregateFunction::Minimum => 'min(' . $column . ')::text',
+            AggregateFunction::Maximum => 'max(' . $column . ')::text',
+            AggregateFunction::Average => throw new InvalidArgumentException('A related value is no Average.'),
+        };
+
+        return ['(SELECT ' . $aggregate . $scope . ')', $params];
+    }
+
+    /**
+     * @param EntityType                     $entityType The owner.
+     * @param Relation                       $relation   One of its relations.
+     * @param list<Condition|OwnerCondition> $conditions Conditions on the target's fields; an OwnerCondition compares
+     *                                                   one with the owner's column.
+     *
+     * @throws InvalidArgumentException When the relation cannot be a subquery, or a condition names no target or owner
+     *                                  field.
      *
      * @return array{string, list<string|int>} ` FROM ... WHERE <link> AND <conditions>` and its values.
      */
@@ -94,10 +136,44 @@ final readonly class RelationSql
         $entityConditions->subquery($through . '.' . $relation->key . ' = ' . $entityType->table . '.' . $entityType->key, []);
 
         foreach ($conditions as $condition) {
+            if ($condition instanceof OwnerCondition) {
+                $entityConditions->subquery($this->owned($entityType, $entityConditions, $condition), []);
+
+                continue;
+            }
+
             $entityConditions->add($condition);
         }
 
         return [' FROM ' . $this->from($relation, $target) . $entityConditions->sql(), $entityConditions->params()];
+    }
+
+    /**
+     * @param EntityType       $entityType       The owner.
+     * @param EntityConditions $entityConditions The target's conditions, which resolve its field.
+     * @param OwnerCondition   $ownerCondition   A related field against the owner's column.
+     *
+     * @throws InvalidArgumentException When either field is missing.
+     *
+     * @return string `<target column> <op> <owner column>`, both qualified; lower() on both for EqualsIgnoringCase.
+     */
+    private function owned(
+        EntityType $entityType,
+        EntityConditions $entityConditions,
+        OwnerCondition $ownerCondition,
+    ): string {
+        $ownerField = $ownerCondition->ownerField;
+
+        if ($ownerField !== $entityType->key && !in_array($ownerField, $entityType->columns(), true)) {
+            throw new InvalidArgumentException('The ' . $entityType->table . ' entity has no field "' . $ownerField . '".');
+        }
+
+        $related = $entityConditions->column($ownerCondition->field);
+        $owner = $entityType->table . '.' . $ownerField;
+
+        return $ownerCondition->comparison === Comparison::EqualsIgnoringCase
+            ? 'lower(' . $related . ') = lower(' . $owner . ')'
+            : $related . ' ' . $ownerCondition->comparison->value . ' ' . $owner;
     }
 
     /**
