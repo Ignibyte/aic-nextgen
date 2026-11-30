@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.4 — 2026-11-30
+
 ### Added
 
 - **Related values and the owner's column** (#362). `withColumns()` takes `RelatedValue(alias, relation,
