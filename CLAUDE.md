@@ -235,6 +235,8 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 #336: named queues (`aic_jobs.queue`), `PostgresQueue::dispatchTo()` answering the id, `QueueRecords::state()` (`JobState`);
 `make:job <worker> <Class> --worker` writes the job and `workers/<w>/bin/aic.php` (`WorkerKernel`'s `queue:work` on the worker's
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
+#362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
+`OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
 #358 (epic #294, child 1): no SQL in modules. gate:8's `aic.moduleSql` refuses module calls to `Database::fetchOne|fetchAll|execute`
 and to `Schema::view` outside the history migrations an app lists in `config/module-sql.php` (keeping the file opts it in);
 `Schema::dropView()`; a `Grouping`'s `Direction` and `report()`'s limit; the stock report reads its days as a report and

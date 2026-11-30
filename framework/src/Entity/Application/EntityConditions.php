@@ -7,6 +7,7 @@ namespace AIC\Entity\Application;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\DeletedScope;
 use AIC\Entity\Domain\EntityType;
+use AIC\Entity\Domain\OwnerCondition;
 use InvalidArgumentException;
 
 use function count;
@@ -143,9 +144,11 @@ final class EntityConditions
     }
 
     /**
-     * @param string          $relation   One of the entity type's relations, not Polymorphic.
-     * @param list<Condition> $conditions Conditions on its target's fields, all of which a related row meets.
-     * @param bool            $missing    Whether to keep the rows with no such related row, not those with one.
+     * @param string                         $relation   One of the entity type's relations, not Polymorphic.
+     * @param list<Condition|OwnerCondition> $conditions Conditions on its target's fields, all of which a related row
+     *                                                   meets; an OwnerCondition against the owner's column (#362).
+     * @param bool                           $missing    Whether to keep the rows with no such related row, not those
+     *                                                   with one.
      *
      * @throws InvalidArgumentException When it has no such relation, it cannot filter, or a condition names no field.
      */

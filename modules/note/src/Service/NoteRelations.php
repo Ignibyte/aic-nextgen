@@ -8,7 +8,11 @@ use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
 use AIC\Entity\Application\EntityQuery;
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Domain\AggregateFunction;
+use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
+use AIC\Entity\Domain\OwnerCondition;
+use AIC\Entity\Domain\RelatedValue;
 use App\Note\Entity\NoteTypes;
 use InvalidArgumentException;
 
@@ -91,7 +95,8 @@ final readonly class NoteRelations
     private function seen(int $first, int $second): NoteRelationsBody
     {
         $notes = $this->noteTypes->notes();
-        $rows = $this->pair($first, $second)->withCount('tags')->withSum('stock_items', 'price')->orderBy('id')->rows();
+        $rows = $this->pair($first, $second)->withCount('tags')->withSum('stock_items', 'price')->withColumns(self::relatedValues())
+            ->orderBy('id')->rows();
         $tagged = $this->pair($first, $second)->withExisting('tags', [new Condition('tag', 'red')])->rows();
         $untagged = $this->pair($first, $second)->withMissing('tags')->rows();
         $entityType = $this->noteTypes->noteMentions();
@@ -120,5 +125,21 @@ final readonly class NoteRelations
     private function pair(int $first, int $second): EntityQuery
     {
         return $this->entityStore->query($this->noteTypes->notes())->whereAny([new Condition('id', $first), new Condition('id', $second)]);
+    }
+
+    /**
+     * @throws InvalidArgumentException When a related value is declared wrongly.
+     *
+     * @return list<RelatedValue> Each note's red tags, its mentions made after it, and its latest mention (#362).
+     */
+    private static function relatedValues(): array
+    {
+        return [
+            new RelatedValue('red_tags', 'tags', AggregateFunction::Count, '', [new Condition('tag', 'red')]),
+            new RelatedValue('later_mentions', 'mentions', AggregateFunction::Count, '', [
+                new OwnerCondition('created_at', Comparison::GreaterThan, 'created_at'),
+            ]),
+            new RelatedValue('latest_mention', 'mentions', AggregateFunction::Maximum, 'created_at'),
+        ];
     }
 }

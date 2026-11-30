@@ -11,6 +11,7 @@ use AIC\Database\Contracts\Rows;
 use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\EntityType;
+use AIC\Entity\Domain\OwnerCondition;
 use InvalidArgumentException;
 
 /**
@@ -189,8 +190,9 @@ final readonly class EntityQuery
     }
 
     /**
-     * @param string          $relation   One of the entity type's relations, not Polymorphic.
-     * @param list<Condition> $conditions Conditions on its target's fields, all of which a related row meets.
+     * @param string                         $relation   One of the entity type's relations, not Polymorphic.
+     * @param list<Condition|OwnerCondition> $conditions Conditions on its target's fields, all of which a related row
+     *                                                   meets; an OwnerCondition against the owner's column (#362).
      *
      * @throws InvalidArgumentException When it has no such relation, it cannot filter, or a condition names no field.
      *
@@ -204,8 +206,9 @@ final readonly class EntityQuery
     }
 
     /**
-     * @param string          $relation   One of the entity type's relations, not Polymorphic.
-     * @param list<Condition> $conditions Conditions on its target's fields.
+     * @param string                         $relation   One of the entity type's relations, not Polymorphic.
+     * @param list<Condition|OwnerCondition> $conditions Conditions on its target's fields; an OwnerCondition against
+     *                                                   the owner's column (#362).
      *
      * @throws InvalidArgumentException When it has no such relation, it cannot filter, or a condition names no field.
      *

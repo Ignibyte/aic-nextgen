@@ -170,14 +170,19 @@ The development engine and its guard are described in [workflow.md](workflow.md)
     `<relation>_count`, an integer, and `<relation>_sum_<field>`, text) and filters with
     `withExisting(relation, conditions)` and `withMissing(relation, conditions)`, each a
     correlated subquery, so limits still page owners; a Polymorphic relation, or one to the
-    owner's own table, takes none of these. `EntityStore::related(type, relation, rows)` loads a
+    owner's own table, takes none of these. A relation's conditions may hold an
+    `OwnerCondition(field, comparison, ownerField)` (#362), which compares a related row's field with
+    the owner row's own column and binds nothing: a chat's messages above its `staff_seen` mark. `EntityStore::related(type, relation, rows)` loads a
     page's related rows in one query per relation (one per type for a Polymorphic) as
     `RelatedRows`: `rowsOf(key)` loops like a query's rows, `one(key)` gives the first, and a
     ManyToMany's rows carry the pivot's fields as `pivot_<field>`.
   - Query forms (#311): `withColumns([...])` adds computed columns: `new Window(alias, WindowFunction,
     partitionBy, orderBy, Direction)` (row number, rank or dense rank within a partition, an integer),
     `new JsonValue(alias, jsonField, path)` (the text at a path, null where missing) and `new
-    Similarity(alias, textField, text)` (pg_trgm's similarity, as text). `Comparison::Contains` keeps a
+    Similarity(alias, textField, text)` (pg_trgm's similarity, as text) and `new RelatedValue(alias,
+    relation, AggregateFunction, field, conditions)` (#362): per owner row, the Count of related rows
+    meeting the conditions (`field` empty), or a related field's Sum, Minimum or Maximum over them;
+    a count is an int, the rest text, null when no row. `Comparison::Contains` keeps a
     Json field holding a JSON document, `EqualsIgnoringCase` compares lower case and `Similar` uses
     pg_trgm's `%` at its threshold. `withValuesIn(field, sourceType, sourceField, conditions)` keeps
     rows whose field is among another table's values, a subquery. `AIC\Entity\Application\EntityTrees`

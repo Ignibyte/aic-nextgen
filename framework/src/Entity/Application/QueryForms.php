@@ -18,7 +18,7 @@ use InvalidArgumentException;
 trait QueryForms
 {
     /**
-     * @param list<object> $columns Windows, JsonValues and Similarities, each a column the rows gain.
+     * @param list<object> $columns Windows, JsonValues, Similarities and RelatedValues (#362), each a column the rows gain.
      *
      * @throws InvalidArgumentException When one is none of these, names a field the type lacks, or is named as a column.
      *
