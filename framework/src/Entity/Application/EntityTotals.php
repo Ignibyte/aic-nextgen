@@ -75,7 +75,7 @@ final readonly class EntityTotals
      */
     public function max(string $field): ?string
     {
-        $sql = $this->select('CAST(max(' . $this->entityConditions->column($field) . ') AS text)');
+        $sql = $this->select('CAST(max(' . $this->entityConditions->comparable($field) . ') AS text)');
 
         return $this->database->fetchOne($sql, $this->entityConditions->params())->stringOrNull('total');
     }

@@ -141,7 +141,7 @@ final readonly class EntityQuery
      */
     public function orderBy(string $field): self
     {
-        $this->entityPaging->order($this->entityConditions->column($field));
+        $this->entityPaging->order($this->entityConditions->comparable($field));
 
         return $this;
     }
@@ -155,7 +155,7 @@ final readonly class EntityQuery
      */
     public function orderByDescending(string $field): self
     {
-        $this->entityPaging->order($this->entityConditions->column($field) . ' DESC');
+        $this->entityPaging->order($this->entityConditions->comparable($field) . ' DESC');
 
         return $this;
     }

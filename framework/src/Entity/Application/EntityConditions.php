@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\Capability;
 use AIC\Entity\Domain\Condition;
 use AIC\Entity\Domain\DeletedScope;
 use AIC\Entity\Domain\EntityType;
@@ -228,6 +229,24 @@ final class EntityConditions
     }
 
     /**
+     * @param string $field A field of the entity type, or a joined `prefix.field`.
+     *
+     * @throws InvalidArgumentException When the query has no such field.
+     *
+     * @return string Its column as compared, ordered and aggregated: a Numeric field as the dialect's number where
+     *                the database keeps decimals as text (#374), so `13.00` is above `7.25` there too.
+     */
+    public function comparable(string $field): string
+    {
+        $column = $this->column($field);
+        $sqlDialect = $this->entityJoins->dialect();
+
+        return $sqlDialect->supports(Capability::ExactDecimals) || !$this->entityJoins->numeric($field)
+            ? $column
+            : $sqlDialect->number($column);
+    }
+
+    /**
      * @return bool Whether any condition was added.
      */
     public function hasAny(): bool
@@ -276,15 +295,17 @@ final class EntityConditions
     private function clause(Condition $condition): string
     {
         $conditionSql = new ConditionSql($this->entityJoins->dialect());
-        $column = $this->column($condition->field);
         $value = $condition->value;
 
         if ($value === null) {
-            return $column . $conditionSql->nullTest($condition->comparison);
+            return $this->column($condition->field) . $conditionSql->nullTest($condition->comparison);
         }
 
         $this->params[] = $conditionSql->bound($value);
+        $column = $this->comparable($condition->field);
 
-        return $conditionSql->compared($column, $condition->comparison);
+        return $column === $this->column($condition->field)
+            ? $conditionSql->compared($column, $condition->comparison)
+            : $conditionSql->compared($column, $condition->comparison, $this->entityJoins->dialect()->number('?'));
     }
 }

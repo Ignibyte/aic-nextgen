@@ -29,20 +29,21 @@ final readonly class ConditionSql
     /**
      * @param string     $column     The column, safe to write into SQL.
      * @param Comparison $comparison How it is compared.
+     * @param string     $mark       Its value's mark: `?`, or a decimal's number (#374).
      *
      * @throws InvalidArgumentException When it is Contains or Similar and the database lacks the capability.
      *
      * @return string The condition, with one `?` for its value: the operator, the dialect's containment or likeness
      *                (#311, #368), or a lower case.
      */
-    public function compared(string $column, Comparison $comparison): string
+    public function compared(string $column, Comparison $comparison, string $mark = '?'): string
     {
         return match ($comparison) {
             Comparison::Contains => $this->capable(Capability::JsonContainment, 'Contains', $this->sqlDialect->jsonContains($column)),
             Comparison::Similar => $this->capable(Capability::Similarity, 'Similar', $this->sqlDialect->similarTo($column)),
             Comparison::EqualsIgnoringCase => 'lower(' . $column . ') = lower(?)',
             Comparison::Equals, Comparison::NotEquals, Comparison::LessOrEqual, Comparison::GreaterOrEqual,
-            Comparison::LessThan, Comparison::GreaterThan => $column . ' ' . $comparison->value . ' ?',
+            Comparison::LessThan, Comparison::GreaterThan => $column . ' ' . $comparison->value . ' ' . $mark,
         };
     }
 

@@ -15,6 +15,7 @@ use function explode;
 use function implode;
 use function in_array;
 use function preg_match;
+use function str_contains;
 
 /**
  * A query's joins (#190): each through one of the entity type's reference
@@ -88,15 +89,32 @@ final class EntityJoins
      */
     public function column(string $field): string
     {
-        [$prefix, $name] = explode('.', $field, 2) + ['', ''];
-
-        foreach ($this->joins as $join) {
-            if ($join->prefix === $prefix && in_array($name, $join->entityType->columns(), true)) {
-                return $prefix . '.' . $name;
-            }
+        if (!$this->joinOf($field) instanceof EntityJoin) {
+            throw new InvalidArgumentException('The query has no joined field "' . $field . '".');
         }
 
-        throw new InvalidArgumentException('The query has no joined field "' . $field . '".');
+        return $field;
+    }
+
+    /**
+     * @param string $field A field of the queried type, or a joined `prefix.field`.
+     *
+     * @throws InvalidArgumentException When the queried type has no such field.
+     *
+     * @return bool Whether it is a Numeric field (#374); a joined field the query lacks is not.
+     */
+    public function numeric(string $field): bool
+    {
+        $join = $this->joinOf($field);
+        [$entityType, $name] = $join instanceof EntityJoin
+            ? [$join->entityType, explode('.', $field, 2)[1] ?? '']
+            : [$this->entityType, $field];
+
+        if (str_contains($name, '.') || $name === $entityType->key || !in_array($name, $entityType->columns(), true)) {
+            return false;
+        }
+
+        return $entityType->field($name)->type === FieldType::Numeric;
     }
 
     /**
@@ -185,6 +203,24 @@ final class EntityJoins
         }
 
         return array_any($this->joins, static fn (EntityJoin $entityJoin): bool => $entityJoin->prefix === $prefix);
+    }
+
+    /**
+     * @param string $field A joined field, `prefix.field`.
+     *
+     * @return EntityJoin|null The join whose type has it; null for a field of no join.
+     */
+    private function joinOf(string $field): ?EntityJoin
+    {
+        [$prefix, $name] = explode('.', $field, 2) + ['', ''];
+
+        foreach ($this->joins as $join) {
+            if ($join->prefix === $prefix && in_array($name, $join->entityType->columns(), true)) {
+                return $join;
+            }
+        }
+
+        return null;
     }
 
     /**

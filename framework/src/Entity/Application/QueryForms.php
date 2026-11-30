@@ -95,7 +95,7 @@ trait QueryForms
     {
         $derivedSource = new DerivedSource($this->selectSql(), $this->selectParams(), $this->entityJoins->outputs());
 
-        return new DerivedQuery($this->database, $derivedSource->project($outputs));
+        return new DerivedQuery($this->database, $derivedSource->project($outputs, $this->database->dialect()));
     }
 
     /**

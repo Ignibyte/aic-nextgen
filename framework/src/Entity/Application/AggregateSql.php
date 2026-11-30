@@ -109,7 +109,7 @@ final readonly class AggregateSql
     private function expression(string|DaysBetween $field): string
     {
         if (is_string($field)) {
-            return $this->entityConditions->column($field);
+            return $this->entityConditions->comparable($field);
         }
 
         $dates = [FieldType::Date, FieldType::Timestamp, FieldType::CreatedAt, FieldType::UpdatedAt];

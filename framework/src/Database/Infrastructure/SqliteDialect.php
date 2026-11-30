@@ -26,13 +26,14 @@ final readonly class SqliteDialect implements SqlDialect
     /**
      * @param Capability $capability An optional form.
      *
-     * @return bool Always false: SQLite has no trigram similarity, no JSON containment and no row locks.
+     * @return bool Always false: SQLite has no trigram similarity, no JSON containment, no row locks and no exact
+     *              decimal type.
      */
     #[Override]
     public function supports(Capability $capability): bool
     {
         return match ($capability) {
-            Capability::Similarity, Capability::JsonContainment, Capability::RowLocks => false,
+            Capability::Similarity, Capability::JsonContainment, Capability::RowLocks, Capability::ExactDecimals => false,
         };
     }
 
@@ -174,6 +175,17 @@ final readonly class SqliteDialect implements SqlDialect
         }
 
         return 'json_object(' . implode(', ', $pairs) . ')';
+    }
+
+    /**
+     * @param string $sql A decimal, kept as exact text.
+     *
+     * @return string `CAST(<sql> AS REAL)`.
+     */
+    #[Override]
+    public function number(string $sql): string
+    {
+        return 'CAST(' . $sql . ' AS REAL)';
     }
 
     /**

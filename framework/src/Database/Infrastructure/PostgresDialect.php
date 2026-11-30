@@ -27,7 +27,7 @@ final readonly class PostgresDialect implements SqlDialect
     public function supports(Capability $capability): bool
     {
         return match ($capability) {
-            Capability::Similarity, Capability::JsonContainment, Capability::RowLocks => true,
+            Capability::Similarity, Capability::JsonContainment, Capability::RowLocks, Capability::ExactDecimals => true,
         };
     }
 
@@ -161,6 +161,17 @@ final readonly class PostgresDialect implements SqlDialect
         }
 
         return 'jsonb_build_object(' . implode(', ', $pairs) . ')';
+    }
+
+    /**
+     * @param string $sql A decimal.
+     *
+     * @return string `CAST(<sql> AS numeric)`.
+     */
+    #[Override]
+    public function number(string $sql): string
+    {
+        return 'CAST(' . $sql . ' AS numeric)';
     }
 
     /**

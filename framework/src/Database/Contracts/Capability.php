@@ -21,4 +21,10 @@ enum Capability
      * begin immediate, so each already holds the database's write lock from its start (#369).
      */
     case RowLocks;
+
+    /**
+     * Decimals that compare and order as numbers where they are kept (Postgres's numeric). Without it a Numeric
+     * field, kept as exact text, is compared, ordered and taken the least or greatest of through `number()` (#374).
+     */
+    case ExactDecimals;
 }

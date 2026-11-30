@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIC\Entity\Application;
 
+use AIC\Database\Contracts\SqlDialect;
 use AIC\Entity\Domain\FieldType;
 use AIC\Entity\Domain\Output;
 use InvalidArgumentException;
@@ -29,13 +30,14 @@ final readonly class DerivedSource
     }
 
     /**
-     * @param list<Output> $outputs The columns to keep, in order; none for every one.
+     * @param list<Output> $outputs    The columns to keep, in order; none for every one.
+     * @param SqlDialect   $sqlDialect The database's dialect, which writes a Numeric column as a number (#374).
      *
      * @throws InvalidArgumentException When an output reads a column the rows lack, or two have one name.
      *
      * @return self The rows with those columns, a Numeric one as a number, so it compares and orders as one.
      */
-    public function project(array $outputs): self
+    public function project(array $outputs, SqlDialect $sqlDialect): self
     {
         $derivedColumns = new DerivedColumns();
         $selected = [];
@@ -44,7 +46,7 @@ final readonly class DerivedSource
             : $outputs;
 
         foreach ($kept as $output) {
-            $selected[] = $this->read($output) . ' AS ' . $output->name;
+            $selected[] = $this->read($output, $sqlDialect) . ' AS ' . $output->name;
             $derivedColumns->add($output->name, $this->type($output));
         }
 
@@ -86,13 +88,14 @@ final readonly class DerivedSource
     }
 
     /**
-     * @param Output $output A column to keep.
+     * @param Output     $output     A column to keep.
+     * @param SqlDialect $sqlDialect The database's dialect.
      *
      * @throws InvalidArgumentException When the rows have no such column.
      *
      * @return string Its expression: the column, as a number for a Numeric one, or the mark of a fixed text.
      */
-    private function read(Output $output): string
+    private function read(Output $output, SqlDialect $sqlDialect): string
     {
         if ($output->text !== null) {
             return 'CAST(? AS text)';
@@ -101,7 +104,7 @@ final readonly class DerivedSource
         $column = 'aic_source.' . $output->column;
 
         return $this->type($output) === FieldType::Numeric
-            ? 'CAST(' . $column . ' AS numeric)'
+            ? $sqlDialect->number($column)
             : $column;
     }
 
