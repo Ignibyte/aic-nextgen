@@ -18,6 +18,11 @@ interface Database
     public function dialect(): SqlDialect;
 
     /**
+     * @return DatabaseDriver Which database this is (#370), for what is written per database outside queries: DDL.
+     */
+    public function driver(): DatabaseDriver;
+
+    /**
      * @param string                           $sql    The query, with `?` placeholders.
      * @param list<string|int|float|bool|null> $params The values for the placeholders, in order.
      *

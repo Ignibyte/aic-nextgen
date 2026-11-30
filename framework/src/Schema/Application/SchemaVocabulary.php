@@ -10,8 +10,8 @@ use AIC\Schema\Contracts\Expressions;
 
 /**
  * What a migration declares with (#339): the column types, the terms and
- * predicates (#310) and the common defaults, Postgres's, made once for a
- * `SchemaPlan`.
+ * predicates (#310) and the common defaults, Postgres's by default or SQLite's
+ * (#370, from `Migrators`), made once for a `SchemaPlan`.
  */
 final readonly class SchemaVocabulary
 {

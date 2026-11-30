@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace AIC\Schema\Application;
 
-use AIC\Schema\Domain\GuardKind;
+use AIC\Schema\Domain\GuardDdl;
 use AIC\Schema\Domain\Identifier;
 use AIC\Schema\Domain\TableGuard;
 use InvalidArgumentException;
+use Override;
 
 use function array_map;
 use function implode;
@@ -17,24 +18,9 @@ use function implode;
  * `restrict_violation` (SQLSTATE 23001). The functions' bodies hold no `?` or
  * `:`, so no PDO placeholder parser reads one into them.
  */
-final readonly class PostgresGuardDdl
+final readonly class PostgresGuardDdl implements GuardDdl
 {
     private const string REFUSE = " USING ERRCODE = 'restrict_violation'";
-
-    /**
-     * @param TableGuard $tableGuard A guard.
-     *
-     * @throws InvalidArgumentException When a function or trigger name would be longer than an identifier may be.
-     *
-     * @return list<string> Its function, then its triggers.
-     */
-    public function statements(TableGuard $tableGuard): array
-    {
-        return match ($tableGuard->guardKind) {
-            GuardKind::AppendOnly => $this->appendOnly($tableGuard->table),
-            GuardKind::FinalOnce => $this->finalOnce($tableGuard),
-        };
-    }
 
     /**
      * @param Identifier $identifier The table.
@@ -44,7 +30,8 @@ final readonly class PostgresGuardDdl
      * @return list<string> The shared `aic_append_only()` function, a row trigger on UPDATE and DELETE, and a
      *                      statement trigger on TRUNCATE.
      */
-    private function appendOnly(Identifier $identifier): array
+    #[Override]
+    public function appendOnly(Identifier $identifier): array
     {
         $table = $identifier->value;
 
@@ -65,7 +52,8 @@ final readonly class PostgresGuardDdl
      *
      * @return list<string> The table's own `<table>_final_once()` function and its row trigger on UPDATE and DELETE.
      */
-    private function finalOnce(TableGuard $tableGuard): array
+    #[Override]
+    public function finalOnce(TableGuard $tableGuard): array
     {
         $table = $tableGuard->table->value;
         $function = (new Identifier($table . '_final_once'))->value;

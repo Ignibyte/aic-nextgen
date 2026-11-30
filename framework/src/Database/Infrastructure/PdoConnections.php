@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace AIC\Database\Infrastructure;
 
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Domain\DatabaseConfig;
-use AIC\Database\Domain\DatabaseDriver;
 use PDO;
 use Pdo\Pgsql;
 use Pdo\Sqlite;
@@ -14,8 +14,8 @@ use PDOException;
 
 /**
  * `PdoDatabase`'s connection (#369, out of it): Postgres over `Pdo\Pgsql`, or a
- * SQLite file over `Pdo\Sqlite` with foreign keys on, WAL, a busy timeout and
- * immediate transactions, so a transaction holds the write lock from its
+ * SQLite file over `Pdo\Sqlite` with foreign keys on, WAL, a busy timeout,
+ * `regexp()` (`SqliteRegexp`, #370) and immediate transactions, so a transaction holds the write lock from its
  * start, as a locking read on Postgres would. Each opens on first use and is
  * held in a one-slot list per driver, the form elephc keeps an object's type
  * in (plan.md, native style).
@@ -119,6 +119,7 @@ final class PdoConnections
             PDO::ATTR_TIMEOUT => 5,
             Sqlite::ATTR_TRANSACTION_MODE => Sqlite::TRANSACTION_MODE_IMMEDIATE,
         ]);
+        $sqlite->createFunction('regexp', (new SqliteRegexp())->matches(...), 2, Sqlite::DETERMINISTIC);
         $sqlite->exec('PRAGMA foreign_keys = ON');
         $sqlite->exec('PRAGMA journal_mode = WAL');
         $this->sqlite = [$sqlite];

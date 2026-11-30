@@ -99,7 +99,20 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   seam: an app's modules and theme never depend on it (gate:9). They read and write tables through
   `AIC\Entity`, and ask the database about itself (whether it answers, its version, a setting)
   through `AIC\Database\Application\DatabaseStatus`.
-- `AIC\Schema`: migrations. A migration describes its tables through
+- `AIC\Schema`: migrations. One declaration serves both databases (#370): the migrator writes through
+  a `Ddl` (`PostgresDdl` or `SqliteDdl`, picked by `Database::driver()` in `Migrators`) with that
+  database's expressions and defaults. On SQLite: integers, keys and identities are INTEGER (an INTEGER
+  primary key is the rowid), a bool is BOOLEAN, everything else TEXT, decimals included; a uuid key
+  defaults to a random version 4 uuid; the guards are triggers raising ABORT (SQLSTATE 23000); an
+  unlogged table is a plain one; `pgcrypto` and `pg_trgm` need nothing; a Hash or BRIN index is a
+  B-tree and a GIN, GiST, trigram or JSON-path one is left out; a nulls-equal unique is a unique index
+  over `ifnull(column, x'00')`; `matches()` is `REGEXP`, a PCRE `regexp()` AIC registers on each SQLite
+  connection. An alteration adds columns and indexes in place, a unique as a unique index, and a foreign
+  key or check by rebuilding the table from its `sqlite_master` definition; a type change keeps the
+  column's storage, so only a change between TEXT types holds, and its `using` runs as an UPDATE only
+  where the table holds rows. A view that a later migration drops is never created when the two replay
+  together. Raw SQL a migration holds (a view's SELECT, a `using`) runs as written.
+- `AIC\Schema` declarations: A migration describes its tables through
   `AIC\Schema\Contracts\Schema`; `AIC\Schema\Application\Migrator` applies each version once, in version order across modules, in a
   transaction, and keeps a ledger with a checksum of each, so a changed migration shows as changed.
   Besides the typed builder methods, `Schema::types()` gives `uuid()`, `uuidKey()` (a uuid key the
@@ -109,8 +122,9 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   - Declarations (#310): `Schema::expressions()` gives typed terms (`column`, `integer`, `decimal`,
     `text`, `boolean`, `calculate` with an `Arithmetic`, `concat`, `lower`, `length`) and predicates
     (`compare` with an `Operator`, `isNull`, `oneOf`, `all`, `any`, `not`), each rendered as it is
-    built by `AIC\Schema\Application\PostgresExpressions`, the one class that makes a `Term` or a
-    `Predicate` (gate:8, `aic.schemaExpression`); a text literal doubles its quotes and refuses NUL.
+    built by the database's expressions, `AIC\Schema\Application\PostgresExpressions` or
+    `SqliteExpressions` (#370), which with the two defaults classes are the only classes that make a
+    `Term` or a `Predicate` (gate:8, `aic.schemaExpression`); a text literal doubles its quotes and refuses NUL.
     The functions of `AIC\Schema\Contracts\Functions` are part of it (#344): the terms `trim`, `round`,
     `coalesce`, `countPresent` (how many terms are not null), `jsonKind`, `jsonLength` and `truth` (a
     predicate as a value, so two conditions compare), and the predicate `matches` (a regular expression).

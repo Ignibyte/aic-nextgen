@@ -9,8 +9,8 @@ declare(strict_types=1);
  * default var/aic.sqlite.
  */
 
+use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Domain\DatabaseConfig;
-use AIC\Database\Domain\DatabaseDriver;
 
 $setting = static function (string $name, string $default): string {
     $value = getenv($name);

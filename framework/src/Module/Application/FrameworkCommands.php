@@ -17,8 +17,7 @@ use AIC\Schedule\Application\ScheduleRunCommand;
 use AIC\Schedule\Domain\Schedule;
 use AIC\Schema\Application\MigrateCommand;
 use AIC\Schema\Application\MigrationStatusCommand;
-use AIC\Schema\Application\Migrator;
-use AIC\Schema\Application\PostgresDdl;
+use AIC\Schema\Application\Migrators;
 use AIC\Schema\Contracts\Migration;
 
 /**
@@ -48,7 +47,7 @@ final readonly class FrameworkCommands
      */
     public function byName(array $migrations, array $jobs, array $schedules): array
     {
-        $migrator = new Migrator($this->database, new PostgresDdl(), $migrations);
+        $migrator = (new Migrators())->migrator($this->database, $migrations);
         $postgresQueue = new PostgresQueue($this->database);
 
         return [

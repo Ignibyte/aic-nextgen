@@ -6,6 +6,15 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **SQLite, Schema's DDL** (#370). The migrator writes through a `Ddl` (`PostgresDdl` or `SqliteDdl`) with
+  that database's expressions and defaults, picked by `Database::driver()`; every framework and fixture
+  migration runs on an empty SQLite file. SQLite keeps integers as INTEGER, bools as BOOLEAN and the rest as
+  TEXT; guards are triggers; a nulls-equal unique is an `ifnull()` unique index; `matches()` is `REGEXP`
+  through a registered PCRE `regexp()`; an added foreign key or check rebuilds the table; a type change's
+  `using` runs only where the table holds rows. A view a later migration drops is no longer created when both
+  replay. `ColumnDdl`, `ClauseDdl` and `IndexDdl` (renamed from `PostgresClauseDdl`/`PostgresIndexDdl`) and
+  the expression traits are shared by both databases.
+
 - **SQLite, the connection and its dialect** (#369). `config/database.php` reads `AIC_DB` (`pgsql` by default,
   or `sqlite`) and `AIC_DB_PATH`; `DatabaseConfig` takes a `DatabaseDriver` and a path. `PdoDatabase` opens
   `Pdo\Sqlite` (foreign keys, WAL, a busy timeout, immediate transactions; `PdoConnections`) and answers

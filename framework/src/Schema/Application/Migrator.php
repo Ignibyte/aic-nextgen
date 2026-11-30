@@ -7,6 +7,7 @@ namespace AIC\Schema\Application;
 use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Schema\Contracts\Migration;
+use AIC\Schema\Domain\Ddl;
 use InvalidArgumentException;
 
 use function array_key_exists;
@@ -31,14 +32,16 @@ final readonly class Migrator
     private const string LEDGER = 'aic_migrations';
 
     /**
-     * @param Database     $database    The database.
-     * @param PostgresDdl  $postgresDdl The dialect.
-     * @param list<object> $migrations  The Migrations, in module order; they apply by version.
+     * @param Database         $database         The database.
+     * @param Ddl              $ddl              Its DDL (#370).
+     * @param list<object>     $migrations       The Migrations, in module order; they apply by version.
+     * @param SchemaVocabulary $schemaVocabulary What the migrations declare with on this database.
      */
     public function __construct(
         private Database $database,
-        private PostgresDdl $postgresDdl,
+        private Ddl $ddl,
         private array $migrations,
+        private SchemaVocabulary $schemaVocabulary = new SchemaVocabulary(),
     ) {
     }
 
@@ -52,6 +55,7 @@ final readonly class Migrator
     {
         $this->provisionLedger();
         $applied = $this->applied();
+        $droppedViews = $this->droppedViews();
         $versions = [];
 
         foreach ($this->ordered() as $migration) {
@@ -59,7 +63,7 @@ final readonly class Migrator
                 continue;
             }
 
-            $this->apply($migration);
+            $this->apply($migration, $droppedViews);
             $versions[] = $migration->version();
         }
 
@@ -83,6 +87,24 @@ final readonly class Migrator
         }
 
         return $states;
+    }
+
+    /**
+     * @throws InvalidArgumentException When two migrations share a version, or a constructed value is invalid.
+     *
+     * @return list<string> Every view a migration drops (#358), whose creation a fresh database skips.
+     */
+    private function droppedViews(): array
+    {
+        $dropped = [];
+
+        foreach ($this->ordered() as $migration) {
+            $schemaPlan = new SchemaPlan($this->schemaVocabulary);
+            $migration->describe($schemaPlan);
+            $dropped = [...$dropped, ...$schemaPlan->droppedViews()];
+        }
+
+        return $dropped;
     }
 
     /**
@@ -114,20 +136,23 @@ final readonly class Migrator
     }
 
     /**
-     * @param Migration $migration A pending migration.
+     * @param Migration    $migration    A pending migration.
+     * @param list<string> $droppedViews Views a later migration drops, which it skips creating.
      *
      * @throws QueryException           When it fails; it is rolled back first.
      * @throws InvalidArgumentException When a constructed value or argument is invalid.
      */
-    private function apply(Migration $migration): void
+    private function apply(Migration $migration, array $droppedViews): void
     {
         $statements = $this->statements($migration);
+        $schemaPlan = new SchemaPlan($this->schemaVocabulary);
+        $migration->describe($schemaPlan);
         $this->database->beginTransaction();
 
         try {
-            $this->executeAll($statements);
+            $this->executeAll($schemaPlan->statements($this->ddl, $droppedViews));
             $this->database->execute(
-                'INSERT INTO ' . self::LEDGER . ' (version, checksum, applied_at) VALUES (?, ?, now())',
+                'INSERT INTO ' . self::LEDGER . ' (version, checksum, applied_at) VALUES (?, ?, ' . $this->database->dialect()->now() . ')',
                 [$migration->version(), self::checksum($statements)],
             );
             $this->database->commit();
@@ -151,10 +176,10 @@ final readonly class Migrator
      */
     private function statements(Migration $migration): array
     {
-        $schemaPlan = new SchemaPlan();
+        $schemaPlan = new SchemaPlan($this->schemaVocabulary);
         $migration->describe($schemaPlan);
 
-        return $schemaPlan->statements($this->postgresDdl);
+        return $schemaPlan->statements($this->ddl);
     }
 
     /**
@@ -167,13 +192,13 @@ final readonly class Migrator
             return;
         }
 
-        $schemaPlan = new SchemaPlan();
+        $schemaPlan = new SchemaPlan($this->schemaVocabulary);
         $schemaPlan->create(self::LEDGER)
             ->string('version', 200)
             ->string('checksum', 64)
             ->timestampTz('applied_at')
             ->primary(['version']);
-        $this->executeAll($schemaPlan->statements($this->postgresDdl));
+        $this->executeAll($schemaPlan->statements($this->ddl));
     }
 
     /**
@@ -183,8 +208,10 @@ final readonly class Migrator
      */
     private function executeAll(array $statements): void
     {
+        $markedStatements = new MarkedStatements($this->database);
+
         foreach ($statements as $statement) {
-            $this->database->execute($statement, []);
+            $markedStatements->run($statement);
         }
     }
 
@@ -195,8 +222,7 @@ final readonly class Migrator
      */
     private function ledgerExists(): bool
     {
-        return $this->database->fetchOne("SELECT coalesce(to_regclass(?)::text, '') AS ledger", [self::LEDGER])
-            ->string('ledger') !== '';
+        return $this->database->fetchOne($this->ddl->tableQuery(), [self::LEDGER])->string('found') !== '';
     }
 
     /**
