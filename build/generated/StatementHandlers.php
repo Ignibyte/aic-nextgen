@@ -42,7 +42,7 @@ final readonly class StatementHandlers
             StatementPage::class => $this->handlerContext->page(new StatementPage($this->handlerContext->documents())),
             StatementPdf::class => $this->handlerContext->stream(new StatementPdf($privateFiles)),
             StatementPost::class => $this->handlerContext->page(
-                new StatementPost($this->handlerContext->documents(), new PostgresQueue($this->handlerContext->database())),
+                new StatementPost($this->handlerContext->documents(), new PostgresQueue($this->handlerContext->database()), $privateFiles),
             ),
             StatementShowPage::class => $this->handlerContext->page(
                 new StatementShowPage(

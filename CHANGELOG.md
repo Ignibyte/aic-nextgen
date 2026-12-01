@@ -6,6 +6,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **gate:23 on SQLite** (#372). `config/native-site.json`'s `"sqlite": true` runs gate:23 a second time on a freshly
+  migrated `.native-site/gate.sqlite` (`AIC_DB=sqlite`), skipping the profiled pass and the steps its `postgres`
+  list names; AIC's fixture asks for it. The comparer masks the SQLite version, the notes list and its count. The
+  fixture's steps no longer read rows only a long-lived database holds; a statement clears a stale PDF under its
+  id. project/README.md names the SQLite path.
+
 - **SQLite, the framework's systems** (#371). `SqlDialect::time()` (`TimeSql`) and `decimals()` (`DecimalSql`) in
   place of `now()` and `number()`; sessions, the queue, cache, rate limits, locks, broadcasts (polled on SQLite),
   notifications, schedules, OAuth, tokens and the MCP log write through them. `DatabasePasswordHasher` (bcrypt via

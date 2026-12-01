@@ -23,9 +23,10 @@ use function stream_socket_server;
 use const PHP_BINARY;
 
 /**
- * Reads where the two sites of gate:23 run on this host. The database is the
- * `PG*` environment when PGPORT is set, otherwise DDEV's published Postgres
- * port (`ddev describe -j`), otherwise 127.0.0.1:5432. It counts as reachable
+ * Reads where the two sites of gate:23 run on this host. The database is a
+ * SQLite file with `AIC_DB=sqlite` (#372), else the `PG*` environment when
+ * PGPORT is set, otherwise DDEV's published Postgres port (`ddev describe
+ * -j`), otherwise 127.0.0.1:5432. It counts as reachable
  * when the app's own `bin/aic db:ping` answers with that environment: an open
  * port is not enough, since another Postgres on the host accepts connections
  * and refuses the app. The ports are free local ports, asked of the kernel:
@@ -62,7 +63,9 @@ final readonly class LocalNativeSiteSetup
      */
     public function read(array $env, string $root): NativeSiteSetup
     {
-        if (!array_key_exists('PGPORT', $env)) {
+        $sqlite = ($env['AIC_DB'] ?? '') === 'sqlite';
+
+        if (!$sqlite && !array_key_exists('PGPORT', $env)) {
             $env['PGHOST'] = '127.0.0.1';
             $env['PGPORT'] = (string) $this->ddevPort($root);
         }
@@ -71,7 +74,9 @@ final readonly class LocalNativeSiteSetup
             $env['AIC_APP_SECRET'] = bin2hex(random_bytes(32));
         }
 
-        $database = ($env['PGHOST'] ?? '127.0.0.1') . ':' . $env['PGPORT'];
+        $database = $sqlite
+            ? 'SQLite ' . ($env['AIC_DB_PATH'] ?? 'var/aic.sqlite')
+            : ($env['PGHOST'] ?? '127.0.0.1') . ':' . ($env['PGPORT'] ?? '5432');
 
         $reachable = $this->answers($root, $env);
 
@@ -89,11 +94,16 @@ final readonly class LocalNativeSiteSetup
     /**
      * @param string $root Repo-root absolute path.
      *
-     * @return int DDEV's published Postgres port; 5432 when DDEV does not say (a stopped project publishes port 0).
+     * @return int DDEV's published Postgres port; 5432 when DDEV does not say (a stopped project publishes port 0) or
+     *             is not installed (a clean room, #372).
      */
     private function ddevPort(string $root): int
     {
-        $processResult = $this->processRunner->run(['ddev', 'describe', '-j'], $root);
+        try {
+            $processResult = $this->processRunner->run(['ddev', 'describe', '-j'], $root);
+        } catch (RuntimeException) {
+            return 5_432;
+        }
 
         return (int) (self::regexMatch('/"published_port":\\s*([1-9]\\d*)/', $processResult->stdout)[1] ?? 5_432);
     }

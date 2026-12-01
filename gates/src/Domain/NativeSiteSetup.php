@@ -86,4 +86,12 @@ final readonly class NativeSiteSetup
             'upload_max_filesize=' . $this->maxBodyBytes,
         ];
     }
+
+    /**
+     * @return bool Whether the sites run on SQLite (#372): `AIC_DB=sqlite` in their environment.
+     */
+    public function sqlite(): bool
+    {
+        return ($this->env['AIC_DB'] ?? '') === 'sqlite';
+    }
 }

@@ -91,6 +91,13 @@ first member that differs, prefixed `PROFILED`. Browser specs whose file name st
 in this pass only, and skip themselves without `AIC_PROFILER`. With no `profiled` steps there is no
 second pass.
 
+`config/native-site.json` may also say `"sqlite": true` (#372): once gate:23 passes on Postgres it migrates a
+fresh `.native-site/gate.sqlite` with the app's `bin/aic migrate` and runs again with `AIC_DB=sqlite`, its lines
+after `gate:23 — the SQLite pass`. That pass skips the profiled steps (the profiler needs Postgres) and every
+step `postgres` names, a list of the step names that need a form only Postgres has (similarity, JSON containment). The two
+sites link their own SQLite libraries, so the comparer masks the version. Steps on a fresh database read only
+what earlier steps made, so a step or a look never reads a row only a long-lived database holds.
+
 `config/native-site.json` may also hold `sockets`, WebSocket conversations (#32). gate:23 then
 compiles the socket server (`bootstrap/socket.php` over the site's bundle) into
 `.native-site/socket/main`, starts it and `bin/aic socket:serve` on two more free ports, and plays each

@@ -48,13 +48,14 @@ final readonly class NativeSiteScript
     }
 
     /**
-     * @param string $root The project's root.
+     * @param string $root   The project's root.
+     * @param bool   $sqlite Whether the pass runs on SQLite, which skips the steps the script's `postgres` names (#372).
      *
      * @throws InvalidArgumentException When the script is not an `aic.native-site/1` object, naming the step and field.
      *
      * @return list<NativeSiteStep> The steps, in order.
      */
-    public function steps(string $root): array
+    public function steps(string $root, bool $sqlite = false): array
     {
         $steps = $this->listed($root, 'steps');
 
@@ -62,7 +63,14 @@ final readonly class NativeSiteScript
             throw new InvalidArgumentException(self::PATH . ' holds no list of steps.');
         }
 
-        return $steps;
+        $postgres = $sqlite
+            ? (new NativeSiteDatabases($this->nativeSiteDocument))->postgres($root)
+            : [];
+
+        return array_values(array_filter(
+            $steps,
+            static fn (NativeSiteStep $nativeSiteStep): bool => !in_array($nativeSiteStep->name, $postgres, true),
+        ));
     }
 
     /**

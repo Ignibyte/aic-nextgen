@@ -21,7 +21,6 @@ use function is_string;
 use function mb_strtolower;
 use function mb_trim;
 use function parse_url;
-use function preg_replace;
 use function sprintf;
 
 use const PHP_URL_PATH;
@@ -34,31 +33,6 @@ use const PHP_URL_PATH;
  */
 final readonly class NativeSiteComparer
 {
-    /**
-     * The volatile values and what they read as once normalised.
-     */
-    private const array VOLATILE = [
-        '#/notes/\\d+#' => '/notes/<id>',
-        '#/statements/\\d+#' => '/statements/<id>',
-        '#/_profiler/[0-9a-f]{32}#' => '/_profiler/<profile>',
-        '#<(ul|p) id="(waiting|failed|notifications|content-pages|stock)">.*?</\\1>#s' => '<$2-list>',
-        '#after=[0-9a-f]{32}#' => 'after=<profile>',
-        '#browser=[0-9a-f]{16}#' => 'browser=<browser>',
-        '#data-t-props="[\\w.~+/=-]+"#' => 'data-t-props="<props>"',
-        '/"(exp|client_id_issued_at)":\\d+/' => '"$1":<time>',
-        '/"access_token":"[0-9a-f]{64}"/' => '"access_token":"<token>"',
-        '/"client_secret":"[0-9a-f]{64}"/' => '"client_secret":"<secret>"',
-        '/"refresh_token":"[0-9a-f]{64}"/' => '"refresh_token":"<token>"',
-        '/([?&])code=[0-9a-f]{64}/' => '$1code=<code>',
-        '/dcr-[0-9a-f]{16}/' => 'dcr-<id>',
-        '/name="aic_csrf" value="[0-9a-f]{64}"/' => 'name="aic_csrf" value="<token>"',
-        '/name="aic_envelope" value="[\\w.-]+"/' => 'name="aic_envelope" value="<envelope>"',
-        '/name="tessera-csrf-token" content="[0-9a-f]{64}"/' => 'name="tessera-csrf-token" content="<token>"',
-        '/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z/' => '<time>',
-        '/\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}( [A-Z]{2,5}|[+-]\\d{2}(:\\d{2})?)?(?![\\d:])/' => '<time>',
-        '/\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?[+-]\\d{2}(:\\d{2})?/' => '<time>',
-    ];
-
     /**
      * @param HttpClient        $httpClient        Sends the requests.
      * @param NativeSiteAnchors $nativeSiteAnchors Resolves a step's `@NAME` targets from the site's page (#188).
@@ -266,7 +240,7 @@ final readonly class NativeSiteComparer
      */
     private static function normalised(HttpExchange $httpExchange, NativeSiteCaptures $nativeSiteCaptures): HttpExchange
     {
-        $normal = static fn (string $text): string => self::volatile($nativeSiteCaptures->normalised($text));
+        $normal = static fn (string $text): string => (new NativeSiteMasks())->masked($nativeSiteCaptures->normalised($text));
 
         return new HttpExchange(
             $httpExchange->status,
@@ -276,20 +250,6 @@ final readonly class NativeSiteComparer
             '',
             array_map($normal, $httpExchange->headers),
         );
-    }
-
-    /**
-     * @param string $text Text from an answer.
-     *
-     * @return string The text with timestamps and note ids normalised.
-     */
-    private static function volatile(string $text): string
-    {
-        foreach (self::VOLATILE as $pattern => $replacement) {
-            $text = preg_replace($pattern, $replacement, $text) ?? $text;
-        }
-
-        return $text;
     }
 
     /**

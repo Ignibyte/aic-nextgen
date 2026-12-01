@@ -12,6 +12,7 @@ use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\PostedFields;
 use AIC\Queue\Application\PostgresQueue;
+use AIC\Storage\Application\PrivateFiles;
 use App\Statement\Form\StatementForm;
 use App\Statement\Form\StatementOrder;
 use JsonException;
@@ -31,12 +32,14 @@ final readonly class StatementPost implements Page
     /**
      * @param PageDocuments $pageDocuments Makes the refused page.
      * @param PostgresQueue $postgresQueue The queue the worker takes from.
+     * @param PrivateFiles  $privateFiles  Where the worker writes the PDF: a stale one under the new id goes (#372).
      * @param PostedFields  $postedFields  Reads the order.
      * @param StatementForm $statementForm The order form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private PostgresQueue $postgresQueue,
+        private PrivateFiles $privateFiles,
         private PostedFields $postedFields = new PostedFields(),
         private StatementForm $statementForm = new StatementForm(),
     ) {
@@ -46,7 +49,8 @@ final readonly class StatementPost implements Page
      * @param ServerRequestInterface $serverRequest The request; the form guard checked its token.
      *
      * @throws JsonException  When the payload cannot be encoded.
-     * @throws LogicException When the request carries no session, or the location or page layout is invalid.
+     * @throws LogicException When the request carries no session, the location or page layout is invalid, or the
+     *                        PDF's key is not a storage key (it always is).
      * @throws QueryException When the job cannot be queued.
      *
      * @return PageResponse 303 to the statement's page; 422 with the form for an order the worker cannot make.
@@ -67,6 +71,9 @@ final readonly class StatementPost implements Page
             );
         }
 
-        return new PageRedirect('/statements/' . $this->postgresQueue->dispatchTo('report', 'statement', $statementOrder->values(), 0));
+        $id = $this->postgresQueue->dispatchTo('report', 'statement', $statementOrder->values(), 0);
+        $this->privateFiles->delete('statements/' . $id . '.pdf');
+
+        return new PageRedirect('/statements/' . $id);
     }
 }
