@@ -38,6 +38,27 @@ final readonly class NativeSiteProfiles
         . " FROM jsonb_array_elements(coalesce(p->'calls', '[]'::jsonb)) WITH ORDINALITY AS e(c, n)))) AS m(n, member, value) ORDER BY m.n";
 
     /**
+     * One profile's shape on SQLite (#375): the same rows as the Postgres query, read through json1.
+     */
+    private const string SQLITE_SHAPE = 'WITH kept AS (SELECT profile AS p FROM aic_profiles WHERE id = ?)'
+        . " SELECT member, value FROM (SELECT 1 AS n, 'handler' AS member, CAST(json_extract(p, '$.handler') AS text) AS value"
+        . " FROM kept UNION ALL SELECT 2, 'kind', CAST(json_extract(p, '$.kind') AS text) FROM kept"
+        . " UNION ALL SELECT 3, 'status', CAST(json_extract(p, '$.status') AS text) FROM kept"
+        . " UNION ALL SELECT 4, 'method', CAST(json_extract(p, '$.method') AS text) FROM kept"
+        . " UNION ALL SELECT 5, 'path', CAST(json_extract(p, '$.path') AS text) FROM kept"
+        . " UNION ALL SELECT 6, 'query', CAST(json_extract(p, '$.query') AS text) FROM kept"
+        . " UNION ALL SELECT 7, 'tessera', json_extract(p, '$.tessera') FROM kept"
+        . " UNION ALL SELECT 8, 'answer', json_extract(p, '$.answer') FROM kept"
+        . " UNION ALL SELECT 9, 'fields', json_extract(p, '$.fields') FROM kept"
+        . " UNION ALL SELECT 10, 'statements', (SELECT json_group_array(json_extract(e.value, '$.sql'))"
+        . " FROM json_each(p, '$.statements') AS e) FROM kept"
+        . " UNION ALL SELECT 11, 'components', (SELECT json_group_array(json_array(json_extract(e.value, '$.path'),"
+        . " json_extract(e.value, '$.component'))) FROM json_each(p, '$.components') AS e) FROM kept"
+        . " UNION ALL SELECT 12, 'calls', (SELECT json_group_array(json_array(json_extract(e.value, '$.method'),"
+        . " json_extract(e.value, '$.url'), json_extract(e.value, '$.status')))"
+        . " FROM json_each(coalesce(json_extract(p, '$.calls'), '[]')) AS e) FROM kept) ORDER BY n";
+
+    /**
      * @param list<NativeSiteStep>   $steps  The profiled steps.
      * @param list<NativeSiteAnswer> $php    PHP's answers, in step order.
      * @param list<NativeSiteAnswer> $native The compiled site's answers, in step order.
@@ -125,7 +146,7 @@ final readonly class NativeSiteProfiles
      */
     private static function shape(PDO $pdo, string $id): array
     {
-        $statement = $pdo->prepare(self::SHAPE);
+        $statement = $pdo->prepare($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? self::SQLITE_SHAPE : self::SHAPE);
 
         if ($statement === false) {
             return [];
@@ -153,6 +174,10 @@ final readonly class NativeSiteProfiles
      */
     private static function connected(array $env): PDO
     {
+        if (($env['AIC_DB'] ?? '') === 'sqlite') {
+            return new PDO('sqlite:' . ($env['AIC_DB_PATH'] ?? ''), null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        }
+
         $dsn = sprintf(
             'pgsql:host=%s;port=%s;dbname=%s',
             $env['PGHOST'] ?? '127.0.0.1',

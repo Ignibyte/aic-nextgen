@@ -237,6 +237,7 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
 #362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
 `OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
+#375: the profiler reads through `ProfileQueries` (jsonb or json1), so it runs on SQLite; gate:23's SQLite pass profiles too.
 #372 (#293 part 4): `"sqlite": true` in `config/native-site.json` runs gate:23 again on a fresh SQLite file (profiled pass and its `postgres` steps skipped).
 #371 (#293 part 3): the systems ask `dialect()->time()`/`decimals()`; `DatabasePasswordHasher` (pgcrypto or PBKDF2); SQLite polls broadcasts; profiler Postgres-only (#375).
 #370 (#293 part 2): migrations write through a `Ddl` (`PostgresDdl`/`SqliteDdl`, `Migrators` by `Database::driver()`); every fixture migration runs on SQLite.

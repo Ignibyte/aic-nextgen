@@ -19,7 +19,6 @@ declare(strict_types=1);
  */
 
 use AIC\Config\Domain\AppConfig;
-use AIC\Database\Contracts\DatabaseDriver;
 use AIC\Database\Domain\DatabaseConfig;
 use AIC\Database\Infrastructure\PdoDatabase;
 use AIC\Kernel\Infrastructure\SapiServices;
@@ -60,10 +59,6 @@ try {
 
     if (!$profilerConfig instanceof ProfilerConfig) {
         throw new RuntimeException('config/profiler.php must return a ' . ProfilerConfig::class . '.');
-    }
-
-    if ($profilerConfig->enabled && $databaseConfig->driver === DatabaseDriver::Sqlite) {
-        throw new RuntimeException('The profiler reads its profiles as Postgres JSON: turn AIC_PROFILER off on SQLite.');
     }
 
     $sapiServices = new SapiServices(new PhpSapiSink(), $appConfig->sockets->url);

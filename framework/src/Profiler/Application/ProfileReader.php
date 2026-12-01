@@ -8,6 +8,7 @@ use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Profiler\Domain\ProfileFilter;
+use AIC\Profiler\Domain\ProfileQuery;
 use AIC\Profiler\Domain\ProfileRecords;
 use AIC\Profiler\Domain\ProfileRow;
 use AIC\Profiler\Domain\ProfileTimes;
@@ -21,33 +22,6 @@ use AIC\Profiler\Domain\RequestDetail;
  */
 final readonly class ProfileReader
 {
-    /** Each list column, read from the row and its JSON. */
-    private const string ROWS = "SELECT id, to_char(created_at, 'HH24:MI:SS') AS kept, method, path, status, microseconds,"
-        . " coalesce(profile::jsonb->>'kind', '') AS kind,"
-        . " coalesce(profile::jsonb->'tessera'->>'Tessera-Request', '') AS tessera,"
-        . " coalesce(profile::jsonb->'tessera'->>'Tessera-Targets', '') AS targets,"
-        . " coalesce(jsonb_array_length(profile::jsonb->'statements'), 0) AS statements,"
-        . " coalesce((profile::jsonb->>'bytes')::bigint, 0) AS bytes FROM aic_profiles";
-
-    /** The newest 100 that pass the filter. */
-    private const string LIST = self::ROWS . " WHERE (? = '' OR position(? in path) > 0)"
-        . " AND (? = '' OR profile::jsonb->>'kind' = ?) AND (? = 0 OR status = ?)"
-        . ' ORDER BY created_at DESC, id DESC LIMIT 100';
-
-    /** One browser's profiles from a given one on, oldest first. */
-    private const string NEWER = self::ROWS . " WHERE profile::jsonb->>'browser' = ?"
-        . ' AND (created_at, id) >= (SELECT created_at, id FROM aic_profiles WHERE id = ?)'
-        . ' ORDER BY created_at, id LIMIT 20';
-
-    /** One profile's own members. */
-    private const string VIEW = "SELECT coalesce(profile::jsonb->>'handler', '') AS handler,"
-        . " coalesce(profile::jsonb->>'user', '') AS user_id,"
-        . " coalesce((profile::jsonb->'microseconds'->>'middleware')::bigint, 0) AS middleware,"
-        . " coalesce((profile::jsonb->'microseconds'->>'handler')::bigint, 0) AS handled,"
-        . " coalesce((profile::jsonb->'microseconds'->>'render')::bigint, 0) AS render,"
-        . " coalesce(profile::jsonb->>'body', '') AS body, coalesce(profile::jsonb->>'query', '') AS query"
-        . ' FROM aic_profiles WHERE id = ?';
-
     /**
      * @param Database     $database     The database.
      * @param ProfileParts $profileParts Reads a profile's lists.
@@ -67,7 +41,7 @@ final readonly class ProfileReader
      */
     public function rows(ProfileFilter $profileFilter): array
     {
-        $rows = $this->database->fetchAll(self::LIST, [
+        $rows = $this->database->fetchAll($this->query(ProfileQuery::List), [
             $profileFilter->path,
             $profileFilter->path,
             $profileFilter->kind,
@@ -96,7 +70,7 @@ final readonly class ProfileReader
     {
         $profileRows = [];
 
-        foreach ($this->database->fetchAll(self::NEWER, [$browser, $from]) as $row) {
+        foreach ($this->database->fetchAll($this->query(ProfileQuery::Newer), [$browser, $from]) as $row) {
             $profileRows[] = $this->row($row);
         }
 
@@ -112,8 +86,8 @@ final readonly class ProfileReader
      */
     public function view(string $id): ?ProfileView
     {
-        $listed = $this->database->fetchAll(self::ROWS . ' WHERE id = ?', [$id])->first();
-        $own = $this->database->fetchAll(self::VIEW, [$id])->first();
+        $listed = $this->database->fetchAll($this->query(ProfileQuery::Rows) . ' WHERE id = ?', [$id])->first();
+        $own = $this->database->fetchAll($this->query(ProfileQuery::View), [$id])->first();
 
         if (!$listed instanceof Row || !$own instanceof Row) {
             return null;
@@ -195,5 +169,15 @@ final readonly class ProfileReader
             $row->int('statements'),
             $row->int('bytes'),
         );
+    }
+
+    /**
+     * @param ProfileQuery $profileQuery A query.
+     *
+     * @return string It in this database's SQL (#375).
+     */
+    private function query(ProfileQuery $profileQuery): string
+    {
+        return (new ProfileQueries())->sql($profileQuery, $this->database->driver());
     }
 }

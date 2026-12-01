@@ -82,7 +82,7 @@ final readonly class NativeSitePasses
             return [0, [], ['PROFILED ' . $invalidArgumentException->getMessage()]];
         }
 
-        if ($steps === [] || $nativeSiteSetup->sqlite()) {
+        if ($steps === []) {
             return [0, [], []];
         }
 
