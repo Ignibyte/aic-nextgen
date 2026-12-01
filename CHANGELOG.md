@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.6 — 2026-12-01
+
 ### Fixed
 
 - On SQLite, `secondsUntil()` rounds up as Postgres does (#381), so a rate limit's retry seconds read alike on both.
