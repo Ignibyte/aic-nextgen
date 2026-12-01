@@ -40,11 +40,17 @@ final readonly class NativeSiteCoverage
      * @param string                 $root    The project's root.
      * @param list<NativeSiteStep>   $steps   The steps.
      * @param list<NativeSiteAnswer> $answers The PHP site's answers, one per step.
+     * @param bool                   $sqlite  Whether the pass ran on SQLite, which skips the Postgres-only steps the
+     *                                        first pass held to coverage (#372), so it reports none.
      *
      * @return list<string> One line per GET route no step reaches, or one naming an unreadable manifest.
      */
-    public function unreached(string $root, array $steps, array $answers): array
+    public function unreached(string $root, array $steps, array $answers, bool $sqlite = false): array
     {
+        if ($sqlite) {
+            return [];
+        }
+
         try {
             $routes = $this->nativeSiteRoutes->gets($root);
         } catch (InvalidArgumentException $invalidArgumentException) {

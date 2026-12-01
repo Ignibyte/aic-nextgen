@@ -12,8 +12,9 @@ The framework's own docs are in `vendor/ignibyte/aic-framework/docs/`, starting 
 ## What you need
 
 - PHP 8.5 CLI with `pdo_pgsql` and `pdo_sqlite` (built into the official PHP images), and Composer 2.
-- Postgres 17. DDEV gives you one (`.ddev/config.yaml`), and any other Postgres works through
-  the `PG*` variables.
+- Postgres 17 for production. DDEV gives you one (`.ddev/config.yaml`), and any other Postgres
+  works through the `PG*` variables. To try the app with no database server, SQLite works
+  instead (below).
 - A C toolchain (an assembler, a linker and `cc`; `build-essential` on Debian and Ubuntu), with
   the bzip2 and zlib development libraries. The compiler links the site with them.
 - On Linux x86_64, `aic-gate tools` installs AIC's compiler, its fork of elephc. Anywhere else,
@@ -48,6 +49,13 @@ ddev start
 export PGHOST=127.0.0.1 PGPORT="$(ddev describe -j | jq -r '.raw.dbinfo.published_port')"
 export PGUSER=db PGPASSWORD=db PGDATABASE=db
 export AIC_APP_SECRET="$(sed -n 's/.*AIC_APP_SECRET=//p' .ddev/config.local.yaml)"
+```
+
+Or, with no database server, run on a SQLite file (the profiler needs Postgres):
+
+```sh
+export AIC_DB=sqlite AIC_DB_PATH="$PWD/var/aic.sqlite"
+export AIC_APP_SECRET="$(openssl rand -hex 32)"
 ```
 
 Build, migrate and run the gates:

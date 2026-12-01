@@ -26,7 +26,8 @@ use function preg_match;
  * The database over PDO pgsql (a `Pdo\Pgsql`, for LISTEN and its
  * notifications, #314) or, since #369, PDO sqlite on a file. The connection
  * opens on the first query (`PdoConnections`) and serves the request for its
- * life.
+ * life. Each read closes its cursor once read (#372): an open SQLite statement
+ * holds its read transaction, and so an old snapshot.
  */
 final class PdoDatabase implements Database
 {
@@ -96,6 +97,7 @@ final class PdoDatabase implements Database
 
         try {
             $row = $this->pdoRows->next($pdoStatement);
+            $pdoStatement->closeCursor();
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }
@@ -129,6 +131,8 @@ final class PdoDatabase implements Database
                 $rows[] = $row;
                 $row = $this->pdoRows->next($pdoStatement);
             }
+
+            $pdoStatement->closeCursor();
         } catch (PDOException $pdoException) {
             throw self::failure($pdoException);
         }

@@ -94,7 +94,7 @@ final readonly class NativeSiteGate
             return 0;
         }
 
-        $steps = $this->steps($root, $stderr);
+        $steps = $this->steps($root, $stderr, $nativeSiteSetup);
         $workDir = $root . '/.native-site';
         $processResult = $steps === []
             ? null
@@ -108,18 +108,19 @@ final readonly class NativeSiteGate
     }
 
     /**
-     * @param string   $root   Repo-root absolute path.
-     * @param resource $stderr Stream a bad script is reported to.
+     * @param string          $root            Repo-root absolute path.
+     * @param resource        $stderr          Stream a bad script is reported to.
+     * @param NativeSiteSetup $nativeSiteSetup Where the sites run: on SQLite, the Postgres-only steps are left out (#372).
      *
      * @return list<NativeSiteStep> The script's steps; none when it, its console lines included, is malformed, which is
      *                              reported.
      */
-    private function steps(string $root, mixed $stderr): array
+    private function steps(string $root, mixed $stderr, NativeSiteSetup $nativeSiteSetup): array
     {
         try {
             $this->nativeSiteScript->console($root);
 
-            return $this->nativeSiteScript->steps($root);
+            return $this->nativeSiteScript->steps($root, $nativeSiteSetup->sqlite());
         } catch (InvalidArgumentException $invalidArgumentException) {
             fwrite($stderr, 'gate:23 — ' . $invalidArgumentException->getMessage() . PHP_EOL);
 
@@ -207,28 +208,32 @@ final readonly class NativeSiteGate
             $this->nativeSiteSites,
         );
 
-        return $this->judged($root, $steps, $answers, $browser, $profiled, $sockets, [$stdout, $stderr]);
+        $unreached = $this->nativeSiteCoverage->unreached($root, $steps, $answers[0], $nativeSiteSetup->sqlite());
+
+        return $this->judged($steps, $answers, $unreached, $browser, $profiled, $sockets, [$stdout, $stderr]);
     }
 
     /**
-     * @param string                                                $root     Repo-root absolute path.
-     * @param list<NativeSiteStep>                                  $steps    The script.
-     * @param array{list<NativeSiteAnswer>, list<NativeSiteAnswer>} $answers  The PHP site's answers, then the compiled
-     *                                                                        site's.
-     * @param array{int, list<string>}                              $browser  How many kept browser tests ran, and their
-     *                                                                        failures.
-     * @param array{int, list<string>, list<string>}                $profiled The profiled pass (#234): its steps, its
-     *                                                                        differences, its other findings.
-     * @param array{int, list<string>, list<string>}                $sockets  The socket pass (#32): its conversations,
-     *                                                                        their differences, its other findings.
-     * @param array{resource, resource}                             $streams  Where the summary goes, then the failures.
+     * @param list<NativeSiteStep>                                  $steps     The script.
+     * @param array{list<NativeSiteAnswer>, list<NativeSiteAnswer>} $answers   The PHP site's answers, then the compiled
+     *                                                                         site's.
+     * @param list<string>                                          $unreached Each GET route no step reaches (#171); none
+     *                                                                         on the SQLite pass, which skips steps
+     *                                                                         (#372).
+     * @param array{int, list<string>}                              $browser   How many kept browser tests ran, and their
+     *                                                                         failures.
+     * @param array{int, list<string>, list<string>}                $profiled  The profiled pass (#234): its steps, its
+     *                                                                         differences, its other findings.
+     * @param array{int, list<string>, list<string>}                $sockets   The socket pass (#32): its conversations,
+     *                                                                         their differences, its other findings.
+     * @param array{resource, resource}                             $streams   Where the summary goes, then the failures.
      *
      * @return int The exit code.
      */
     private function judged(
-        string $root,
         array $steps,
         array $answers,
+        array $unreached,
         array $browser,
         array $profiled,
         array $sockets,
@@ -238,7 +243,7 @@ final readonly class NativeSiteGate
         $differences = [...$this->nativeSiteComparer->differences($steps, $php, $native), ...$profiled[1], ...$sockets[1]];
         $findings = [
             ...self::prefixed('HTML ', $this->nativeSiteHtml->findings($steps, $php)),
-            ...$this->nativeSiteCoverage->unreached($root, $steps, $php),
+            ...$unreached,
             ...$browser[1],
             ...$profiled[2],
             ...$sockets[2],

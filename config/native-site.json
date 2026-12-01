@@ -1,5 +1,9 @@
 {
     "schema": "aic.native-site/1",
+    "sqlite": true,
+    "postgres": [
+        "ledger categories, windows, JSON, text search, a tree and a subquery"
+    ],
     "console": [
         "role:grant gate-auditor account.audit",
         "role:assign gate gate-auditor",
@@ -129,6 +133,15 @@
             "captures": false
         },
         {
+            "name": "ledger standing, an account walked along its state machine",
+            "method": "GET",
+            "path": "/ledger/accounts/standing",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
             "name": "ledger notices, after the worker ran the account listener's job",
             "method": "GET",
             "path": "/ledger/notices",
@@ -137,15 +150,6 @@
             "status": 200,
             "captures": false,
             "work": true
-        },
-        {
-            "name": "ledger standing, an account walked along its state machine",
-            "method": "GET",
-            "path": "/ledger/accounts/standing",
-            "form": "",
-            "header": "",
-            "status": 200,
-            "captures": false
         },
         {
             "name": "ledger cache, values, a counter and locks",
@@ -738,6 +742,15 @@
             "captures": false
         },
         {
+            "name": "note create, kept for the list and the looks",
+            "method": "POST",
+            "path": "/notes",
+            "form": "title=Gate&body=x&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": true
+        },
+        {
             "name": "note blank",
             "method": "POST",
             "path": "/notes",
@@ -970,6 +983,24 @@
             "form": "",
             "header": "",
             "status": 200,
+            "captures": false
+        },
+        {
+            "name": "stock save by SKU, made before any add, so each site's later saves update it",
+            "method": "POST",
+            "path": "/stock",
+            "form": "name=Gate+shelf+184&price=42.50&added_on=2026-10-20&sku=GATE-184&quantity=5&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
+            "captures": false
+        },
+        {
+            "name": "stock save by SKU, not counted, made before any add",
+            "method": "POST",
+            "path": "/stock",
+            "form": "name=Gate+crate+184&price=12&added_on=2026-10-20&sku=GATE-184-U&aic_csrf={csrf}",
+            "header": "",
+            "status": 303,
             "captures": false
         },
         {

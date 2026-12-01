@@ -10,12 +10,15 @@ use Gates\Application\NativeSiteAnchors;
 use Gates\Application\NativeSiteBrowser;
 use Gates\Application\NativeSiteBuilder;
 use Gates\Application\NativeSiteComparer;
+use Gates\Application\NativeSiteDatabases;
 use Gates\Application\NativeSiteGate;
 use Gates\Application\NativeSitePasses;
 use Gates\Application\NativeSiteProfiledPass;
+use Gates\Application\NativeSiteScript;
 use Gates\Application\NativeSiteServe;
 use Gates\Application\NativeSiteSites;
 use Gates\Application\NativeSiteSocketPass;
+use Gates\Application\NativeSiteSqlitePass;
 use Gates\Application\NativeToolchain;
 use Gates\Infrastructure\ElephcLocation;
 use Gates\Infrastructure\GatesPackage;
@@ -85,7 +88,25 @@ if (($arguments[1] ?? '') !== 'serve') {
         ),
     );
 
-    exit($gate->run($root, $setup));
+    $exitCode = $gate->run($root, $setup);
+
+    if (
+        $exitCode !== 0
+        || !is_file($root . '/' . NativeSiteScript::PATH)
+        || !(new NativeSiteDatabases())->sqlite($root)
+    ) {
+        exit($exitCode);
+    }
+
+    $sqliteEnv = (new NativeSiteSqlitePass($processRunner, $toolchain->phpPath()))->migrated($root, $env);
+
+    if ($sqliteEnv === null) {
+        file_put_contents('php://stderr', 'gate:23 — the SQLite pass: bin/aic migrate failed on ' . NativeSiteSqlitePass::FILE . ".\n");
+        exit(1);
+    }
+
+    file_put_contents('php://stdout', 'gate:23 — the SQLite pass, on a fresh ' . NativeSiteSqlitePass::FILE . ":\n");
+    exit($gate->run($root, (new LocalNativeSiteSetup($processRunner))->read($sqliteEnv, $root)));
 }
 
 $port = $arguments[2] ?? '';
