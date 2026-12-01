@@ -4,6 +4,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- `EntityJoins::type()` compiles in an app's native probe (#380): two plain assignments in place of a mixed-tuple
+  destructure, which elephc typed as one union.
+
 ### Added
 
 - **The profiler on SQLite** (#375). `ProfileQueries` holds each of the profiler's reads for Postgres (jsonb) and

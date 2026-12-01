@@ -107,9 +107,12 @@ final class EntityJoins
     public function type(string $field): ?FieldType
     {
         $join = $this->joinOf($field);
-        [$entityType, $name] = $join instanceof EntityJoin
-            ? [$join->entityType, explode('.', $field, 2)[1] ?? '']
-            : [$this->entityType, $field];
+        $entityType = $join instanceof EntityJoin
+            ? $join->entityType
+            : $this->entityType;
+        $name = $join instanceof EntityJoin
+            ? explode('.', $field, 2)[1] ?? ''
+            : $field;
 
         if (str_contains($name, '.') || $name === $entityType->key || !in_array($name, $entityType->columns(), true)) {
             return null;
