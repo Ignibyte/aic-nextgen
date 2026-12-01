@@ -47,15 +47,41 @@ final readonly class NativeSiteDatabases
      */
     public function postgres(string $root): array
     {
+        return $this->names($root, 'postgres');
+    }
+
+    /**
+     * @param string $root The project's root.
+     *
+     * @throws InvalidArgumentException When the script is not a JSON object.
+     *
+     * @return list<string> The kept looks the SQLite pass skips (#379): each a spec path or a folder prefix under the
+     *                      root, such as `tests/browser/` for all of them.
+     */
+    public function postgresLooks(string $root): array
+    {
+        return $this->names($root, 'postgresLooks');
+    }
+
+    /**
+     * @param string $root The project's root.
+     * @param string $key  A list of strings in the script.
+     *
+     * @throws InvalidArgumentException When the script is not a JSON object.
+     *
+     * @return list<string> Its strings; none when it is absent or not a list.
+     */
+    private function names(string $root, string $key): array
+    {
         $fields = get_object_vars($this->nativeSiteDocument->read($root));
 
-        if (!array_key_exists('postgres', $fields) || !is_array($fields['postgres'])) {
+        if (!array_key_exists($key, $fields) || !is_array($fields[$key])) {
             return [];
         }
 
         $names = [];
 
-        foreach ($fields['postgres'] as $name) {
+        foreach ($fields[$key] as $name) {
             if (!is_string($name)) {
                 continue;
             }
