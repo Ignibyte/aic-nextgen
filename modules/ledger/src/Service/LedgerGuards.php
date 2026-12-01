@@ -15,7 +15,8 @@ use Throwable;
  * with a write the database refuses, so the step rolls back and the
  * append-only table keeps nothing. The trail shows what each guard said, by
  * SQLSTATE: 23001 an append-only or final-once guard, 23514 a check, 23505 a
- * unique partial index, 428C9 a write to a generated column.
+ * unique partial index, 428C9 a write to a generated column; and by the
+ * constraint kind each database names (#384).
  */
 final readonly class LedgerGuards
 {
@@ -62,7 +63,7 @@ final readonly class LedgerGuards
             $this->entityStore->transaction($work);
             $ledgerTrail->note($step, 'allowed');
         } catch (QueryException $queryException) {
-            $ledgerTrail->note($step, $queryException->getMessage());
+            $ledgerTrail->note($step, $queryException->getMessage() . ' (' . $queryException->constraintKind->name . ')');
         }
     }
 

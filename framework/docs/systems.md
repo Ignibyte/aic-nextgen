@@ -154,7 +154,11 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   - Guards (#310), as triggers the DDL generates: `Schema::appendOnly(table)` refuses every UPDATE,
     DELETE and TRUNCATE (an audit trail, a ledger); `Schema::finalOnce(table, columns)` refuses
     changing a listed column once it holds a value and deleting a row where one does (a decision
-    recorded once). Both raise SQLSTATE 23001, which a module sees as the `QueryException`'s message.
+    recorded once). Both raise SQLSTATE 23001 on Postgres (23000 on SQLite), which a module sees as the
+    `QueryException`'s message. `QueryException::$constraintKind` names what refused a write alike on
+    both databases (#384): `ForeignKey`, `Unique`, `Check`, `NotNull`, `Guard`, or `None` for any other
+    failure. On SQLite a numeric column is TEXT, so `integer()` and `decimal()` render cast to INTEGER and
+    NUMERIC and a check compares them as numbers (#386).
     A loop check or a denormalization belongs in a repository, inside `EntityStore::transaction()`.
 - `AIC\Entity`: tables as entity types with typed fields (Text, Date, Numeric, Boolean, Integer,
   Reference, Uuid, Json, Choice, Timestamp, and the CreatedAt and UpdatedAt stamps the database
