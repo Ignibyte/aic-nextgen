@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.5 — 2026-11-30
+
 ### Added
 
 - **gate:23 on SQLite** (#372). `config/native-site.json`'s `"sqlite": true` runs gate:23 a second time on a freshly
