@@ -62,11 +62,7 @@ trait CommonExpressions
     #[Override]
     public function decimal(string $value): Term
     {
-        if (preg_match('/^-?[0-9]+(\\.[0-9]+)?$/', $value) !== 1) {
-            throw new InvalidArgumentException('"' . $value . '" is not a decimal: digits, a point, digits; a minus first at most.');
-        }
-
-        return new Term(str_contains($value, '-') ? '(' . $value . ')' : $value, []);
+        return new Term($this->decimalLiteral($value), []);
     }
 
     /**
@@ -243,6 +239,24 @@ trait CommonExpressions
     public function not(Predicate $predicate): Predicate
     {
         return new Predicate('(NOT ' . $predicate->sql . ')', $predicate->columns);
+    }
+
+    /**
+     * @param string $value An exact decimal.
+     *
+     * @throws InvalidArgumentException When it is not a decimal.
+     *
+     * @return string It, checked; a negative one in parentheses.
+     */
+    private function decimalLiteral(string $value): string
+    {
+        if (preg_match('/^-?[0-9]+(\\.[0-9]+)?$/', $value) !== 1) {
+            throw new InvalidArgumentException('"' . $value . '" is not a decimal: digits, a point, digits; a minus first at most.');
+        }
+
+        return str_contains($value, '-')
+            ? '(' . $value . ')'
+            : $value;
     }
 
     /**

@@ -305,10 +305,17 @@ final class PdoDatabase implements Database
     /**
      * @param PDOException $pdoException What PDO threw.
      *
-     * @return QueryException The failure, naming only its SQLSTATE.
+     * @return QueryException The failure, naming only its SQLSTATE and the constraint it broke (#384).
      */
     private static function failure(PDOException $pdoException): QueryException
     {
-        return new QueryException('The query failed: SQLSTATE ' . $pdoException->getCode() . '.', 0, $pdoException);
+        $sqlState = (string) $pdoException->getCode();
+
+        return new QueryException(
+            'The query failed: SQLSTATE ' . $sqlState . '.',
+            0,
+            $pdoException,
+            (new PdoConstraints())->kind($sqlState, $pdoException->getMessage()),
+        );
     }
 }

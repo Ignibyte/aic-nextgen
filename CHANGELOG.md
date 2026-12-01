@@ -4,6 +4,16 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- **`QueryException::$constraintKind`** (#384): `ConstraintKind` names the constraint that refused a write
+  (ForeignKey, Unique, Check, NotNull, Guard, None), from Postgres's SQLSTATE or SQLite's message.
+
+### Fixed
+
+- On SQLite a check on a numeric column compared as text (#386): `integer()` and `decimal()` render cast to INTEGER
+  and NUMERIC. `/ledger/guards` had refused every entry at its insert there.
+
 ## 0.1.6 — 2026-12-01
 
 ### Fixed
