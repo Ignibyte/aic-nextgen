@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Gates\Application;
 
+use InvalidArgumentException;
+
+use function array_filter;
 use function array_map;
 use function array_pop;
 use function array_slice;
@@ -43,10 +46,12 @@ final readonly class NativeSiteBrowser
     private const int DETAIL = 20;
 
     /**
-     * @param BrowserTests $browserTests The app's browser tests.
+     * @param BrowserTests        $browserTests        The app's browser tests.
+     * @param NativeSiteDatabases $nativeSiteDatabases The looks the SQLite pass skips (#379).
      */
     public function __construct(
         private BrowserTests $browserTests,
+        private NativeSiteDatabases $nativeSiteDatabases = new NativeSiteDatabases(),
     ) {
     }
 
@@ -62,7 +67,15 @@ final readonly class NativeSiteBrowser
      */
     public function findings(string $root, string $origin, array $env, string $password, bool $profiled = false): array
     {
-        $specs = self::selected($this->browserTests->kept($root), $profiled);
+        try {
+            $skipped = ($env['AIC_DB'] ?? '') === 'sqlite'
+                ? $this->nativeSiteDatabases->postgresLooks($root)
+                : [];
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            return [0, ['BROWSER ' . $invalidArgumentException->getMessage()]];
+        }
+
+        $specs = self::unskipped(self::selected($this->browserTests->kept($root), $profiled), $skipped);
 
         if ($specs === []) {
             return [0, []];
@@ -112,6 +125,27 @@ final readonly class NativeSiteBrowser
         }
 
         return $selected;
+    }
+
+    /**
+     * @param list<string> $specs   The specs selected.
+     * @param list<string> $skipped The paths and folder prefixes the SQLite pass skips; none on Postgres.
+     *
+     * @return list<string> The specs no entry covers.
+     */
+    private static function unskipped(array $specs, array $skipped): array
+    {
+        $kept = [];
+
+        foreach ($specs as $spec) {
+            if (array_filter($skipped, static fn (string $path): bool => str_starts_with($spec, $path)) !== []) {
+                continue;
+            }
+
+            $kept[] = $spec;
+        }
+
+        return $kept;
     }
 
     /**

@@ -6,11 +6,14 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Fixed
 
+- On SQLite, `secondsUntil()` rounds up as Postgres does (#381), so a rate limit's retry seconds read alike on both.
 - `EntityJoins::type()` compiles in an app's native probe (#380): two plain assignments in place of a mixed-tuple
   destructure, which elephc typed as one union.
 
 ### Added
 
+- **`postgresLooks` in `config/native-site.json`** (#379): spec paths or folder prefixes gate:23's SQLite pass leaves
+  out, for kept looks that set up their rows in Postgres's SQL.
 - **The profiler on SQLite** (#375). `ProfileQueries` holds each of the profiler's reads for Postgres (jsonb) and
   SQLite (json1's `json_extract()` and `json_each()`); `bootstrap/serve.php` no longer refuses `AIC_PROFILER` there,
   and gate:23's SQLite pass runs the profiled steps.

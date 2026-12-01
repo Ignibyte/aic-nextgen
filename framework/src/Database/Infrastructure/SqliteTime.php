@@ -37,13 +37,16 @@ final readonly class SqliteTime implements TimeSql
     /**
      * @param string $column A timestamp column in the form `now()` writes.
      *
-     * @return string The whole seconds from now until it, by `strftime('%s')`: SQLite has `ceil()` only when built
-     *                with its math functions, which the compiled site's is not.
+     * @return string The seconds from now until it, rounded up as Postgres's `ceil()` does (#381), by hand: SQLite has
+     *                `ceil()` only when built with its math functions, which the compiled site's is not. `'now'` is one
+     *                instant within a statement.
      */
     #[Override]
     public function secondsUntil(string $column): string
     {
-        return "(CAST(strftime('%s', " . $column . ") AS integer) - CAST(strftime('%s', 'now') AS integer))";
+        $left = '((julianday(' . $column . ") - julianday('now')) * 86400.0)";
+
+        return '(CAST(' . $left . ' AS integer) + (' . $left . ' > CAST(' . $left . ' AS integer)))';
     }
 
     /**
