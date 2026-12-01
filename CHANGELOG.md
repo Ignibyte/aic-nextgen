@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- **The profiler on SQLite** (#375). `ProfileQueries` holds each of the profiler's reads for Postgres (jsonb) and
+  SQLite (json1's `json_extract()` and `json_each()`); `bootstrap/serve.php` no longer refuses `AIC_PROFILER` there,
+  and gate:23's SQLite pass runs the profiled steps.
+
 ## 0.1.5 — 2026-11-30
 
 ### Added

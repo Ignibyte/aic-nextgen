@@ -93,7 +93,7 @@ second pass.
 
 `config/native-site.json` may also say `"sqlite": true` (#372): once gate:23 passes on Postgres it migrates a
 fresh `.native-site/gate.sqlite` with the app's `bin/aic migrate` and runs again with `AIC_DB=sqlite`, its lines
-after `gate:23 — the SQLite pass`. That pass skips the profiled steps (the profiler needs Postgres) and every
+after `gate:23 — the SQLite pass`. That pass skips every
 step `postgres` names, a list of the step names that need a form only Postgres has (similarity, JSON containment). The two
 sites link their own SQLite libraries, so the comparer masks the version. Steps on a fresh database read only
 what earlier steps made, so a step or a look never reads a row only a long-lived database holds.

@@ -7,6 +7,7 @@ namespace AIC\Profiler\Application;
 use AIC\Database\Contracts\Database;
 use AIC\Database\Contracts\QueryException;
 use AIC\Profiler\Domain\ProfileJson;
+use AIC\Profiler\Domain\ProfileQuery;
 use AIC\Profiler\Domain\ProfileRecords;
 use AIC\Profiler\Domain\ProfileTimes;
 use AIC\Profiler\Domain\RequestFacts;
@@ -22,10 +23,6 @@ use function random_bytes;
  */
 final readonly class ProfileWriter
 {
-    /** Deletes all but the newest 500 profiles. */
-    private const string PRUNE = 'DELETE FROM aic_profiles WHERE id IN'
-        . ' (SELECT id FROM aic_profiles ORDER BY created_at DESC, id DESC OFFSET 500)';
-
     /**
      * @param Database    $database    The database, unprofiled.
      * @param ProfileJson $profileJson Encodes the profile.
@@ -61,7 +58,7 @@ final readonly class ProfileWriter
         try {
             $profile = $this->profileJson->encode($requestFacts, $profileTimes, $profileRecords);
             $this->insert($id, $requestFacts, $profileTimes, $profile);
-            $this->database->execute(self::PRUNE, []);
+            $this->database->execute((new ProfileQueries())->sql(ProfileQuery::Prune, $this->database->driver()), []);
         } catch (QueryException) {
             return '';
         }

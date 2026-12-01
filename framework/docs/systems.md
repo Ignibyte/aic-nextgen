@@ -93,8 +93,8 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   them, so sessions, the queue (no SKIP LOCKED on SQLite: its transactions hold the write lock), the cache, rate
   limits, locks (an immediate transaction on SQLite), broadcasts, notifications, schedules, OAuth and tokens run on
   either database; the site-wide stream cap is held on Postgres only. Passwords hash through
-  `DatabasePasswordHasher`: pgcrypto's bcrypt on Postgres, PBKDF2-SHA256 in PHP on SQLite. The profiler needs
-  Postgres for now, and no similarity or JSON containment. `Database::dialect()` answers its
+  `DatabasePasswordHasher`: pgcrypto's bcrypt on Postgres, PBKDF2-SHA256 in PHP on SQLite. The profiler reads
+  its stored JSON through `ProfileQueries`, jsonb's operators on Postgres and json1's on SQLite (#375), and no similarity or JSON containment. `Database::dialect()` answers its
   `AIC\Database\Contracts\SqlDialect` (#368): the SQL forms databases write differently (the current time, a
   bound bool, a day, a month or a year as text, the days to a bound day, a JSON path's text and its bound path,
   JSON containment, similarity, likeness, a case-insensitive `LIKE` and a JSON object of bound texts), which the
