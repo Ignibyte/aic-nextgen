@@ -333,6 +333,13 @@ final exception in `src/Exception/` over `RuntimeException`, or `LogicException`
 `bin/aic make:interface <module> <Name>` writes an empty interface in `src/Contracts/`; its name
 never ends in `Interface`. Each made class carries `@api` until the module uses it.
 
+Four more write the plain kinds whose contracts gate:8 holds (#389, [Plain kinds](#plain-kinds)), the same
+way. `bin/aic make:service <module> <Name>` writes an empty final readonly class in `src/Service/`;
+`make:form <module> <Name>Form` one in `src/Form/` and `make:repository <module> <Name>Repository` one in
+`src/Repository/`, each name ending in its kind's suffix, which gate:26 reads. `make:value <module> <Name>
+--fields=label:string,count:int,note:?string` writes a value in `src/Entity/`: every field a promoted public
+property of string, int, float or bool, nullable with `?`, and an `@param` line each.
+
 Demo and reference data is a seed, a command that saves fixed rows and updates them when run again
 (#320); AIC writes no tests, so there are no factories. `bin/aic make:seed <module> <Name>Seed
 <table> --unique=<field> --fields=<name>:<type>,…` writes the command `<name>:seed` in

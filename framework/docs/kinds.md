@@ -163,8 +163,8 @@ These are not entry points; each has a contract or a name suffix and a folder of
 | Block | implements `AIC\Block\Contracts\Block` | `src/Block/` | a component placed in a region by weight and route prefix, on pages that do not build it |
 | Middleware | implements `Psr\Http\Server\MiddlewareInterface` | `src/Middleware/` | a PSR-15 step in the stack, at a position the manifest names |
 | Migration | implements `AIC\Schema\Contracts\Migration` | `src/Migration/` | one schema change, by version, applied once by `bin/aic migrate` |
-| Repository | name ends in `Repository` | `src/Repository/` | reads and writes one entity's table |
-| Form | name ends in `Form` | `src/Form/` | a form's fields and their checks |
+| Repository | name ends in `Repository` | `src/Repository/` | reads and writes one entity's table; `make:repository` (#389) |
+| Form | name ends in `Form` | `src/Form/` | a form's fields and their checks; `make:form` (#389) |
 | McpTool | implements `AIC\Mcp\Contracts\McpTool` | `src/Mcp/` | a tool an agent calls over MCP, with a readonly input and output (#316) |
 | McpResource | implements `AIC\Mcp\Contracts\McpResource` | `src/Mcp/` | text an agent reads over MCP, at a URI |
 | McpPrompt | implements `AIC\Mcp\Contracts\McpPrompt` | `src/Mcp/` | messages an agent asks for over MCP, from string arguments |

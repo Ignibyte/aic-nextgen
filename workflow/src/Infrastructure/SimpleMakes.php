@@ -41,11 +41,15 @@ final readonly class SimpleMakes
             'make:detail-page' => new MakeDetailPageCommand($makeRun),
             'make:enum' => new MakeShapeCommand($makeRun, MadeShape::Enum),
             'make:exception' => new MakeShapeCommand($makeRun, MadeShape::Exception),
+            'make:form' => new MakeShapeCommand($makeRun, MadeShape::Form),
             'make:interface' => new MakeShapeCommand($makeRun, MadeShape::Interface),
             'make:list-page' => new MakeListPageCommand($makeRun),
             'make:page-action' => new MakePageActionCommand($makeRun),
+            'make:repository' => new MakeShapeCommand($makeRun, MadeShape::Repository),
             'make:seed' => new MakeSeedCommand($makeRun),
+            'make:service' => new MakeShapeCommand($makeRun, MadeShape::Service),
             'make:socket' => new MakeSocketCommand($makeRun),
+            'make:value' => new MakeShapeCommand($makeRun, MadeShape::Value),
             'make:webhook' => new MakeWebhookCommand($makeRun),
         ];
     }

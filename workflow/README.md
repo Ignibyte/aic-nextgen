@@ -107,6 +107,12 @@ three plain shapes, each in the folder gate:26 gives its kind (`src/Enum/`, `src
 and extends `RuntimeException`, or `LogicException` or `InvalidArgumentException` when `--extends`
 names it (the SPL roots gate:8 allows); a hierarchy of the module's own is hand work. An interface's name never ends in `Interface`.
 
+`make:service <module> <Name>`, `make:form <module> <Name>Form`, `make:repository <module>
+<Name>Repository` and `make:value <module> <Name> --fields=<name>:<type>,…` (#389) write the plain kinds
+whose contracts gate:8 holds (#387, #388) on the same path: an empty final readonly class in `src/Service/`,
+`src/Form/` or `src/Repository/`, or a value in `src/Entity/` of promoted public string, int, float or bool
+properties (`?type` for null). The Form and Repository names end in their suffix.
+
 `make:seed <module> <Name>Seed <table> --unique=<field> --fields=<name>:<type>,…` (#320) writes a
 seed: the command `<name>:seed` with its rows as a constant, and its own repository, whose `save()`
 upserts by the unique field, so a rerun updates the same rows. `--fields` takes make:entity's types

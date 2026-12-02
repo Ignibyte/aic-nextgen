@@ -139,6 +139,7 @@ none
 | `App\Scaffold\Entity\ScaffoldBookListRow` | [modules/scaffold/src/Entity/ScaffoldBookListRow.php](../../../modules/scaffold/src/Entity/ScaffoldBookListRow.php) |
 | `App\Scaffold\Entity\ScaffoldEvent` | [modules/scaffold/src/Entity/ScaffoldEvent.php](../../../modules/scaffold/src/Entity/ScaffoldEvent.php) |
 | `App\Scaffold\Entity\ScaffoldLoan` | [modules/scaffold/src/Entity/ScaffoldLoan.php](../../../modules/scaffold/src/Entity/ScaffoldLoan.php) |
+| `App\Scaffold\Entity\ScaffoldReading` | [modules/scaffold/src/Entity/ScaffoldReading.php](../../../modules/scaffold/src/Entity/ScaffoldReading.php) |
 | `App\Scaffold\Entity\ScaffoldTask` | [modules/scaffold/src/Entity/ScaffoldTask.php](../../../modules/scaffold/src/Entity/ScaffoldTask.php) |
 | `App\Scaffold\Entity\ScaffoldTaskStageTransitions` | [modules/scaffold/src/Entity/ScaffoldTaskStageTransitions.php](../../../modules/scaffold/src/Entity/ScaffoldTaskStageTransitions.php) |
 | `App\Scaffold\Entity\ScaffoldTypes` | [modules/scaffold/src/Entity/ScaffoldTypes.php](../../../modules/scaffold/src/Entity/ScaffoldTypes.php) |
@@ -162,6 +163,7 @@ none
 | --- | --- |
 | `App\Scaffold\Form\ScaffoldBookListQueries` | [modules/scaffold/src/Form/ScaffoldBookListQueries.php](../../../modules/scaffold/src/Form/ScaffoldBookListQueries.php) |
 | `App\Scaffold\Form\ScaffoldBookListQuery` | [modules/scaffold/src/Form/ScaffoldBookListQuery.php](../../../modules/scaffold/src/Form/ScaffoldBookListQuery.php) |
+| `App\Scaffold\Form\ScaffoldShelfForm` | [modules/scaffold/src/Form/ScaffoldShelfForm.php](../../../modules/scaffold/src/Form/ScaffoldShelfForm.php) |
 
 ### `src/Job/`
 
@@ -216,6 +218,7 @@ none
 | `App\Scaffold\Repository\ScaffoldLoanRepository` | [modules/scaffold/src/Repository/ScaffoldLoanRepository.php](../../../modules/scaffold/src/Repository/ScaffoldLoanRepository.php) |
 | `App\Scaffold\Repository\ScaffoldNoteDetailRepository` | [modules/scaffold/src/Repository/ScaffoldNoteDetailRepository.php](../../../modules/scaffold/src/Repository/ScaffoldNoteDetailRepository.php) |
 | `App\Scaffold\Repository\ScaffoldShelfExportRepository` | [modules/scaffold/src/Repository/ScaffoldShelfExportRepository.php](../../../modules/scaffold/src/Repository/ScaffoldShelfExportRepository.php) |
+| `App\Scaffold\Repository\ScaffoldShelfRepository` | [modules/scaffold/src/Repository/ScaffoldShelfRepository.php](../../../modules/scaffold/src/Repository/ScaffoldShelfRepository.php) |
 | `App\Scaffold\Repository\ScaffoldShelvesSeedRepository` | [modules/scaffold/src/Repository/ScaffoldShelvesSeedRepository.php](../../../modules/scaffold/src/Repository/ScaffoldShelvesSeedRepository.php) |
 | `App\Scaffold\Repository\ScaffoldTaskRepository` | [modules/scaffold/src/Repository/ScaffoldTaskRepository.php](../../../modules/scaffold/src/Repository/ScaffoldTaskRepository.php) |
 
@@ -231,6 +234,7 @@ none
 | `App\Scaffold\Service\ScaffoldNoteDetailView` | [modules/scaffold/src/Service/ScaffoldNoteDetailView.php](../../../modules/scaffold/src/Service/ScaffoldNoteDetailView.php) |
 | `App\Scaffold\Service\ScaffoldPinStep` | [modules/scaffold/src/Service/ScaffoldPinStep.php](../../../modules/scaffold/src/Service/ScaffoldPinStep.php) |
 | `App\Scaffold\Service\ScaffoldPinView` | [modules/scaffold/src/Service/ScaffoldPinView.php](../../../modules/scaffold/src/Service/ScaffoldPinView.php) |
+| `App\Scaffold\Service\ScaffoldTally` | [modules/scaffold/src/Service/ScaffoldTally.php](../../../modules/scaffold/src/Service/ScaffoldTally.php) |
 
 ## Uses
 

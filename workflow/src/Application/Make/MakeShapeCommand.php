@@ -15,9 +15,10 @@ use InvalidArgumentException;
 use Override;
 
 /**
- * `bin/aic make:enum`, `make:exception` and `make:interface` (#319), one
- * command per shape: the module's enum, exception or interface in the folder
- * its kind decides. None edits a manifest; `MakeShapes` reads each line.
+ * `bin/aic make:enum`, `make:exception` and `make:interface` (#319), and
+ * `make:service`, `make:form`, `make:repository` and `make:value` (#389), one
+ * command per shape: the module's class of that shape in the folder its kind
+ * decides. None edits a manifest; `MakeShapes` reads each line.
  */
 final readonly class MakeShapeCommand implements Command
 {
