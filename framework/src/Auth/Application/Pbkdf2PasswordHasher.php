@@ -13,13 +13,9 @@ use function base64_encode;
 use function explode;
 use function hash_equals;
 use function hash_hmac;
-use function is_array;
-use function is_int;
 use function is_string;
-use function pack;
 use function random_bytes;
 use function str_starts_with;
-use function unpack;
 
 /**
  * Hashes passwords with PBKDF2-SHA256 in PHP (#371): 600,000 rounds over a
@@ -27,7 +23,6 @@ use function unpack;
  * `$pbkdf2-sha256$600000$<salt>$<key>` in base64. It is RFC 8018's PBKDF2
  * through `hash_hmac()`, which compiles natively, where elephc has neither
  * `password_hash()` nor `hash_pbkdf2()`; the result matches `hash_pbkdf2()`.
- * The rounds XOR as 32-bit words: elephc has no bitwise operators on strings.
  * The database's own hasher is the SQLite one.
  */
 final readonly class Pbkdf2PasswordHasher implements PasswordHasher
@@ -103,49 +98,13 @@ final readonly class Pbkdf2PasswordHasher implements PasswordHasher
         string $password, string $salt, int $rounds, ): string
     {
         $round = hash_hmac('sha256', $salt . "\x00\x00\x00\x01", $password, true);
-        $block = self::words($round);
+        $block = $round;
 
         for ($count = 1; $count < $rounds; $count += 1) {
             $round = hash_hmac('sha256', $round, $password, true);
-            $next = self::words($round);
-
-            for ($word = 0; $word < 8; $word += 1) {
-                $block[$word] = ($block[$word] ?? 0) ^ ($next[$word] ?? 0);
-            }
+            $block ^= $round;
         }
 
-        $derived = '';
-
-        foreach ($block as $value) {
-            $derived .= pack('N', $value);
-        }
-
-        return $derived;
-    }
-
-    /**
-     * @param string $bytes A 32-byte HMAC.
-     *
-     * @return list<int> Its eight big-endian 32-bit words, which XOR as integers: elephc has no bitwise operators on
-     *                   strings.
-     */
-    private static function words(string $bytes): array
-    {
-        $words = [];
-        $values = unpack('N8', $bytes);
-
-        if (!is_array($values)) {
-            return $words;
-        }
-
-        foreach ($values as $value) {
-            if (!is_int($value)) {
-                continue;
-            }
-
-            $words[] = $value;
-        }
-
-        return $words;
+        return $block;
     }
 }

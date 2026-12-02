@@ -12,6 +12,9 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
   not final readonly, more than 8 constructor parameters, and a Form taking `EntityStore`. `ListQueries`,
   `DetailParts::tab()` and `EnvelopeCodec::open()` read `InputValues`; `Authorizations::decide()` answers a
   consent post in one call; the page-action, list-page and detail-page makes write to the contract.
+- **PBKDF2 rounds XOR as strings** (#376): with the compiler's string bitwise operators, SQLite's password
+  hasher drops its 32-bit word loop; a hash takes about 0.9 s natively instead of 4.1 s, with the same key.
+  `ProfileQueries::sql()` reads its constant arrays in one ternary again (#378).
 
 ### Added
 
