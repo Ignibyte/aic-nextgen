@@ -33,7 +33,7 @@ final readonly class MakeNames
     private const array RESERVED = ['app', 'generated', 'module'];
 
     /**
-     * The suffixes gate:26 reads as a kind, which a made class may not end in.
+     * The suffixes gate:26 reads as a kind, which a made class may not end in unless its make writes that kind.
      */
     private const array KIND_SUFFIXES = ['Form', 'Repository', 'Template'];
 
@@ -80,7 +80,7 @@ final readonly class MakeNames
      */
     public function class(string $class, string $suffix): string
     {
-        $kind = array_filter(self::KIND_SUFFIXES, static fn (string $kind): bool => str_ends_with($class, $kind));
+        $kind = array_filter(self::KIND_SUFFIXES, static fn (string $kind): bool => $kind !== $suffix && str_ends_with($class, $kind));
 
         return match (true) {
             preg_match('/^[A-Z][A-Za-z0-9]*$/', $class) !== 1 => throw $this->usage('the class "' . $class . '" must be StudlyCaps'),

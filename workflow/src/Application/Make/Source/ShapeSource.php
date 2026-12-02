@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace AIC\Workflow\Application\Make\Source;
 
+use AIC\Workflow\Application\Make\MakeNames;
 use AIC\Workflow\Application\Make\MakeTemplates;
+use AIC\Workflow\Domain\Make\MadeShape;
 use AIC\Workflow\Exception\WorkflowRefusal;
 
 use function implode;
 use function str_replace;
+use function strtolower;
+use function ucfirst;
 use function ucwords;
 
 /**
@@ -20,9 +24,13 @@ final readonly class ShapeSource
 {
     /**
      * @param MakeTemplates $makeTemplates The built-in templates (#301).
+     * @param DocParams     $docParams     Pads a value's `@param` lines (#389).
+     * @param MakeNames     $makeNames     Turns a field's name into words.
      */
     public function __construct(
         private MakeTemplates $makeTemplates = new MakeTemplates(),
+        private DocParams $docParams = new DocParams(),
+        private MakeNames $makeNames = new MakeNames(),
     ) {
     }
 
@@ -88,6 +96,52 @@ final readonly class ShapeSource
         return $this->makeTemplates->render('interface', 'interface.php.tpl', [
             'name' => $name,
             'namespace' => $namespace,
+            'words' => $words,
+        ]);
+    }
+
+    /**
+     * @param MadeShape $madeShape A Service, Form or Repository.
+     * @param string    $namespace The module's namespace, without the last `\`.
+     * @param string    $name      The class's name.
+     * @param string    $words     What it is, in words.
+     *
+     * @throws WorkflowRefusal When the template is missing or a placeholder unfilled.
+     *
+     * @return string Its source: an empty final readonly class of its kind.
+     */
+    public function plain(MadeShape $madeShape, string $namespace, string $name, string $words): string
+    {
+        $kind = strtolower($madeShape->name);
+
+        return $this->makeTemplates->render($kind, $kind . '.php.tpl', ['name' => $name, 'namespace' => $namespace, 'words' => $words]);
+    }
+
+    /**
+     * @param string                                $namespace The module's namespace, without the last `\`.
+     * @param string                                $name      The value's name.
+     * @param string                                $words     What it is, in words.
+     * @param non-empty-list<array{string, string}> $fields    Each field's name and type.
+     *
+     * @throws WorkflowRefusal When the template is missing or a placeholder unfilled.
+     *
+     * @return string Its source: a final readonly value of promoted public properties.
+     */
+    public function valueClass(string $namespace, string $name, string $words, array $fields): string
+    {
+        $rows = [];
+        $properties = [];
+
+        foreach ($fields as [$field, $type]) {
+            $rows[] = [$type, '$' . $field, 'Its ' . strtolower($this->makeNames->words(ucfirst($field))) . '.'];
+            $properties[] = '        public ' . $type . ' $' . $field . ',';
+        }
+
+        return $this->makeTemplates->render('value', 'value.php.tpl', [
+            'name' => $name,
+            'namespace' => $namespace,
+            'params' => $this->docParams->lines($rows),
+            'properties' => implode("\n", $properties),
             'words' => $words,
         ]);
     }

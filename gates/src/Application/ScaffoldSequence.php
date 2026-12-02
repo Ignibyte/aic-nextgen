@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Gates\Application;
 
 /**
- * The thirty-nine `bin/aic` make lines that make `modules/scaffold/` (#122),
+ * The forty-three `bin/aic` make lines that make `modules/scaffold/` (#122),
  * run in order by gate:31 and by anyone regenerating the module: every
  * writer, a component with a script and a page showing it (#315), a page
  * naming its component, a named layout (#157), a page making its own view in
@@ -24,7 +24,8 @@ namespace Gates\Application;
  * imported tables that reference each other in a cycle (#349), an MCP
  * resource and prompt beside the tool (#334), and an interpreted worker,
  * `workers/scaffold/` (#335), with a job and its runner (#336), and a
- * Socket on one channel (#32).
+ * Socket on one channel (#32), and a Service, a Form, a Repository and a
+ * value with every scalar field (#389).
  */
 final readonly class ScaffoldSequence
 {
@@ -162,5 +163,9 @@ final readonly class ScaffoldSequence
         ['make:worker', 'scaffold'],
         ['make:job', 'scaffold', 'ScaffoldReportJob', '--worker'],
         ['make:socket', 'scaffold', 'ScaffoldSocket', '/ws/scaffold'],
+        ['make:service', 'scaffold', 'ScaffoldTally'],
+        ['make:form', 'scaffold', 'ScaffoldShelfForm'],
+        ['make:repository', 'scaffold', 'ScaffoldShelfRepository'],
+        ['make:value', 'scaffold', 'ScaffoldReading', '--fields=label:string,count:int,ratio:float,ready:bool,note:?string'],
     ];
 }

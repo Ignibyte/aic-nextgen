@@ -63,6 +63,7 @@ final readonly class MakeCatalogCommand implements Command
             'make:export <module> <Name>Export <path> [--days=7] [--format=csv]',
             'a queued CSV export: a POST page queuing it, its job, its download and a daily prune',
         ],
+        'make:form' => ['make:form <module> <Name>Form', 'a Form in src/Form/: values in, a typed value or its errors out'],
         'make:interface' => ['make:interface <module> <Name>', 'an interface in src/Contracts/'],
         'make:job' => [
             'make:job <module> <Class> <name> | <worker> <Class> --worker',
@@ -88,16 +89,19 @@ final readonly class MakeCatalogCommand implements Command
             'make:relation <module> <owner_table> <target_table> [--keys=int,int] [--fields=<name>:<type>,…]',
             'a many-to-many pivot table and the relation lines for both sides',
         ],
+        'make:repository' => ['make:repository <module> <Name>Repository', 'a Repository in src/Repository/ over the entity store'],
         'make:seed' => [
             'make:seed <module> <Name>Seed <table> --unique=<field> --fields=<name>:<type>,…',
             'a command saving fixed rows into a table through its own repository, updated on a rerun',
         ],
+        'make:service' => ['make:service <module> <Name>', 'a Service in src/Service/: values in, values out'],
         'make:socket' => ['make:socket <module> <Class> <path>', 'a Socket on one broadcast channel, served by socket:serve'],
         'make:state' => [
             'make:state <module> <table> <field> --states=<a>,<b>,… --transitions=<name>:<a>|<b>><c>[@<permission>],…',
             'a state machine on a field: its enum, its transitions and its migration',
         ],
         'make:theme' => ['make:theme <name>', 'a theme'],
+        'make:value' => ['make:value <module> <Name> --fields=<name>:<type>,…', 'a value in src/Entity/ of promoted public properties'],
         'make:webhook' => [
             'make:webhook <module> <Name>Webhook <path> [--scheme=hmac-sha256]',
             'a signed POST endpoint that queues a job and answers 202, its delivery value and the job',

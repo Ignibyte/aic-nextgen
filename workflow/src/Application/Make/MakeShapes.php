@@ -13,7 +13,9 @@ use AIC\Workflow\Domain\Make\MakeRecipe;
 use AIC\Workflow\Exception\WorkflowRefusal;
 
 use function array_filter;
+use function array_key_exists;
 use function array_unique;
+use function array_values;
 use function count;
 use function explode;
 use function implode;
@@ -55,14 +57,18 @@ final readonly class MakeShapes
      */
     public function recipe(MadeShape $madeShape, ParsedArguments $parsedArguments): MakeRecipe
     {
-        $suffix = $madeShape === MadeShape::Exception
-            ? 'Exception'
-            : '';
-        [$module, $namespace, $name] = $this->makeNames->target($suffix, $parsedArguments);
+        [$module, $namespace, $name] = $this->makeNames->target($madeShape->suffix(), $parsedArguments);
         $source = match ($madeShape) {
             MadeShape::Enum => $this->enum($namespace, $name, $parsedArguments),
             MadeShape::Exception => $this->exception($namespace, $name, $parsedArguments),
             MadeShape::Interface => $this->contract($namespace, $name),
+            MadeShape::Value => $this->value($namespace, $name, $parsedArguments),
+            MadeShape::Service, MadeShape::Form, MadeShape::Repository => $this->shapeSource->plain(
+                $madeShape,
+                $namespace,
+                $name,
+                $this->words($madeShape, $name),
+            ),
         };
         $path = 'modules/' . $module . '/src/' . $madeShape->folder() . '/' . $name . '.php';
 
@@ -142,6 +148,52 @@ final readonly class MakeShapes
         $words = $this->makeNames->words($this->makeNames->stem($name, 'Exception'));
 
         return $this->shapeSource->exception($namespace, $name, $words, $parent);
+    }
+
+    /**
+     * @param string          $namespace       The module's namespace.
+     * @param string          $name            The value's name.
+     * @param ParsedArguments $parsedArguments The line, with its `--fields`.
+     *
+     * @throws WorkflowRefusal When a field is malformed, repeated or of another type, or there is none.
+     *
+     * @return string The value's source.
+     */
+    private function value(string $namespace, string $name, ParsedArguments $parsedArguments): string
+    {
+        $fields = [];
+
+        foreach (explode(',', $parsedArguments->flag('fields')) as $field) {
+            $parts = explode(':', $field, 2);
+            $type = $parts[1] ?? '';
+
+            if (
+                preg_match('/^[a-z][a-zA-Z0-9]*$/', $parts[0]) !== 1
+                || preg_match('/^\\??(string|int|float|bool)$/', $type) !== 1
+                || array_key_exists($parts[0], $fields)
+            ) {
+                throw new WorkflowRefusal(
+                    '--fields takes name:type pairs, each name once in camelCase and each type string, int, float or bool,'
+                    . ' ?type for null: --fields=title:string,count:int,note:?string.',
+                    ConsoleArguments::USAGE,
+                );
+            }
+
+            $fields[$parts[0]] = [$parts[0], $type];
+        }
+
+        return $this->shapeSource->valueClass($namespace, $name, $this->makeNames->words($name), array_values($fields));
+    }
+
+    /**
+     * @param MadeShape $madeShape The shape.
+     * @param string    $name      Its class's name.
+     *
+     * @return string What it is, in words: its name without its kind's suffix.
+     */
+    private function words(MadeShape $madeShape, string $name): string
+    {
+        return $this->makeNames->words($this->makeNames->stem($name, $madeShape->suffix()));
     }
 
     /**

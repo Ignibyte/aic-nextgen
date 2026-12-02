@@ -15,7 +15,8 @@ use AIC\Workflow\Application\ProjectFiles;
  * `make:module`, `make:page`, `make:api`, `make:component`, `make:block`,
  * `make:command`, `make:job`, `make:migration`, `make:theme`, `make:layout`,
  * `make:entity`, `make:policy` (#304), `make:worker` (#335), `make:job --worker` (#336) and the shapes (`make:enum`,
- * `make:exception`, `make:interface`, #319), each writing files that pass
+ * `make:exception`, `make:interface`, #319; `make:service`, `make:form`, `make:repository`, `make:value`,
+ * #389), each writing files that pass
  * every gate and editing its module's manifest where it has one, then `make <kind>` and
  * `make:catalog` for the app's own scaffolds (#298). `CodeKernel` merges
  * them; gate:31 builds them over its in-memory files.

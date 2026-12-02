@@ -18,6 +18,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **Plain kind makes** (#389, epic #295): `bin/aic make:service`, `make:form`, `make:repository` and `make:value`
+  write a final readonly class to the #387 and #388 contracts in `src/Service/`, `src/Form/`, `src/Repository/`
+  and `src/Entity/` (a value's `--fields=<name>:<type>,…` of string, int, float or bool, `?` for nullable). A
+  Form or Repository takes its suffix from the name; each records `code.made`, is listed by `make:catalog`, and
+  joins gate:31 as its 40th to 43rd lines.
 - **Plain kind contracts** (#388, epic #295): gate:8 holds a module's Repositories (`aic.repositoryShape`: what
   the constructor takes, what a public method answers, what it makes), entity classes (`aic.entityShape`: a
   definition or a value), theme components and layouts (`aic.componentShape`: data only) and notifications
