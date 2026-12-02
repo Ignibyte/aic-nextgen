@@ -179,10 +179,8 @@ final readonly class ProfileQueries
      */
     public function sql(ProfileQuery $profileQuery, DatabaseDriver $databaseDriver): string
     {
-        $queries = $databaseDriver === DatabaseDriver::Sqlite
-            ? self::SQLITE
-            : self::POSTGRES;
-
-        return $queries[$profileQuery->name];
+        return $databaseDriver === DatabaseDriver::Sqlite
+            ? self::SQLITE[$profileQuery->name]
+            : self::POSTGRES[$profileQuery->name];
     }
 }
