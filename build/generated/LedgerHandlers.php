@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Entity\Application\EntityStore;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Controller\LedgerAccountsApi;
 use App\Ledger\Controller\LedgerGuardsApi;
@@ -41,7 +42,10 @@ final readonly class LedgerHandlers
         $ledgerHandlerServices = new LedgerHandlerServices($this->handlerContext);
         $entityStore = new EntityStore($this->handlerContext->database());
         $ledgerTypes = new LedgerTypes();
-        $ledgerGuards = new LedgerGuards($entityStore, new LedgerRepository($entityStore, $ledgerTypes));
+        $ledgerGuards = new LedgerGuards(
+            new Transactions($this->handlerContext->database()),
+            new LedgerRepository($entityStore, $ledgerTypes),
+        );
         $ledgerAccounts = new LedgerAccounts($entityStore, $ledgerHandlerServices->ledgerHistory(), $ledgerTypes);
 
         return [

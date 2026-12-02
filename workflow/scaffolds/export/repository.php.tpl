@@ -12,9 +12,7 @@ use AIC\Entity\Domain\Comparison;
 use AIC\Entity\Domain\EntityType;
 use AIC\Entity\Domain\Field;
 use AIC\Entity\Domain\FieldType;
-use AIC\Queue\Application\PostgresQueue;
 use InvalidArgumentException;
-use JsonException;
 
 use function preg_match;
 
@@ -28,7 +26,7 @@ use function preg_match;
 final readonly class {class}
 {
     /**
-     * The job that writes an export's file.
+     * The job that writes an export's file, which the export's controller queues.
      */
     public const string JOB = '{job}';
 
@@ -43,30 +41,24 @@ final readonly class {class}
     private const int DAYS = {days};
 
     /**
-     * @param EntityStore   $entityStore   The entity store.
-     * @param PostgresQueue $postgresQueue Queues the job that writes an export.
-     * @param ClockDates    $clockDates    The cut-off an export's age is held to.
+     * @param EntityStore $entityStore The entity store.
+     * @param ClockDates  $clockDates  The cut-off an export's age is held to.
      */
     public function __construct(
         private EntityStore $entityStore,
-        private PostgresQueue $postgresQueue,
         private ClockDates $clockDates,
     ) {
     }
 
     /**
      * @throws InvalidArgumentException When the table's type is malformed.
-     * @throws JsonException            When the job's payload cannot be encoded.
-     * @throws QueryException           When the export cannot be stored or its job queued.
+     * @throws QueryException           When the export cannot be stored.
      *
-     * @return string The new export's id; its job is queued.
+     * @return string The new export's id, for its job and its download.
      */
-    public function queue(): string
+    public function add(): string
     {
-        $id = $this->entityStore->insertUuid($this->exports(), []);
-        $this->postgresQueue->dispatch(self::JOB, ['export' => $id], 0);
-
-        return $id;
+        return $this->entityStore->insertUuid($this->exports(), []);
     }
 
     /**

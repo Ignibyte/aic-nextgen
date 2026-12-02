@@ -167,7 +167,8 @@ The development engine and its guard are described in [workflow.md](workflow.md)
   - `AIC\Entity\Application\EntityStore` inserts (`insert`, `insertIfAbsent` on a unique field,
     `upsert` over it; `insertUuid` for a uuid-keyed type, answering the uuid the database made),
     updates and deletes rows by key (an int, or a uuid string), and runs `transaction(Closure)`,
-    rolling back when the closure throws. Each written value must fit its field
+    rolling back when the closure throws. `Transactions::value()` runs one that answers an object and
+    `dryRun()` one that is always rolled back (#388). Each written value must fit its field
     by `AIC\Entity\Domain\FieldFormats` (#307): a bool for Boolean, an int for Integer and an
     integer-keyed Reference, otherwise a string in its type's form (a uuid, a `YYYY-MM-DD` date,
     an ISO 8601 timestamp with its zone, a decimal, valid JSON, one of a Choice's values), or

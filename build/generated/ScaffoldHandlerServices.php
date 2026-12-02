@@ -8,7 +8,6 @@ use AIC\Clock\Application\ClockDates;
 use AIC\Clock\Application\SystemClock;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use AIC\Queue\Application\PostgresQueue;
 use App\Scaffold\Repository\ScaffoldShelfExportRepository;
 
 /**
@@ -38,10 +37,6 @@ final readonly class ScaffoldHandlerServices
      */
     public function scaffoldShelfExportRepository(): ScaffoldShelfExportRepository
     {
-        return new ScaffoldShelfExportRepository(
-            new EntityStore($this->handlerContext->database()),
-            new PostgresQueue($this->handlerContext->database()),
-            $this->clockDates(),
-        );
+        return new ScaffoldShelfExportRepository(new EntityStore($this->handlerContext->database()), $this->clockDates());
     }
 }

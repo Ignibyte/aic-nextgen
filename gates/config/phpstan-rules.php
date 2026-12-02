@@ -7,10 +7,13 @@ use Gates\PhpStan\HtmlConstructionRule;
 use Gates\PhpStan\HtmlMarkupCallableRule;
 use Gates\PhpStan\HtmlMarkupReadRule;
 use Gates\PhpStan\KindContractRule;
+use Gates\PhpStan\KindNewRule;
 use Gates\PhpStan\KindRuleFactory;
 use Gates\PhpStan\KindShapeRule;
 use Gates\PhpStan\ModuleSqlCallableRule;
 use Gates\PhpStan\ModuleSqlRule;
+use Gates\PhpStan\NotifierCallRule;
+use Gates\PhpStan\PlainKindShapeRule;
 use Gates\PhpStan\PolicyShapeRule;
 use Gates\PhpStan\RenderTreeInputRule;
 use Gates\PhpStan\RuleFactory;
@@ -32,13 +35,19 @@ foreach ([HtmlMarkupCallableRule::class, HtmlMarkupReadRule::class, ModuleSqlCal
     ];
 }
 
-// Services and Forms take values (#387): the contract rule reads the classes a type names.
+// The kind contracts (#387, #388): the rules that read the classes a type names.
 $services['aic.kindRuleFactory'] = ['class' => KindRuleFactory::class];
-$services[] = [
-    'class' => KindContractRule::class,
-    'factory' => ['@aic.kindRuleFactory', '__invoke'],
-    'tags' => ['phpstan.rules.rule'],
-];
+
+$kindRules = [KindContractRule::class, KindNewRule::class, KindShapeRule::class, PlainKindShapeRule::class];
+
+foreach ($kindRules as $kindRule) {
+    $services[] = [
+        'arguments' => [$kindRule],
+        'class' => $kindRule,
+        'factory' => ['@aic.kindRuleFactory', '__invoke'],
+        'tags' => ['phpstan.rules.rule'],
+    ];
+}
 
 // Templates run as templates (#155): the dead-code detector learns what they read.
 $services[] = [
@@ -49,7 +58,7 @@ $services[] = [
 return [
     'rules' => [
         HtmlConstructionRule::class,
-        KindShapeRule::class,
+        NotifierCallRule::class,
         ControllerReturnTypeRule::class,
         PolicyShapeRule::class,
         SanitizedHtmlRule::class,

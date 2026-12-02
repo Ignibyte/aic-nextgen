@@ -14,6 +14,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\FormTokens;
+use App\Site\Service\DemoNotices;
 use App\Site\Service\InboxLines;
 use App\Theme\Components\LineList\LineList;
 use LogicException;
@@ -30,11 +31,6 @@ use function is_string;
  */
 final readonly class NotificationsPage implements Page
 {
-    /**
-     * The demo's recipient, by user id and by mail.
-     */
-    public const string USER = 'demo';
-
     /**
      * @param PageDocuments $pageDocuments Makes the page.
      * @param InboxLines    $inboxLines    Reads the inbox.
@@ -62,7 +58,7 @@ final readonly class NotificationsPage implements Page
         $after = array_key_exists('after', $query) && is_string($query['after'])
             ? $query['after']
             : '';
-        $lines = $this->inboxLines->lines(self::USER, $after);
+        $lines = $this->inboxLines->lines(DemoNotices::USER, $after);
         $guardFields = $this->formTokens->guard($serverRequest);
         $fields = [
             new FormField('Message', 'message', new Input('message', 'message', 'Hello from the demo.')),

@@ -16,7 +16,6 @@ use AIC\Controller\Contracts\Stream;
 use AIC\Mcp\Contracts\McpPrompt;
 use AIC\Mcp\Contracts\McpResource;
 use AIC\Mcp\Contracts\McpTool;
-use AIC\Notification\Contracts\Notification;
 use AIC\Schema\Contracts\Migration;
 use Psr\Http\Server\MiddlewareInterface;
 use Throwable;
@@ -73,7 +72,6 @@ final readonly class ClassKinds
         'Mcp',
         'Middleware',
         'Migration',
-        'Notification',
         'Policy',
         'Repository',
         'Service',
@@ -94,7 +92,6 @@ final readonly class ClassKinds
         McpTool::class => ['McpTool', 'Mcp'],
         MiddlewareInterface::class => ['Middleware', 'Middleware'],
         Migration::class => ['Migration', 'Migration'],
-        Notification::class => ['Notification', 'Notification'],
         Page::class => ['Page', 'Controller'],
         Policy::class => ['Policy', 'Policy'],
         Socket::class => ['Socket', 'Controller'],

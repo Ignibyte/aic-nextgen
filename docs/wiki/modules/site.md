@@ -150,6 +150,7 @@ none
 
 | Class | File |
 | --- | --- |
+| `App\Site\Service\DemoNotices` | [modules/site/src/Service/DemoNotices.php](../../../modules/site/src/Service/DemoNotices.php) |
 | `App\Site\Service\EnglishGreeter` | [modules/site/src/Service/EnglishGreeter.php](../../../modules/site/src/Service/EnglishGreeter.php) |
 | `App\Site\Service\HealthBody` | [modules/site/src/Service/HealthBody.php](../../../modules/site/src/Service/HealthBody.php) |
 | `App\Site\Service\InboxLines` | [modules/site/src/Service/InboxLines.php](../../../modules/site/src/Service/InboxLines.php) |

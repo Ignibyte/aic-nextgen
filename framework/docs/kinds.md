@@ -163,7 +163,6 @@ These are not entry points; each has a contract or a name suffix and a folder of
 | Block | implements `AIC\Block\Contracts\Block` | `src/Block/` | a component placed in a region by weight and route prefix, on pages that do not build it |
 | Middleware | implements `Psr\Http\Server\MiddlewareInterface` | `src/Middleware/` | a PSR-15 step in the stack, at a position the manifest names |
 | Migration | implements `AIC\Schema\Contracts\Migration` | `src/Migration/` | one schema change, by version, applied once by `bin/aic migrate` |
-| Notification | is `AIC\Notification\Contracts\Notification` | `src/Notification/` | something to tell a user, delivered by mail and to the database, each delivery a job |
 | Repository | name ends in `Repository` | `src/Repository/` | reads and writes one entity's table |
 | Form | name ends in `Form` | `src/Form/` | a form's fields and their checks |
 | McpTool | implements `AIC\Mcp\Contracts\McpTool` | `src/Mcp/` | a tool an agent calls over MCP, with a readonly input and output (#316) |
@@ -174,7 +173,9 @@ These are not entry points; each has a contract or a name suffix and a folder of
 | Interface | is an interface | `src/Contracts/` | what the module's implementations share; `make:interface` |
 
 A class of none of these kinds is plain, and sits in `src/Entity/`, `src/Service/` or
-`src/Form/`, or in `src/Mcp/` beside the MCP entries whose values it is ([mcp.md](mcp.md)). A component is the one kind that never sits in a module: it lives in the theme, its
+`src/Form/`, or in `src/Mcp/` beside the MCP entries whose values it is ([mcp.md](mcp.md)). A
+notification is a value, `AIC\Notification\Contracts\Notification`, built and sent in a Service, not a
+kind (#388). Each plain place has a contract gate:8 holds ([modules.md](modules.md#plain-kinds)). A component is the one kind that never sits in a module: it lives in the theme, its
 class under `src/Components/<Name>/` and its `*.phtml` under `components/<Name>/`, and the build
 escapes the template into `build/generated/templates/`.
 See [rendering.md](rendering.md) and [templates.md](templates.md) for the complete page contract.

@@ -237,6 +237,7 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
 #362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
 `OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
+#388: gate:8 `aic.repositoryShape`, `aic.entityShape`, `aic.componentShape`, `aic.notificationPlace` hold Repositories, entity classes, theme components and notifications; `Transactions::value()|dryRun()` answer a closure's object.
 #387: Services and Forms take values (`RequestInputs::read()` → `InputValues`); gate:8 `aic.kindContract`/`aic.kindShape` hold `src/Service/` and `src/Form/`; the controller owns the request and its response.
 #384: `QueryException::$constraintKind` (`ConstraintKind`) names the constraint a write broke, on both databases; #386: SQLite's numeric literals cast, so checks compare numbers.
 #379: `postgresLooks` in `config/native-site.json` names the kept looks gate:23's SQLite pass skips (spec paths or folder prefixes).

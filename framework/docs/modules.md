@@ -100,7 +100,6 @@ kinds are described in [kinds.md](kinds.md).
 | `src/Block/` | Block |
 | `src/Middleware/` | Middleware |
 | `src/Migration/` | Migration |
-| `src/Notification/` | Notification |
 | `src/Policy/` | Policy (#304) |
 | `src/Mcp/` | MCP tools, resources and prompts, and their value classes ([mcp.md](mcp.md)) |
 | `src/Repository/` | classes named `…Repository` |
@@ -135,6 +134,32 @@ A Service that built a page answers its components or `Regions` (with a status, 
 decides one); a download's work stays in its Stream, since `PrivateFiles::download()` and `FileDownload`
 read the request's range. `ListQueries`, `DetailParts::tab()` and `EnvelopeCodec::open()` read
 `InputValues`.
+
+## Plain kinds
+
+The other plain places have contracts gate:8 holds too (#388):
+
+- `aic.repositoryShape`: a class in `src/Repository/` is `final` and `readonly`. Its constructor takes only
+  `EntityStore` and the rest of `AIC\Entity`, the clock, the framework's row readers (`ListRows`, `DetailRows`),
+  entity classes and other repositories. A public method answers a scalar, an array, nothing, a `Row` or an
+  entity class, unless an interface the class implements decides its answer. It makes only entity classes,
+  `AIC\Entity` values, exceptions and what such an interface answers. Queueing, mail and files belong to the
+  controller or a Service that calls it.
+- `aic.entityShape`: a class in `src/Entity/` is a definition or a value. A definition's public methods each
+  answer an `AIC\Entity\Domain` class (an `EntityType`, a `StateMachine`) and it has no public property. A
+  value promotes every property in its constructor, publicly, and its constructor body only guards (an `if`
+  that throws); it may have methods that derive from its properties. Both are `final` and `readonly`, and
+  neither makes a module Service, Repository or Form or an `AIC\*\Application` class. A theme's component
+  value classes are held as values.
+- `aic.componentShape`: a theme class that implements `Component`, and every class in a theme's `src/Layouts/`,
+  is data: `final readonly`, a constructor and nothing else, every parameter promoted and public, of a scalar,
+  array, enum, theme or `AIC\Component` type, and no constructor body.
+- `aic.notificationPlace`: a module builds a `Notification` and calls `Notifier::send()` only in `src/Service/`.
+
+A write that answers a value runs in `AIC\Entity\Application\Transactions::value()`, which commits and
+returns the closure's object, so its out-value is a returned value rather than one filled in place.
+`Transactions::dryRun()` answers the value and rolls back every time, for a step that only reports. Both
+answer `object`: the caller narrows it with `instanceof`, since the compiled site has no generics.
 
 ## No markup
 

@@ -8,6 +8,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Queue\Application\PostgresQueue;
 use App\Scaffold\Repository\ScaffoldShelfExportRepository;
 use InvalidArgumentException;
 use JsonException;
@@ -23,9 +24,11 @@ final readonly class ScaffoldShelfExportPost implements Page
 {
     /**
      * @param ScaffoldShelfExportRepository $scaffoldShelfExportRepository The exports.
+     * @param PostgresQueue                 $postgresQueue                 Queues the job that writes it.
      */
     public function __construct(
         private ScaffoldShelfExportRepository $scaffoldShelfExportRepository,
+        private PostgresQueue $postgresQueue,
     ) {
     }
 
@@ -41,6 +44,9 @@ final readonly class ScaffoldShelfExportPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return new PageRedirect('/scaffold/exports/' . $this->scaffoldShelfExportRepository->queue());
+        $id = $this->scaffoldShelfExportRepository->add();
+        $this->postgresQueue->dispatch(ScaffoldShelfExportRepository::JOB, ['export' => $id], 0);
+
+        return new PageRedirect('/scaffold/exports/' . $id);
     }
 }
