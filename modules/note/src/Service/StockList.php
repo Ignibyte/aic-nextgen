@@ -9,18 +9,14 @@ use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\SourcedComponent;
 use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\EnvelopeCodec;
-use AIC\Form\Exception\InvalidEnvelope;
-use AIC\Tessera\Application\TesseraProps;
+use AIC\Http\Domain\InputValues;
 use App\Note\Form\StockQuery;
 use App\Note\Repository\StockRepository;
 use App\Theme\Components\Panel\Panel;
 use InvalidArgumentException;
 use JsonException;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
 use function ctype_digit;
-use function is_string;
 use function max;
 use function min;
 
@@ -30,6 +26,7 @@ use function min;
  * it is a service (#94). N comes from the `limit` query field; a request without
  * one (a refresh of the list alone) takes it from the props the marker
  * carried, so a refresh keeps it while a visit to `?limit=3` changes it (#83).
+ * The controller hands it the verified props and the request's values (#387).
  */
 final readonly class StockList
 {
@@ -51,32 +48,30 @@ final readonly class StockList
 
     /**
      * @param EnvelopeCodec   $envelopeCodec   Seals the list's props.
-     * @param TesseraProps    $tesseraProps    Reads them back, verified.
      * @param StockRepository $stockRepository What the list's and the totals' sources read.
      * @param StockListLinks  $stockListLinks  The links that refresh the list by its anchor.
      */
     public function __construct(
         private EnvelopeCodec $envelopeCodec,
-        private TesseraProps $tesseraProps,
         private StockRepository $stockRepository,
         private StockListLinks $stockListLinks,
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: an optional `limit`, maybe the list's props.
-     * @param StockQuery             $stockQuery    What the list asks for.
-     * @param string                 $version       What its items are now (`version()`), sealed in its props (#193).
+     * @param array<string, string> $props       The list's props the request carried, verified; empty for none.
+     * @param InputValues           $inputValues The request's values: an optional `limit`, and its target.
+     * @param StockQuery            $stockQuery  What the list asks for.
+     * @param string                $version     What its items are now (`version()`), sealed in its props (#193).
      *
-     * @throws InvalidEnvelope          When the request's props for the list were altered.
      * @throws JsonException            When the props cannot be sealed.
      * @throws InvalidArgumentException When a constructed value or argument is invalid.
      *
      * @return list<Component> The page's stock parts: the totals of a filtered list, the list, and its links.
      */
-    public function parts(ServerRequestInterface $serverRequest, StockQuery $stockQuery, string $version): array
+    public function parts(array $props, InputValues $inputValues, StockQuery $stockQuery, string $version): array
     {
-        $keyedComponent = $this->component($serverRequest, $stockQuery, $version);
+        $keyedComponent = $this->component($props, $inputValues, $stockQuery, $version);
         $links = $this->stockListLinks->links(self::ANCHOR);
 
         return $stockQuery->isFiltered()
@@ -98,19 +93,6 @@ final readonly class StockList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, maybe a poll of the list.
-     * @param string                 $version       What the list's items are now.
-     *
-     * @throws InvalidEnvelope When the request's props for the list were altered.
-     *
-     * @return bool Whether it is a poll of the list alone, sent with that version: nothing to send (#193).
-     */
-    public function unchanged(ServerRequestInterface $serverRequest, string $version): bool
-    {
-        return $this->tesseraProps->unchanged($serverRequest, self::TARGET, $version);
-    }
-
-    /**
      * @param KeyedComponent $keyedComponent The list.
      *
      * @throws InvalidArgumentException When the panel's key breaks the key grammar.
@@ -124,11 +106,11 @@ final readonly class StockList
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request: an optional `limit`, maybe the list's props.
-     * @param StockQuery             $stockQuery    What the list asks for.
-     * @param string                 $version       What its items are now (`version()`), sealed in its props (#193).
+     * @param array<string, string> $props       The list's props the request carried.
+     * @param InputValues           $inputValues The request's values.
+     * @param StockQuery            $stockQuery  What the list asks for.
+     * @param string                $version     What its items are now (`version()`), sealed in its props (#193).
      *
-     * @throws InvalidEnvelope          When the request's props for the list were altered.
      * @throws JsonException            When the props cannot be sealed.
      * @throws InvalidArgumentException When a constructed value or argument is invalid.
      *
@@ -136,49 +118,20 @@ final readonly class StockList
      *                        rendered (#192); it polls its own URL.
      */
     private function component(
-        ServerRequestInterface $serverRequest,
+        array $props,
+        InputValues $inputValues,
         StockQuery $stockQuery,
         string $version,
     ): KeyedComponent {
-        $props = $this->tesseraProps->forTarget($serverRequest, self::TARGET);
-        $query = self::queryLimit($serverRequest);
+        $query = $inputValues->query('limit');
         $limit = self::limit($query === '' ? $props['limit'] ?? '' : $query);
 
         return new KeyedComponent(
             'stock-list',
-            new SourcedComponent(new StockListSource($this->stockRepository, $stockQuery, $limit, self::poll($serverRequest))),
+            new SourcedComponent(new StockListSource($this->stockRepository, $stockQuery, $limit, $inputValues->target())),
             $this->envelopeCodec->seal(['limit' => (string) $limit, 'version' => $version]),
             self::ANCHOR,
         );
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request.
-     *
-     * @return string Its `limit` query field; empty when absent or not a string.
-     */
-    private static function queryLimit(ServerRequestInterface $serverRequest): string
-    {
-        $query = $serverRequest->getQueryParams();
-
-        return array_key_exists('limit', $query) && is_string($query['limit'])
-            ? $query['limit']
-            : '';
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request.
-     *
-     * @return string Its path and query: what the list polls, so a poll asks for the list the page shows.
-     */
-    private static function poll(ServerRequestInterface $serverRequest): string
-    {
-        $uri = $serverRequest->getUri();
-        $query = $uri->getQuery();
-
-        return $query === ''
-            ? $uri->getPath()
-            : $uri->getPath() . '?' . $query;
     }
 
     /**

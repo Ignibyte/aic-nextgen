@@ -9,13 +9,12 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use AIC\Routing\Domain\RouteNotFoundException;
 use App\Scaffold\Service\ScaffoldNoteDetailView;
 use InvalidArgumentException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
-
-use function is_string;
 
 /**
  * GET /scaffold/notes/{id:int}, made by bin/aic make:detail-page (#341): one `notes` row,
@@ -27,11 +26,13 @@ final readonly class ScaffoldNoteDetailPage implements Page
      * @param PageDocuments          $pageDocuments          Makes the page.
      * @param DetailParts            $detailParts            Reads the open tab.
      * @param ScaffoldNoteDetailView $scaffoldNoteDetailView Makes its components.
+     * @param RequestInputs          $requestInputs          Reads the request's values.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private DetailParts $detailParts,
         private ScaffoldNoteDetailView $scaffoldNoteDetailView,
+        private RequestInputs $requestInputs = new RequestInputs(),
     ) {
     }
 
@@ -47,17 +48,12 @@ final readonly class ScaffoldNoteDetailPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $tab = $this->detailParts->tab($serverRequest, ScaffoldNoteDetailView::TABS);
-        $id = $serverRequest->getAttribute('id');
-
-        if (!is_string($id)) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        $components = $this->scaffoldNoteDetailView->components($id, $tab);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $tab = $this->detailParts->tab($inputValues, ScaffoldNoteDetailView::TABS);
+        $components = $this->scaffoldNoteDetailView->components($inputValues->route('id'), $tab);
 
         if ($components === null) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
+            throw new RouteNotFoundException($inputValues->path);
         }
 
         return $this->pageDocuments->content($components, 200, 'Notes');

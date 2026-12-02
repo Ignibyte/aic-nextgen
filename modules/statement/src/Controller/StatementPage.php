@@ -9,6 +9,7 @@ use AIC\Component\Domain\Paragraph;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Statement\Form\StatementForm;
 use App\Statement\Form\StatementOrder;
 use LogicException;
@@ -24,10 +25,12 @@ final readonly class StatementPage implements Page
     /**
      * @param PageDocuments $pageDocuments Makes the page.
      * @param StatementForm $statementForm The order form.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
-        private StatementForm $statementForm = new StatementForm(),
+        private StatementForm $statementForm,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -45,7 +48,7 @@ final readonly class StatementPage implements Page
             [
                 new Heading('Statements'),
                 new Paragraph('A statement is a PDF the report worker makes from the queue, interpreted.', 'statement-about'),
-                $this->statementForm->form($serverRequest, new StatementOrder('', ''), false),
+                $this->statementForm->form($this->formTokens->guard($serverRequest), new StatementOrder('', ''), false),
             ],
             200,
             'Statements',

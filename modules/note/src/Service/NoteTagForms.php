@@ -9,10 +9,9 @@ use AIC\Component\Domain\AlertSeverity;
 use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\FormField;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\Input;
-use AIC\Form\Application\FormTokens;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function preg_match;
 use function strlen;
@@ -24,26 +23,17 @@ use function strlen;
 final readonly class NoteTagForms
 {
     /**
-     * @param FormTokens $formTokens Issues the visitor's CSRF token.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param string                 $noteId        The note's number to show.
-     * @param string                 $tag           The tag to show.
-     * @param string                 $error         Why the last post was refused; empty for none.
+     * @param GuardFields $guardFields The request, with its session.
+     * @param string      $noteId      The note's number to show.
+     * @param string      $tag         The tag to show.
+     * @param string      $error       Why the last post was refused; empty for none.
      *
      * @throws LogicException When the required application state is unavailable.
      *
      * @return Form The form.
      */
-    public function form(ServerRequestInterface $serverRequest, string $noteId, string $tag, string $error): Form
+    public function form(GuardFields $guardFields, string $noteId, string $tag, string $error): Form
     {
-        $guardFields = $this->formTokens->guard($serverRequest);
 
         return new Form('tag-form', '/notes/tags', [
             ...self::alerts($error),

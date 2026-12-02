@@ -83,6 +83,7 @@ final readonly class DetailKitSource
                 ['PageDocuments', '$pageDocuments', 'Makes the page.'],
                 ['DetailParts', '$detailParts', 'Reads the open tab.'],
                 [$stem . 'DetailView', $variable . 'DetailView', 'Makes its components.'],
+                ['RequestInputs', '$requestInputs', "Reads the request's values."],
             ]),
             'viewDocParams' => $this->docParams->lines([
                 [$stem . 'DetailRepository', $variable . 'DetailRepository', 'Finds the row.'],

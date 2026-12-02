@@ -4,6 +4,15 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Changed
+
+- **Services and Forms take values** (#387, epic #295). A controller reads the request once into
+  `InputValues` (`RequestInputs::read()`) and hands values on; gate:8's `aic.kindContract` and `aic.kindShape`
+  refuse a request, a response or `PageDocuments` in a module's `src/Service/` or `src/Form/`, a class that is
+  not final readonly, more than 8 constructor parameters, and a Form taking `EntityStore`. `ListQueries`,
+  `DetailParts::tab()` and `EnvelopeCodec::open()` read `InputValues`; `Authorizations::decide()` answers a
+  consent post in one call; the page-action, list-page and detail-page makes write to the contract.
+
 ### Added
 
 - **`QueryException::$constraintKind`** (#384): `ConstraintKind` names the constraint that refused a write

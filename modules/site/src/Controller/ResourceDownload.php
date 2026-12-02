@@ -6,9 +6,13 @@ namespace App\Site\Controller;
 
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Controller\Domain\FileDownload;
+use AIC\Http\Application\RequestInputs;
 use App\Site\Service\RequestedFile;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
+
+use function basename;
 
 /**
  * GET /download/{file}: a file from the site module's resources directory,
@@ -23,9 +27,11 @@ final readonly class ResourceDownload implements Stream
 
     /**
      * @param RequestedFile $requestedFile Files under the app's root.
+     * @param RequestInputs $requestInputs Reads the route's `file`.
      */
     public function __construct(
         private RequestedFile $requestedFile,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -37,6 +43,13 @@ final readonly class ResourceDownload implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return $this->requestedFile->download($serverRequest, self::DIRECTORY);
+        $file = basename($this->requestInputs->read($serverRequest)->route('file'));
+
+        return new FileDownload(
+            $this->requestedFile->path($file, self::DIRECTORY),
+            $this->requestedFile->mediaType($file),
+            $file,
+            $serverRequest,
+        );
     }
 }

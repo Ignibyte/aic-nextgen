@@ -5,15 +5,13 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
-use AIC\Form\Application\PostedFields;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use AIC\Tessera\Application\TesseraProps;
-use App\Note\Controller\StockPage;
-use App\Note\Controller\StockPost;
-use App\Note\Form\StockForm;
-use App\Note\Form\StockQueries;
-use App\Note\Service\StockList;
-use App\Note\Service\StockListLinks;
+use App\Note\Controller\NoteUpdatePost;
+use App\Note\Form\NoteEnvelope;
+use App\Note\Service\NoteRequest;
+use App\Note\Service\NoteViews;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -32,28 +30,28 @@ final readonly class NoteHandlersPart4
     }
 
     /**
-     * @throws ContainerException       When a called constructor or service fails.
      * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $stockForm = new StockForm();
-        $stockList = new StockList(
-            $this->handlerContext->envelopeCodec(),
-            new TesseraProps($this->handlerContext->envelopeCodec()),
-            $noteHandlerServices->stockRepository(),
-            new StockListLinks(),
-        );
+        $noteEnvelope = new NoteEnvelope($this->handlerContext->envelopeCodec());
 
         return [
-            StockPage::class => $this->handlerContext->page(
-                new StockPage($this->handlerContext->documents(), $stockForm, $stockList, new StockQueries()),
-            ),
-            StockPost::class => $this->handlerContext->page(
-                new StockPost($this->handlerContext->documents(), $noteHandlerServices->stockRepository(), $stockForm, new PostedFields()),
+            NoteUpdatePost::class => $this->handlerContext->page(
+                new NoteUpdatePost(
+                    $noteHandlerServices->noteRepository(),
+                    new NoteRequest(),
+                    new NoteViews(),
+                    $noteHandlerServices->noteForms(),
+                    $noteEnvelope,
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    new RequestInputs(),
+                ),
             ),
         ];
     }

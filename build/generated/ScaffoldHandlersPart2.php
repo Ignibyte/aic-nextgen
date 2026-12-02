@@ -40,11 +40,12 @@ final readonly class ScaffoldHandlersPart2
     {
         $scaffoldHandlerServices = new ScaffoldHandlerServices($this->handlerContext);
         $postgresQueue = new PostgresQueue($this->handlerContext->database());
-        $scaffoldPinView = new ScaffoldPinView($this->handlerContext->documents(), new FormTokens());
 
         return [
             ScaffoldDeliveryWebhook::class => $this->handlerContext->api(new ScaffoldDeliveryWebhook($postgresQueue)),
-            ScaffoldPinAction::class => $this->handlerContext->page(new ScaffoldPinAction(new ScaffoldPinStep(), $scaffoldPinView)),
+            ScaffoldPinAction::class => $this->handlerContext->page(
+                new ScaffoldPinAction(new ScaffoldPinStep(), new ScaffoldPinView(), $this->handlerContext->documents(), new FormTokens()),
+            ),
             ScaffoldShelfExportDownload::class => $this->handlerContext->stream(
                 new ScaffoldShelfExportDownload(
                     $scaffoldHandlerServices->scaffoldShelfExportRepository(),

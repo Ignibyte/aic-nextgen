@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
 use AIC\Notification\Application\Inbox;
+use AIC\Notification\Application\Notifier;
+use AIC\Queue\Application\PostgresQueue;
+use App\Site\Controller\NotificationsPage;
+use App\Site\Controller\NotificationsPost;
 use App\Site\Controller\NotificationsReadPost;
-use App\Site\Controller\UpstreamApi;
-use App\Site\Service\Upstream\SiteClients;
-use App\Site\Service\Upstream\StubCalls;
-use App\Site\Service\Upstream\StubClient;
+use App\Site\Service\InboxLines;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -28,29 +31,21 @@ final readonly class SiteHandlersPart4
     }
 
     /**
+     * @throws ContainerException When a called constructor or service fails.
+     *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
-        $stubClient = new StubClient(
-            $this->handlerContext->roots()->outbound()->client(),
-            $this->handlerContext->roots()->outbound()->requests(),
-            $this->handlerContext->roots()->outbound()->upstreams(),
-        );
-        $siteClients = new SiteClients($this->handlerContext->roots()->outbound()->client());
-        $stubCalls = new StubCalls(
-            $stubClient,
-            $this->handlerContext->roots()->outbound()->pool(),
-            $this->handlerContext->roots()->outbound()->requests(),
-            $this->handlerContext->roots()->outbound()->upstreams(),
-            $siteClients->retrying(),
-        );
+        $inbox = new Inbox($this->handlerContext->database());
+        $notifier = new Notifier(new PostgresQueue($this->handlerContext->database()));
 
         return [
-            NotificationsReadPost::class => $this->handlerContext->page(
-                new NotificationsReadPost(new Inbox($this->handlerContext->database())),
+            NotificationsPage::class => $this->handlerContext->page(
+                new NotificationsPage($this->handlerContext->documents(), new InboxLines($inbox), new FormTokens()),
             ),
-            UpstreamApi::class => $this->handlerContext->api(new UpstreamApi($stubCalls)),
+            NotificationsPost::class => $this->handlerContext->page(new NotificationsPost($notifier)),
+            NotificationsReadPost::class => $this->handlerContext->page(new NotificationsReadPost($inbox)),
         ];
     }
 }

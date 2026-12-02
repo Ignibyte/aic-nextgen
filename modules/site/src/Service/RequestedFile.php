@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\Site\Service;
 
-use AIC\Controller\Domain\FileDownload;
 use AIC\Http\Domain\AssetMediaTypes;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
 use function basename;
-use function is_string;
 
 /**
- * The file a request's `file` attribute names, in a directory under the app's
- * root the caller names: only its base name is used, so a request cannot
- * reach outside the directory. Its
- * media type comes from its extension, and one byte range is honoured.
+ * The file a `file` route value names, in a directory under the app's root
+ * the caller names: only its base name is used, so a request cannot reach
+ * outside the directory. Its media type comes from its extension; the Stream
+ * builds the download (#387).
  */
 final readonly class RequestedFile
 {
@@ -31,30 +27,23 @@ final readonly class RequestedFile
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with the `file` attribute.
-     * @param string                 $directory     The directory it is served from, relative to the app's root.
+     * @param string $file      The `file` route value.
+     * @param string $directory The directory it is served from, relative to the app's root.
      *
-     * @return FileDownload The file as a download under its name.
+     * @return string The file's path: its base name only, so it never leaves the directory.
      */
-    public function download(ServerRequestInterface $serverRequest, string $directory): FileDownload
+    public function path(string $file, string $directory): string
     {
-        $name = self::name($serverRequest, 'file');
-
-        $path = $this->root . '/' . $directory . '/' . $name;
-
-        return new FileDownload($path, $this->assetMediaTypes->forFile($name), $name, $serverRequest);
+        return $this->root . '/' . $directory . '/' . basename($file);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with the route's attributes.
-     * @param string                 $attribute     `file`, or `dir` for an asset in a directory (Tessera's release, #70).
+     * @param string $file The `file` route value.
      *
-     * @return string The attribute's base name, so it never leaves the directory; empty when absent.
+     * @return string Its media type, from its extension.
      */
-    private static function name(ServerRequestInterface $serverRequest, string $attribute): string
+    public function mediaType(string $file): string
     {
-        $attributes = $serverRequest->getAttributes();
-
-        return basename(array_key_exists($attribute, $attributes) && is_string($attributes[$attribute]) ? $attributes[$attribute] : '');
+        return $this->assetMediaTypes->forFile(basename($file));
     }
 }

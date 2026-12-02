@@ -9,6 +9,7 @@ use AIC\Component\Domain\Paragraph;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use AIC\Session\Application\RequestSession;
 use App\Account\Form\UploadForm;
 use LogicException;
@@ -35,11 +36,13 @@ final readonly class UploadsPage implements Page
      * @param PageDocuments  $pageDocuments  Makes the page.
      * @param RequestSession $requestSession Reads the session off the request.
      * @param UploadForm     $uploadForm     The form.
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private RequestSession $requestSession,
         private UploadForm $uploadForm,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -66,7 +69,7 @@ final readonly class UploadsPage implements Page
             $components[] = new Link('The private copy', '/uploads/latest');
         }
 
-        $components[] = $this->uploadForm->form($serverRequest, '');
+        $components[] = $this->uploadForm->form($this->formTokens->guard($serverRequest), '');
 
         return $this->pageDocuments->content($components, 200, 'Uploads');
     }

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Note\Controller;
 
 use AIC\Component\Domain\Heading;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\PostedFields;
 use App\Note\Repository\NoteRepository;
 use App\Note\Repository\NoteTagRepository;
@@ -31,6 +33,8 @@ final readonly class NoteTagPost implements Page
      * @param NoteTagForms      $noteTagForms      The form.
      * @param NoteViews         $noteViews         The note pages' documents.
      * @param PostedFields      $postedFields      Reads the posted fields.
+     * @param FormTokens        $formTokens        The visitor's CSRF token, for the form.
+     * @param PageDocuments     $pageDocuments     The document around the page.
      */
     public function __construct(
         private NoteRepository $noteRepository,
@@ -38,6 +42,8 @@ final readonly class NoteTagPost implements Page
         private NoteTagForms $noteTagForms,
         private NoteViews $noteViews,
         private PostedFields $postedFields,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
     ) {
     }
 
@@ -67,8 +73,8 @@ final readonly class NoteTagPost implements Page
             $problem = 'No note has that number.';
         }
 
-        $form = $this->noteTagForms->form($serverRequest, $noteId, $tag, $problem);
+        $form = $this->noteTagForms->form($this->formTokens->guard($serverRequest), $noteId, $tag, $problem);
 
-        return $this->noteViews->page([new Heading('Tags'), $form], 422);
+        return $this->pageDocuments->page($this->noteViews->page([new Heading('Tags'), $form]), 422, 'Notes');
     }
 }

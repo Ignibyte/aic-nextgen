@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace {namespace}\Controller;
 
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Tessera\Application\TesseraRequests;
 use {namespace}\Service\{step};
 use {namespace}\Service\{view};
@@ -27,6 +30,9 @@ final readonly class {class} implements Page
     public function __construct(
         private {step} ${stepVariable},
         private {view} ${viewVariable},
+        private PageDocuments $pageDocuments,
+        private FormTokens $formTokens,
+        private RequestInputs $requestInputs = new RequestInputs(),
         private TesseraRequests $tesseraRequests = new TesseraRequests(),
     ) {
     }
@@ -41,12 +47,18 @@ final readonly class {class} implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $reason = $this->{stepVariable}->run($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $reason = $this->{stepVariable}->run($inputValues);
 
         if ($reason === '' && !$this->tesseraRequests->read($serverRequest)->isTessera()) {
             return new PageRedirect('{on}');
         }
 
-        return $this->{viewVariable}->page($serverRequest, $reason);
+        $value = $reason === ''
+            ? ''
+            : $inputValues->posted('value');
+        $regions = $this->{viewVariable}->regions($this->formTokens->guard($serverRequest), $value, $reason);
+
+        return $this->pageDocuments->page($regions, $reason === '' ? 200 : 422, '{title}');
     }
 }

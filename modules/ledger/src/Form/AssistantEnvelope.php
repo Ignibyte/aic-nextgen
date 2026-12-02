@@ -6,9 +6,9 @@ namespace App\Ledger\Form;
 
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Form\Exception\InvalidEnvelope;
+use AIC\Http\Domain\InputValues;
 use AIC\Session\Domain\RandomTokens;
 use JsonException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The assistant form's call id (#332), sealed in its envelope so a visitor
@@ -50,14 +50,14 @@ final readonly class AssistantEnvelope
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The POST.
+     * @param InputValues $inputValues The POST.
      *
      * @return string The call id its envelope carries; empty when it carries none or was altered.
      */
-    public function callId(ServerRequestInterface $serverRequest): string
+    public function callId(InputValues $inputValues): string
     {
         try {
-            return $this->envelopeCodec->open($serverRequest)['call'] ?? '';
+            return $this->envelopeCodec->open($inputValues)['call'] ?? '';
         } catch (InvalidEnvelope) {
             return '';
         }

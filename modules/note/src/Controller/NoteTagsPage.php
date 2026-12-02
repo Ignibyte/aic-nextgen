@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Note\Controller;
 
 use AIC\Component\Domain\Heading;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
 use App\Note\Entity\NoteTag;
 use App\Note\Repository\NoteTagRepository;
 use App\Note\Service\NoteTagForms;
@@ -32,11 +34,15 @@ final readonly class NoteTagsPage implements Page
      * @param NoteTagRepository $noteTagRepository The tags.
      * @param NoteTagForms      $noteTagForms      The add-a-tag form.
      * @param NoteViews         $noteViews         The note pages' documents.
+     * @param FormTokens        $formTokens        The visitor's CSRF token, for the form.
+     * @param PageDocuments     $pageDocuments     The document around the page.
      */
     public function __construct(
         private NoteTagRepository $noteTagRepository,
         private NoteTagForms $noteTagForms,
         private NoteViews $noteViews,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
     ) {
     }
 
@@ -63,11 +69,11 @@ final readonly class NoteTagsPage implements Page
             $counts[] = $tag . ': ' . $count;
         }
 
-        return $this->noteViews->page([
+        return $this->pageDocuments->page($this->noteViews->page([
             new Heading('Tags'),
             new LineList('tags', $lines, 'No tags yet.'),
             new LineList('tag-counts', $counts, 'No tags yet.'),
-            $this->noteTagForms->form($serverRequest, '', '', ''),
-        ], 200);
+            $this->noteTagForms->form($this->formTokens->guard($serverRequest), '', '', ''),
+        ]), 200, 'Notes');
     }
 }

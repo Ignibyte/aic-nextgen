@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Entity\Application\EntityStore;
+use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\NoteRelationsApi;
-use App\Note\Entity\NoteTypes;
-use App\Note\Service\NoteRelations;
+use App\Note\Controller\NoteTagsPage;
+use App\Note\Service\NoteTagForms;
+use App\Note\Service\NoteViews;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -28,15 +29,24 @@ final readonly class NoteHandlersPart8
 
     /**
      * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
-        $noteRelations = new NoteRelations(new EntityStore($this->handlerContext->database()), new NoteTypes());
+        $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
 
         return [
-            NoteRelationsApi::class => $this->handlerContext->api(new NoteRelationsApi($noteRelations)),
+            NoteTagsPage::class => $this->handlerContext->page(
+                new NoteTagsPage(
+                    $noteHandlerServices->noteTagRepository(),
+                    new NoteTagForms(),
+                    new NoteViews(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                ),
+            ),
         ];
     }
 }

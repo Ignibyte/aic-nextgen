@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
 use App\Site\Contracts\Greeter;
 use App\Site\Controller\GreetingPage;
 use App\Site\Controller\GreetingPost;
 use App\Site\Controller\HomePage;
+use App\Site\Form\GreetingForm;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -33,19 +35,21 @@ final readonly class SiteHandlersPart2
      */
     public function byId(): array
     {
-        $siteHandlerServices = new SiteHandlerServices();
+        $greetingForm = new GreetingForm();
+        $formTokens = new FormTokens();
 
         return [
             GreetingPage::class => $this->handlerContext->page(
                 new GreetingPage($this->handlerContext->documents(), $this->handlerContext->tagged(Greeter::class)),
             ),
             GreetingPost::class => $this->handlerContext->page(
-                new GreetingPost($this->handlerContext->documents(), $siteHandlerServices->greetingForm()),
+                new GreetingPost($this->handlerContext->documents(), $greetingForm, $formTokens),
             ),
             HomePage::class => $this->handlerContext->page(
                 new HomePage(
                     $this->handlerContext->documents(),
-                    $siteHandlerServices->greetingForm(),
+                    $greetingForm,
+                    $formTokens,
                     $this->handlerContext->appConfig(),
                     $this->handlerContext->roots()->bootedAt(),
                 ),

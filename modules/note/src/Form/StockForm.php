@@ -10,10 +10,9 @@ use AIC\Component\Domain\Button;
 use AIC\Component\Domain\Checkbox;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\FormField;
+use AIC\Component\Domain\GuardFields;
 use AIC\Component\Domain\Input;
-use AIC\Form\Application\FormTokens;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The form that adds a stock item, filled again with what was posted and why
@@ -22,35 +21,27 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class StockForm
 {
     /**
-     * @param FormTokens $formTokens Issues the visitor's CSRF token.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
+     * @param GuardFields $guardFields The request, with its session.
      *
      * @throws LogicException When the required application state is unavailable.
      *
      * @return Form The form, empty.
      */
-    public function blank(ServerRequestInterface $serverRequest): Form
+    public function blank(GuardFields $guardFields): Form
     {
-        return $this->form($serverRequest, new StockEntry('', '', '', false), '');
+        return $this->form($guardFields, new StockEntry('', '', '', false), '');
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param StockEntry             $stockEntry    The values to show.
-     * @param string                 $error         Why the last post was refused; empty for none.
+     * @param GuardFields $guardFields The request, with its session.
+     * @param StockEntry  $stockEntry  The values to show.
+     * @param string      $error       Why the last post was refused; empty for none.
      *
      * @throws LogicException When the required application state is unavailable.
      *
      * @return Form The form.
      */
-    public function form(ServerRequestInterface $serverRequest, StockEntry $stockEntry, string $error): Form
+    public function form(GuardFields $guardFields, StockEntry $stockEntry, string $error): Form
     {
         $alerts = $error === ''
             ? []
@@ -66,6 +57,6 @@ final readonly class StockForm
             new Button('Add', 'submit', 'add-stock'),
         ];
 
-        return new Form('stock-form', '/stock', $fields, $this->formTokens->guard($serverRequest));
+        return new Form('stock-form', '/stock', $fields, $guardFields);
     }
 }

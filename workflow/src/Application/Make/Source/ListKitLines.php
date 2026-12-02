@@ -137,8 +137,8 @@ final readonly class ListKitLines
 
         foreach ($listPagePlan->filters as $entityField) {
             $reads .= $this->searched($entityField)
-                ? "            \$this->listQueries->text(\$serverRequest, '" . $entityField->name . "'),\n"
-                : "            \$this->listQueries->choice(\$serverRequest, '" . $entityField->name . "', ['"
+                ? "            \$this->listQueries->text(\$inputValues, '" . $entityField->name . "'),\n"
+                : "            \$this->listQueries->choice(\$inputValues, '" . $entityField->name . "', ['"
                     . implode("', '", $this->choices($entityField)) . "']),\n";
         }
 

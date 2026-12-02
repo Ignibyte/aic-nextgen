@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Scaffold\Form;
 
 use AIC\Component\Application\ListQueries;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
 /**
  * Reads the query string of GET /scaffold/books into a `ScaffoldBookListQuery`: its
@@ -32,16 +32,16 @@ final readonly class ScaffoldBookListQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
+     * @param InputValues $inputValues The request's values.
      *
      * @return ScaffoldBookListQuery What it asks for.
      */
-    public function query(ServerRequestInterface $serverRequest): ScaffoldBookListQuery
+    public function query(InputValues $inputValues): ScaffoldBookListQuery
     {
         return new ScaffoldBookListQuery(
-            $this->listQueries->place($serverRequest, self::SORTS),
-            $this->listQueries->text($serverRequest, 'title'),
-            $this->listQueries->choice($serverRequest, 'retired', ['yes', 'no']),
+            $this->listQueries->place($inputValues, self::SORTS),
+            $this->listQueries->text($inputValues, 'title'),
+            $this->listQueries->choice($inputValues, 'retired', ['yes', 'no']),
         );
     }
 }

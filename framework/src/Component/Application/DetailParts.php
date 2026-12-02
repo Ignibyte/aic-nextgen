@@ -11,10 +11,8 @@ use AIC\Component\Domain\Tabs;
 use AIC\Database\Contracts\QueryException;
 use AIC\Database\Contracts\Row;
 use AIC\Entity\Domain\FieldType;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
-use function array_key_exists;
-use function is_string;
 use function rawurlencode;
 
 /**
@@ -25,17 +23,14 @@ use function rawurlencode;
 final readonly class DetailParts
 {
     /**
-     * @param ServerRequestInterface                $serverRequest The request, with `tab=<name>`.
-     * @param non-empty-list<array{string, string}> $tabs          Each tab's name and label, in order.
+     * @param InputValues                           $inputValues The request's values, with `tab=<name>`.
+     * @param non-empty-list<array{string, string}> $tabs        Each tab's name and label, in order.
      *
      * @return string The tab asked for; the first when it names none of them.
      */
-    public function tab(ServerRequestInterface $serverRequest, array $tabs): string
+    public function tab(InputValues $inputValues, array $tabs): string
     {
-        $query = $serverRequest->getQueryParams();
-        $asked = array_key_exists('tab', $query) && is_string($query['tab'])
-            ? $query['tab']
-            : '';
+        $asked = $inputValues->query('tab');
 
         foreach ($tabs as [$name]) {
             if ($name === $asked) {

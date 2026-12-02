@@ -38,6 +38,7 @@ final readonly class ListKitSource
             ['PageDocuments', '$pageDocuments', 'Makes the page.'],
             ['{Stem}ListQueries', '${variable}ListQueries', 'Reads the query string.'],
             ['{Stem}ListView', '${variable}ListView', 'Makes its components.'],
+            ['RequestInputs', '$requestInputs', "Reads the request's values."],
         ],
         'pageParams' => [
             ['{Stem}ListQuery', '${variable}ListQuery', 'What the list is asked for.'],

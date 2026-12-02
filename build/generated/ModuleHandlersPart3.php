@@ -34,12 +34,17 @@ final readonly class ModuleHandlersPart3
     public function byId(): array
     {
         return array_merge(
+            (new NoteHandlersPart4($this->handlerContext))->byId(),
+            (new NoteHandlersPart5($this->handlerContext))->byId(),
+            (new NoteHandlersPart6($this->handlerContext))->byId(),
+            (new NoteHandlersPart7($this->handlerContext))->byId(),
             (new NoteHandlersPart8($this->handlerContext))->byId(),
+            (new NoteHandlersPart9($this->handlerContext))->byId(),
+            (new NoteHandlersPart10($this->handlerContext))->byId(),
+            (new NoteHandlersPart11($this->handlerContext))->byId(),
+            (new NoteHandlersPart12($this->handlerContext))->byId(),
             (new ScaffoldHandlers($this->handlerContext))->byId(),
-            (new ScaffoldHandlersPart2($this->handlerContext))->byId(),
-            (new ScaffoldHandlersPart3($this->handlerContext))->byId(),
-            (new ScaffoldHandlersPart4($this->handlerContext))->byId(),
-            (new StatementHandlers($this->handlerContext))->byId(),
+            (new ModuleHandlersPart4($this->handlerContext))->byId(),
         );
     }
 }

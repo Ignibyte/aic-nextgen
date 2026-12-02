@@ -8,6 +8,7 @@ use AIC\Cache\Application\PostgresCache;
 use AIC\Cache\Application\PostgresLocks;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use App\Ledger\Entity\LedgerTrail;
 use InvalidArgumentException;
 use LogicException;
 use Throwable;

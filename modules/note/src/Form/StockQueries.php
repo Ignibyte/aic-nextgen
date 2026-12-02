@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Note\Form;
 
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
-use function array_key_exists;
 use function ctype_digit;
 use function explode;
-use function is_string;
 use function max;
 use function preg_match;
 use function strlen;
@@ -22,38 +20,34 @@ use function strlen;
 final readonly class StockQueries
 {
     /**
-     * @param ServerRequestInterface $serverRequest The request: an optional `q`, `min_price`, `max_price`, `sku` (a
-     *                                              comma-separated list), `uncounted` and `page`.
+     * @param InputValues $inputValues The request's values: an optional `q`, `min_price`, `max_price`, `sku` (a
+     *                                 comma-separated list), `uncounted` and `page`.
      *
      * @return StockQuery What it asks for; a malformed value asks for nothing.
      */
-    public function query(ServerRequestInterface $serverRequest): StockQuery
+    public function query(InputValues $inputValues): StockQuery
     {
-        $page = $this->field($serverRequest, 'page');
+        $page = $this->field($inputValues, 'page');
 
         return new StockQuery(
-            $this->field($serverRequest, 'q'),
-            self::price($this->field($serverRequest, 'min_price')),
-            self::price($this->field($serverRequest, 'max_price')),
-            self::skus($this->field($serverRequest, 'sku')),
-            $this->field($serverRequest, 'uncounted') === '1',
+            $this->field($inputValues, 'q'),
+            self::price($this->field($inputValues, 'min_price')),
+            self::price($this->field($inputValues, 'max_price')),
+            self::skus($this->field($inputValues, 'sku')),
+            $this->field($inputValues, 'uncounted') === '1',
             ctype_digit($page) && strlen($page) < 5 ? max(1, (int) $page) : 1,
         );
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          A query field.
+     * @param InputValues $inputValues The request's values.
+     * @param string      $name        A query field.
      *
      * @return string Its value; empty when absent or not a string.
      */
-    public function field(ServerRequestInterface $serverRequest, string $name): string
+    public function field(InputValues $inputValues, string $name): string
     {
-        $query = $serverRequest->getQueryParams();
-
-        return array_key_exists($name, $query) && is_string($query[$name])
-            ? $query[$name]
-            : '';
+        return $inputValues->query($name);
     }
 
     /**

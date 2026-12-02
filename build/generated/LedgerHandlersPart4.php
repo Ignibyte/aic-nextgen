@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Broadcast\Application\Broadcaster;
+use AIC\Component\Application\HtmlSanitizer;
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
+use App\Ledger\Controller\LedgerFeedPost;
 use App\Ledger\Controller\LedgerFeedStream;
-use App\Ledger\Controller\LedgerMcpApi;
-use App\Ledger\Controller\LedgerMcpStream;
 use App\Ledger\Controller\LedgerMeterPage;
 use App\Ledger\Controller\LedgerSanitizePage;
-use InvalidArgumentException;
+use App\Ledger\Form\SanitizeForm;
+use App\Theme\Components\Prose\ProseBuilder;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -29,32 +32,31 @@ final readonly class LedgerHandlersPart4
     }
 
     /**
-     * @throws ContainerException       When a called constructor or service fails.
-     * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $ledgerHandlerServices = new LedgerHandlerServices($this->handlerContext);
-        $ledgerHandlerServicesPart2 = new LedgerHandlerServicesPart2($this->handlerContext);
-        $ledgerHandlerServicesPart3 = new LedgerHandlerServicesPart3($this->handlerContext);
+        $broadcaster = new Broadcaster($this->handlerContext->database(), $this->handlerContext->appConfig());
 
         return [
+            LedgerFeedPost::class => $this->handlerContext->page(new LedgerFeedPost($broadcaster), 'ledger.feed'),
             LedgerFeedStream::class => $this->handlerContext->stream(
                 new LedgerFeedStream($ledgerHandlerServices->broadcasts()),
                 'ledger.feed',
             ),
-            LedgerMcpApi::class => $this->handlerContext->api(
-                new LedgerMcpApi($ledgerHandlerServicesPart3->mcpServer(), $ledgerHandlerServicesPart2->ledgerMcp()),
-                'ledger.mcp',
-            ),
-            LedgerMcpStream::class => $this->handlerContext->stream(
-                new LedgerMcpStream($ledgerHandlerServicesPart3->mcpStream(), $ledgerHandlerServicesPart2->ledgerMcp()),
-                'ledger.mcp',
-            ),
             LedgerMeterPage::class => $this->handlerContext->page(new LedgerMeterPage($this->handlerContext->documents())),
-            LedgerSanitizePage::class => $this->handlerContext->page(new LedgerSanitizePage($this->handlerContext->documents())),
+            LedgerSanitizePage::class => $this->handlerContext->page(
+                new LedgerSanitizePage(
+                    $this->handlerContext->documents(),
+                    new HtmlSanitizer(),
+                    new SanitizeForm(),
+                    new ProseBuilder(),
+                    new FormTokens(),
+                ),
+            ),
         ];
     }
 }

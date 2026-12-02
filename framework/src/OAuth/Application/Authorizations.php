@@ -100,6 +100,26 @@ final readonly class Authorizations
     }
 
     /**
+     * @param ServerRequestInterface $serverRequest        The consent form's post.
+     * @param AuthorizationRequest   $authorizationRequest A sound request.
+     * @param Actor                  $actor                The signed-in person deciding.
+     *
+     * @throws QueryException When the code cannot be written.
+     *
+     * @return ClientRedirect Back to the client: with a code when the person pressed allow (`allow()`), else
+     *                        `access_denied` (#387: one call, so a consent page's controller stays small).
+     */
+    public function decide(
+        ServerRequestInterface $serverRequest,
+        AuthorizationRequest $authorizationRequest,
+        Actor $actor,
+    ): ClientRedirect {
+        return $this->allowed($serverRequest)
+            ? $this->allow($authorizationRequest, $actor)
+            : $this->refuse($authorizationRequest, 'access_denied');
+    }
+
+    /**
      * @param AuthorizationRequest $authorizationRequest A sound request.
      * @param Actor                $actor                The signed-in person allowing it.
      *

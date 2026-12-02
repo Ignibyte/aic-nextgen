@@ -12,6 +12,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\PostedFields;
 use AIC\Form\Domain\SameOriginPath;
 use AIC\Session\Application\RequestSession;
@@ -38,13 +39,15 @@ final readonly class LoginPost implements Page
      * @param Authenticator  $authenticator  Signs the user in.
      * @param PostedFields   $postedFields   Reads the posted fields.
      * @param RequestSession $requestSession Keeps the day the user joined, from the sign-in (#238).
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private LoginForm $loginForm,
         private Authenticator $authenticator,
-        private PostedFields $postedFields = new PostedFields(),
-        private RequestSession $requestSession = new RequestSession(),
+        private PostedFields $postedFields,
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -65,7 +68,7 @@ final readonly class LoginPost implements Page
         $signedIn = $this->authenticator->login($serverRequest, $login, $this->postedFields->value($serverRequest, 'password'));
 
         if (!$signedIn instanceof SignedInUser) {
-            $form = $this->loginForm->form($serverRequest, $login, $next, 'Wrong login or password.');
+            $form = $this->loginForm->form($this->formTokens->guard($serverRequest), $login, $next, 'Wrong login or password.');
 
             return $this->pageDocuments->content([new Heading('Sign in'), $form], 422, 'Sign in');
         }

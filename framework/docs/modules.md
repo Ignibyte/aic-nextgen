@@ -116,6 +116,26 @@ sources). A Component class, a template or a public asset in a module is refused
 theme. A folder holds at most 15 files; `src/Migration/` has no cap. A sixteenth file means the module is
 doing too much: split it into a second module, or group the work into fewer classes.
 
+## Services and Forms take values
+
+A controller owns the request and its response (#387). It reads the request once,
+`AIC\Http\Application\RequestInputs::read()`, into `AIC\Http\Domain\InputValues`: the method, the path and its
+`target()`, and every route, query and posted text value by name. It hands those values, a form's
+`GuardFields` (`FormTokens::guard()`), an `Actor` or an upload to its Forms and Services, and wraps what they
+answer in its own response. gate:8 holds both folders:
+
+- `aic.kindContract`: no method of a class in `src/Service/` or `src/Form/` takes or returns a PSR-7 request
+  or response, a kind's sealed response (`PageResponse`, `ApiResponse`, `StreamResponse`, ...) or
+  `PageDocuments`, promoted constructor parameters included.
+- `aic.kindShape`: such a class is `final` and `readonly` (an `EventSource` may be `final` alone), its
+  constructor takes at most 8 parameters, and a Form's takes no `EntityStore`: a Form checks input, a
+  Repository persists.
+
+A Service that built a page answers its components or `Regions` (with a status, as a value, when it
+decides one); a download's work stays in its Stream, since `PrivateFiles::download()` and `FileDownload`
+read the request's range. `ListQueries`, `DetailParts::tab()` and `EnvelopeCodec::open()` read
+`InputValues`.
+
 ## No markup
 
 A module holds no HTML at all. gate:32 reads every file under `modules/` on disk and refuses a
@@ -311,10 +331,11 @@ A button or form on a page posts to an action, a POST Page beside it (#322). `bi
 make:page-action <module> <Name>Action --on=<path> [--region=content]` writes it at `<path>/<kebab
 name>` in `src/Controller/`, the one call it runs as `<Name>Step` and the region's form as
 `<Name>View` in `src/Service/`; the manifest gains the route. Some manifest must route `GET <path>`
-already. The step answers why it refused or nothing. Done, the action answers 303 to the page, or to a
+already. The step answers why it refused or nothing, from the posted values. Done, the action answers 303
+to the page, or to a
 Tessera submit the region in place ([tessera.md](tessera.md#forms-redirects-and-write-identifiers));
-refused, the form again with its field marked, as 422. The make prints where the page places the
-view's `components()` and the gate:23 steps to add.
+refused, the form again with its field marked, as 422: the action wraps the view's `regions()` itself. The
+make prints where the page places the view's `components()` and the gate:23 steps to add.
 
 A report a visitor asks for and downloads later is a queued export (#323). `bin/aic make:export
 <module> <Name>Export <path> [--days=7] [--format=csv]` writes a POST Page at the path

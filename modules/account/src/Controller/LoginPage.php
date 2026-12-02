@@ -8,6 +8,7 @@ use AIC\Component\Domain\Heading;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use AIC\Session\Application\RequestSession;
 use App\Account\Form\LoginForm;
 use LogicException;
@@ -26,11 +27,13 @@ final readonly class LoginPage implements Page
      * @param PageDocuments  $pageDocuments  Makes the page.
      * @param LoginForm      $loginForm      The forms.
      * @param RequestSession $requestSession The request's session, with a refused sign-in's reason.
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private LoginForm $loginForm,
-        private RequestSession $requestSession = new RequestSession(),
+        private RequestSession $requestSession,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -59,8 +62,8 @@ final readonly class LoginPage implements Page
         return $this->pageDocuments->content(
             [
                 new Heading('Sign in'),
-                $this->loginForm->form($serverRequest, '', $next, ''),
-                $this->loginForm->providerForm($serverRequest, $refused),
+                $this->loginForm->form($this->formTokens->guard($serverRequest), '', $next, ''),
+                $this->loginForm->providerForm($this->formTokens->guard($serverRequest), $refused),
             ],
             200,
             'Sign in',

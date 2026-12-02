@@ -8,6 +8,7 @@ use AIC\Controller\Contracts\Api;
 use AIC\Controller\Contracts\ApiResponse;
 use AIC\Controller\Domain\XmlResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use App\Note\Form\StockQueries;
 use App\Note\Service\StockFeed;
 use InvalidArgumentException;
@@ -22,12 +23,14 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class StockXml implements Api
 {
     /**
-     * @param StockQueries $stockQueries Reads the query.
-     * @param StockFeed    $stockFeed    Builds the feed.
+     * @param StockQueries  $stockQueries  Reads the query.
+     * @param StockFeed     $stockFeed     Builds the feed.
+     * @param RequestInputs $requestInputs Reads the request's values.
      */
     public function __construct(
         private StockQueries $stockQueries,
         private StockFeed $stockFeed,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -42,6 +45,8 @@ final readonly class StockXml implements Api
     #[Override]
     public function api(ServerRequestInterface $serverRequest): ApiResponse
     {
-        return new XmlResponse($this->stockFeed->document($this->stockQueries->query($serverRequest)), 200, $serverRequest);
+        $stockQuery = $this->stockQueries->query($this->requestInputs->read($serverRequest));
+
+        return new XmlResponse($this->stockFeed->document($stockQuery), 200, $serverRequest);
     }
 }

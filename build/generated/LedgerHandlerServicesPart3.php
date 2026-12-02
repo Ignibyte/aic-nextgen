@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
 use AIC\Mcp\Application\McpServer;
 use AIC\Mcp\Application\McpStream;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Form\AssistantCalls;
 use App\Ledger\Form\AssistantEnvelope;
+use App\Ledger\Form\AssistantForm;
+use App\Ledger\Form\AssistantResult;
 use App\Ledger\Service\LedgerAssistant;
 use InvalidArgumentException;
 
@@ -60,13 +61,11 @@ final readonly class LedgerHandlerServicesPart3
         return new AssistantCalls(
             (new LedgerHandlerServicesPart2($this->handlerContext))->capabilities(),
             (new LedgerHandlerServicesPart2($this->handlerContext))->ledgerMcp(),
-            (new LedgerHandlerServicesPart2($this->handlerContext))->actors(),
         );
     }
 
     /**
      * @throws InvalidArgumentException When a called constructor or service fails.
-     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return LedgerAssistant A new one, for the part that asked.
      */
@@ -75,7 +74,8 @@ final readonly class LedgerHandlerServicesPart3
         return new LedgerAssistant(
             $this->assistantCalls(),
             new AssistantEnvelope($this->handlerContext->envelopeCodec()),
-            $this->handlerContext->documents(),
+            new AssistantForm(),
+            new AssistantResult(),
         );
     }
 }

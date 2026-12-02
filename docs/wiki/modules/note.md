@@ -186,12 +186,13 @@ none
 | `App\Note\Service\NoteRequest` | [modules/note/src/Service/NoteRequest.php](../../../modules/note/src/Service/NoteRequest.php) |
 | `App\Note\Service\NoteTagForms` | [modules/note/src/Service/NoteTagForms.php](../../../modules/note/src/Service/NoteTagForms.php) |
 | `App\Note\Service\NoteViews` | [modules/note/src/Service/NoteViews.php](../../../modules/note/src/Service/NoteViews.php) |
+| `App\Note\Service\StockDaysView` | [modules/note/src/Service/StockDaysView.php](../../../modules/note/src/Service/StockDaysView.php) |
 | `App\Note\Service\StockExport` | [modules/note/src/Service/StockExport.php](../../../modules/note/src/Service/StockExport.php) |
 | `App\Note\Service\StockFeed` | [modules/note/src/Service/StockFeed.php](../../../modules/note/src/Service/StockFeed.php) |
 | `App\Note\Service\StockList` | [modules/note/src/Service/StockList.php](../../../modules/note/src/Service/StockList.php) |
 | `App\Note\Service\StockListLinks` | [modules/note/src/Service/StockListLinks.php](../../../modules/note/src/Service/StockListLinks.php) |
 | `App\Note\Service\StockListSource` | [modules/note/src/Service/StockListSource.php](../../../modules/note/src/Service/StockListSource.php) |
-| `App\Note\Service\StockReportDay` | [modules/note/src/Service/StockReportDay.php](../../../modules/note/src/Service/StockReportDay.php) |
+| `App\Note\Service\StockPageView` | [modules/note/src/Service/StockPageView.php](../../../modules/note/src/Service/StockPageView.php) |
 | `App\Note\Service\StockTotalsSource` | [modules/note/src/Service/StockTotalsSource.php](../../../modules/note/src/Service/StockTotalsSource.php) |
 
 ## Uses
@@ -206,6 +207,7 @@ none
 - [AIC\Database](../../../framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../framework/docs/systems.md#3-data)
 - [AIC\Form](../../../framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Schema](../../../framework/docs/systems.md#3-data)
 - [AIC\Tessera](../../../framework/docs/systems.md#7-the-browser-runtime)

@@ -8,6 +8,7 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use {namespace}\Form\{stem}ListQueries;
 use {namespace}\Service\{stem}ListView;
 use InvalidArgumentException;
@@ -26,6 +27,7 @@ final readonly class {stem}ListPage implements Page
         private PageDocuments $pageDocuments,
         private {stem}ListQueries ${variable}ListQueries,
         private {stem}ListView ${variable}ListView,
+        private RequestInputs $requestInputs = new RequestInputs(),
     ) {
     }
 
@@ -40,7 +42,7 @@ final readonly class {stem}ListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        ${variable}ListQuery = $this->{variable}ListQueries->query($serverRequest);
+        ${variable}ListQuery = $this->{variable}ListQueries->query($this->requestInputs->read($serverRequest));
 
         return $this->pageDocuments->content(
             $this->{variable}ListView->components(${variable}ListQuery),

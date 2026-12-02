@@ -9,6 +9,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageDocument;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\UploadCheck;
 use AIC\Form\Exception\RefusedUpload;
 use AIC\Session\Application\RequestSession;
@@ -33,6 +34,7 @@ final readonly class UploadsPost implements Page
      * @param UploadForm     $uploadForm     The form, shown again on a refusal.
      * @param UploadCheck    $uploadCheck    Checks the file.
      * @param KeptUploads    $keptUploads    Keeps an accepted one.
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
@@ -40,6 +42,7 @@ final readonly class UploadsPost implements Page
         private UploadForm $uploadForm,
         private UploadCheck $uploadCheck,
         private KeptUploads $keptUploads,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -98,6 +101,6 @@ final readonly class UploadsPost implements Page
      */
     private function refused(ServerRequestInterface $serverRequest, string $reason): PageDocument
     {
-        return $this->pageDocuments->content([$this->uploadForm->form($serverRequest, $reason)], 422, 'Uploads');
+        return $this->pageDocuments->content([$this->uploadForm->form($this->formTokens->guard($serverRequest), $reason)], 422, 'Uploads');
     }
 }

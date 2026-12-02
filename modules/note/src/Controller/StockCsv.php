@@ -7,6 +7,7 @@ namespace App\Note\Controller;
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
 use AIC\Controller\Domain\FileDownload;
+use AIC\Http\Application\RequestInputs;
 use App\Note\Form\StockQueries;
 use App\Note\Service\StockExport;
 use InvalidArgumentException;
@@ -22,12 +23,14 @@ use RuntimeException;
 final readonly class StockCsv implements Stream
 {
     /**
-     * @param StockQueries $stockQueries Reads the query.
-     * @param StockExport  $stockExport  Writes the file.
+     * @param StockQueries  $stockQueries  Reads the query.
+     * @param StockExport   $stockExport   Writes the file.
+     * @param RequestInputs $requestInputs Reads the request's values.
      */
     public function __construct(
         private StockQueries $stockQueries,
         private StockExport $stockExport,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -43,7 +46,7 @@ final readonly class StockCsv implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        $path = $this->stockExport->file($this->stockQueries->query($serverRequest));
+        $path = $this->stockExport->file($this->stockQueries->query($this->requestInputs->read($serverRequest)));
 
         return new FileDownload($path, 'text/csv; charset=utf-8', 'stock.csv', $serverRequest);
     }

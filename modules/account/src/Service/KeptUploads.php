@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Account\Service;
 
-use AIC\Controller\Domain\FileDownload;
 use AIC\Form\Domain\CheckedUpload;
 use AIC\Storage\Application\PrivateFiles;
 use AIC\Storage\Application\PublicFiles;
 use InvalidArgumentException;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 
@@ -24,7 +22,7 @@ final readonly class KeptUploads
     /**
      * The private copy's key.
      */
-    private const string PRIVATE_KEY = 'uploads/latest.bin';
+    public const string PRIVATE_KEY = 'uploads/latest.bin';
 
     /**
      * @param PublicFiles  $publicFiles  The public files.
@@ -50,17 +48,5 @@ final readonly class KeptUploads
         $this->privateFiles->putUpload(self::PRIVATE_KEY, $uploadedFile);
 
         return $this->publicFiles->putUpload('uploads/latest.' . $checkedUpload->extension, $uploadedFile);
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request: its `Range` and conditions.
-     *
-     * @throws InvalidArgumentException When the key is malformed.
-     *
-     * @return FileDownload The private copy as `latest.bin`; 404 before the first upload.
-     */
-    public function download(ServerRequestInterface $serverRequest): FileDownload
-    {
-        return $this->privateFiles->download(self::PRIVATE_KEY, 'application/octet-stream', 'latest.bin', $serverRequest);
     }
 }

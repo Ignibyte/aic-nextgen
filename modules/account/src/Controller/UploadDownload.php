@@ -6,6 +6,7 @@ namespace App\Account\Controller;
 
 use AIC\Controller\Contracts\Stream;
 use AIC\Controller\Contracts\StreamResponse;
+use AIC\Storage\Application\PrivateFiles;
 use App\Account\Service\KeptUploads;
 use InvalidArgumentException;
 use Override;
@@ -18,10 +19,10 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class UploadDownload implements Stream
 {
     /**
-     * @param KeptUploads $keptUploads The kept copies.
+     * @param PrivateFiles $privateFiles The private files, the kept copy among them.
      */
     public function __construct(
-        private KeptUploads $keptUploads,
+        private PrivateFiles $privateFiles,
     ) {
     }
 
@@ -35,6 +36,6 @@ final readonly class UploadDownload implements Stream
     #[Override]
     public function stream(ServerRequestInterface $serverRequest): StreamResponse
     {
-        return $this->keptUploads->download($serverRequest);
+        return $this->privateFiles->download(KeptUploads::PRIVATE_KEY, 'application/octet-stream', 'latest.bin', $serverRequest);
     }
 }

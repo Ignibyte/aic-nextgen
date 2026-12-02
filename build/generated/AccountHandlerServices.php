@@ -12,10 +12,7 @@ use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\OidcSignIn;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\HandlerContext;
-use AIC\Storage\Application\PrivateFiles;
-use AIC\Storage\Application\PublicFiles;
 use App\Account\Repository\UserRepository;
-use App\Account\Service\KeptUploads;
 use App\Account\Service\SignInProviders;
 use InvalidArgumentException;
 
@@ -51,17 +48,6 @@ final readonly class AccountHandlerServices
     public function authenticator(): Authenticator
     {
         return new Authenticator($this->userRepository(), new DatabasePasswordHasher($this->handlerContext->database()));
-    }
-
-    /**
-     * @return KeptUploads A new one, for the part that asked.
-     */
-    public function keptUploads(): KeptUploads
-    {
-        return new KeptUploads(
-            new PublicFiles($this->handlerContext->roots()->root()),
-            new PrivateFiles($this->handlerContext->roots()->root()),
-        );
     }
 
     /**

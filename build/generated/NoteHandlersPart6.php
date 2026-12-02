@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Clock\Application\ClockDates;
-use AIC\Clock\Application\SystemClock;
 use AIC\Container\Exception\ContainerException;
-use AIC\Entity\Application\EntityStore;
-use AIC\Entity\Application\ReportBuckets;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\StockDaysPage;
-use App\Note\Entity\NoteTypes;
-use App\Note\Repository\StockMonthRepository;
-use App\Note\Repository\StockReportRepository;
-use App\Note\Service\StockReportDay;
+use AIC\Tessera\Application\TesseraProps;
+use App\Note\Controller\StockPage;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -41,19 +36,15 @@ final readonly class NoteHandlersPart6
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $entityStore = new EntityStore($this->handlerContext->database());
-        $noteTypes = new NoteTypes();
-        $stockMonthRepository = new StockMonthRepository($entityStore, new ReportBuckets(), $noteTypes);
 
         return [
-            StockDaysPage::class => $this->handlerContext->page(
-                new StockDaysPage(
+            StockPage::class => $this->handlerContext->page(
+                new StockPage(
                     $this->handlerContext->documents(),
-                    $noteHandlerServices->stockRepository(),
-                    new StockReportRepository($entityStore, $noteTypes),
-                    $stockMonthRepository,
-                    new StockReportDay(),
-                    new ClockDates(new SystemClock()),
+                    $noteHandlerServices->stockPageView(),
+                    new FormTokens(),
+                    new RequestInputs(),
+                    new TesseraProps($this->handlerContext->envelopeCodec()),
                 ),
             ),
         ];

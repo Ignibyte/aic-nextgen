@@ -6,14 +6,11 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Form\Application\FormTokens;
+use AIC\Form\Application\PostedFields;
 use AIC\Module\Application\HandlerContext;
 use AIC\Session\Application\RequestSession;
-use App\Account\Controller\AccountPage;
 use App\Account\Controller\LoginPage;
 use App\Account\Controller\LoginPost;
-use App\Account\Controller\LogoutPost;
-use App\Account\Controller\VisitsForget;
-use App\Account\Controller\VisitsPage;
 use App\Account\Form\LoginForm;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -43,20 +40,21 @@ final readonly class AccountHandlers
         $accountHandlerServices = new AccountHandlerServices($this->handlerContext);
         $loginForm = new LoginForm();
         $requestSession = new RequestSession();
+        $formTokens = new FormTokens();
 
         return [
-            AccountPage::class => $this->handlerContext->page(
-                new AccountPage($this->handlerContext->documents(), $accountHandlerServices->authenticator()),
-                'signed-in',
+            LoginPage::class => $this->handlerContext->page(
+                new LoginPage($this->handlerContext->documents(), $loginForm, $requestSession, $formTokens),
             ),
-            LoginPage::class => $this->handlerContext->page(new LoginPage($this->handlerContext->documents(), $loginForm)),
             LoginPost::class => $this->handlerContext->page(
-                new LoginPost($this->handlerContext->documents(), $loginForm, $accountHandlerServices->authenticator()),
-            ),
-            LogoutPost::class => $this->handlerContext->page(new LogoutPost($accountHandlerServices->authenticator())),
-            VisitsForget::class => $this->handlerContext->page(new VisitsForget($requestSession)),
-            VisitsPage::class => $this->handlerContext->page(
-                new VisitsPage($this->handlerContext->documents(), $requestSession, new FormTokens()),
+                new LoginPost(
+                    $this->handlerContext->documents(),
+                    $loginForm,
+                    $accountHandlerServices->authenticator(),
+                    new PostedFields(),
+                    $requestSession,
+                    $formTokens,
+                ),
             ),
         ];
     }

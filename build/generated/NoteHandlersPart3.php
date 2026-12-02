@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Access\Application\Actors;
-use AIC\Access\Application\BearerTokens;
-use AIC\Access\Application\PostgresRoles;
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\NoteDeletePost;
-use App\Note\Form\NoteEnvelope;
-use App\Note\Policy\NotePolicy;
+use App\Note\Controller\NoteShowPage;
 use App\Note\Service\NoteRequest;
 use App\Note\Service\NoteViews;
 use InvalidArgumentException;
@@ -40,17 +37,17 @@ final readonly class NoteHandlersPart3
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $actors = new Actors(new PostgresRoles($this->handlerContext->database()), new BearerTokens($this->handlerContext->database()));
 
         return [
-            NoteDeletePost::class => $this->handlerContext->page(
-                new NoteDeletePost(
+            NoteShowPage::class => $this->handlerContext->page(
+                new NoteShowPage(
                     $noteHandlerServices->noteRepository(),
                     new NoteRequest(),
-                    new NoteViews($this->handlerContext->documents()),
-                    new NoteEnvelope($this->handlerContext->envelopeCodec()),
-                    new NotePolicy(),
-                    $actors,
+                    new NoteViews(),
+                    $noteHandlerServices->noteForms(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                    new RequestInputs(),
                 ),
             ),
         ];

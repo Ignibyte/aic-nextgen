@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Form\Application\PostedFields;
 use AIC\Module\Application\HandlerContext;
 use AIC\Queue\Application\PostgresQueue;
-use AIC\Queue\Application\QueueRecords;
 use AIC\Storage\Application\PrivateFiles;
 use App\Statement\Controller\StatementPage;
-use App\Statement\Controller\StatementPdf;
 use App\Statement\Controller\StatementPost;
-use App\Statement\Controller\StatementShowPage;
+use App\Statement\Form\StatementForm;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -36,19 +36,21 @@ final readonly class StatementHandlers
      */
     public function byId(): array
     {
-        $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
+        $statementForm = new StatementForm();
+        $formTokens = new FormTokens();
 
         return [
-            StatementPage::class => $this->handlerContext->page(new StatementPage($this->handlerContext->documents())),
-            StatementPdf::class => $this->handlerContext->stream(new StatementPdf($privateFiles)),
-            StatementPost::class => $this->handlerContext->page(
-                new StatementPost($this->handlerContext->documents(), new PostgresQueue($this->handlerContext->database()), $privateFiles),
+            StatementPage::class => $this->handlerContext->page(
+                new StatementPage($this->handlerContext->documents(), $statementForm, $formTokens),
             ),
-            StatementShowPage::class => $this->handlerContext->page(
-                new StatementShowPage(
+            StatementPost::class => $this->handlerContext->page(
+                new StatementPost(
                     $this->handlerContext->documents(),
-                    new QueueRecords($this->handlerContext->database()),
-                    $privateFiles,
+                    new PostgresQueue($this->handlerContext->database()),
+                    new PrivateFiles($this->handlerContext->roots()->root()),
+                    new PostedFields(),
+                    $statementForm,
+                    $formTokens,
                 ),
             ),
         ];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace {namespace}\Form;
 
 use AIC\Component\Application\ListQueries;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
 /**
  * Reads the query string of GET {path} into a `{stem}ListQuery`: its
@@ -29,14 +29,14 @@ final readonly class {stem}ListQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
+     * @param InputValues $inputValues The request's values.
      *
      * @return {stem}ListQuery What it asks for.
      */
-    public function query(ServerRequestInterface $serverRequest): {stem}ListQuery
+    public function query(InputValues $inputValues): {stem}ListQuery
     {
         return new {stem}ListQuery(
-            $this->listQueries->place($serverRequest, self::SORTS),
+            $this->listQueries->place($inputValues, self::SORTS),
 {reads}        );
     }
 }

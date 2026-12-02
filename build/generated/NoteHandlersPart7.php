@@ -5,15 +5,11 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Form\Application\PostedFields;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\NoteMarkListPage;
-use App\Note\Controller\NoteMarkRoundTripApi;
-use App\Note\Controller\StockCsv;
-use App\Note\Controller\StockXml;
-use App\Note\Form\StockQueries;
-use App\Note\Service\NoteMarkRoundTrip;
-use App\Note\Service\StockExport;
-use App\Note\Service\StockFeed;
+use App\Note\Controller\StockPost;
+use App\Note\Form\StockForm;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -32,26 +28,24 @@ final readonly class NoteHandlersPart7
     }
 
     /**
-     * @throws InvalidArgumentException When a called constructor or service fails.
      * @throws ContainerException       When a called constructor or service fails.
+     * @throws InvalidArgumentException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $stockQueries = new StockQueries();
-        $stockExport = new StockExport($noteHandlerServices->stockRepository(), $this->handlerContext->roots()->root());
-        $noteMarkRoundTrip = new NoteMarkRoundTrip($noteHandlerServices->noteMarkRepository());
 
         return [
-            NoteMarkListPage::class => $this->handlerContext->page(
-                new NoteMarkListPage($this->handlerContext->documents(), $noteHandlerServices->noteMarkRepository()),
-            ),
-            NoteMarkRoundTripApi::class => $this->handlerContext->api(new NoteMarkRoundTripApi($noteMarkRoundTrip)),
-            StockCsv::class => $this->handlerContext->stream(new StockCsv($stockQueries, $stockExport)),
-            StockXml::class => $this->handlerContext->api(
-                new StockXml($stockQueries, new StockFeed($noteHandlerServices->stockRepository())),
+            StockPost::class => $this->handlerContext->page(
+                new StockPost(
+                    $this->handlerContext->documents(),
+                    $noteHandlerServices->stockRepository(),
+                    new StockForm(),
+                    new PostedFields(),
+                    new FormTokens(),
+                ),
             ),
         ];
     }

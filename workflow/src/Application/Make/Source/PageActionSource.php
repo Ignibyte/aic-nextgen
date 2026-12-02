@@ -95,6 +95,9 @@ final readonly class PageActionSource
         $rows = [
             [$stem . 'Step', '$' . lcfirst($stem) . 'Step', 'Runs the action.'],
             [$stem . 'View', '$' . lcfirst($stem) . 'View', "The region's form."],
+            ['PageDocuments', '$pageDocuments', 'Makes the answer.'],
+            ['FormTokens', '$formTokens', "The form's guard fields."],
+            ['RequestInputs', '$requestInputs', "Reads the request's values."],
             ['TesseraRequests', '$tesseraRequests', 'Reads whether Tessera sent the request.'],
         ];
         return $this->docParams->lines($rows);
