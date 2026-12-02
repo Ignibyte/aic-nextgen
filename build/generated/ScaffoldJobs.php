@@ -9,7 +9,6 @@ use AIC\Clock\Application\SystemClock;
 use AIC\Controller\Contracts\Job;
 use AIC\Entity\Application\EntityStore;
 use AIC\Module\Application\ConsoleContext;
-use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
 use App\Scaffold\Job\ScaffoldDeliveryWebhookJob;
 use App\Scaffold\Job\ScaffoldHelloJob;
@@ -40,10 +39,9 @@ final readonly class ScaffoldJobs
     public function byName(): array
     {
         $entityStore = new EntityStore($this->consoleContext->database());
-        $postgresQueue = new PostgresQueue($this->consoleContext->database());
         $systemClock = new SystemClock();
         $clockDates = new ClockDates($systemClock);
-        $scaffoldShelfExportRepository = new ScaffoldShelfExportRepository($entityStore, $postgresQueue, $clockDates);
+        $scaffoldShelfExportRepository = new ScaffoldShelfExportRepository($entityStore, $clockDates);
         $privateFiles = new PrivateFiles($this->consoleContext->root());
 
         return [

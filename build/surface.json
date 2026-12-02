@@ -1461,14 +1461,6 @@
             "response": ""
         },
         {
-            "contract": "AIC\\Notification\\Contracts\\Notification",
-            "entry": false,
-            "folder": "Notification",
-            "kind": "Notification",
-            "method": "",
-            "response": ""
-        },
-        {
             "contract": "AIC\\Access\\Contracts\\Policy",
             "entry": false,
             "folder": "Policy",

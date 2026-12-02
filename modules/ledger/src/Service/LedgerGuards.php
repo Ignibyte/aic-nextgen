@@ -5,28 +5,30 @@ declare(strict_types=1);
 namespace App\Ledger\Service;
 
 use AIC\Database\Contracts\QueryException;
-use AIC\Entity\Application\EntityStore;
-use App\Ledger\Entity\LedgerTrail;
+use AIC\Entity\Application\Transactions;
+use App\Ledger\Entity\LedgerNotes;
 use App\Ledger\Repository\LedgerRepository;
 use Closure;
 use Throwable;
 
+use function array_merge;
+
 /**
- * GET /ledger/guards' work (#310): each step writes in a transaction and ends
- * with a write the database refuses, so the step rolls back and the
- * append-only table keeps nothing. The trail shows what each guard said, by
- * SQLSTATE: 23001 an append-only or final-once guard, 23514 a check, 23505 a
- * unique partial index, 428C9 a write to a generated column; and by the
- * constraint kind each database names (#384).
+ * GET /ledger/guards' work (#310): each step writes in a dry run (#388) and
+ * most end with a write the database refuses, so the append-only table keeps
+ * nothing. The lines show what each guard said, by SQLSTATE: 23001 an
+ * append-only or final-once guard, 23514 a check, 23505 a unique partial
+ * index, 428C9 a write to a generated column; and by the constraint kind each
+ * database names (#384).
  */
 final readonly class LedgerGuards
 {
     /**
-     * @param EntityStore      $entityStore      Runs each step in a transaction.
+     * @param Transactions     $transactions     Runs each step and rolls it back.
      * @param LedgerRepository $ledgerRepository Writes and reads the entries and reviews.
      */
     public function __construct(
-        private EntityStore $entityStore,
+        private Transactions $transactions,
         private LedgerRepository $ledgerRepository,
     ) {
     }
@@ -38,144 +40,174 @@ final readonly class LedgerGuards
      */
     public function body(): LedgerLines
     {
-        $ledgerTrail = new LedgerTrail();
-        $this->attempt($ledgerTrail, 'change an entry', $this->generated($ledgerTrail));
-        $this->attempt($ledgerTrail, 'delete an entry', $this->deleted());
-        $this->attempt($ledgerTrail, 'write a total', $this->written());
-        $this->attempt($ledgerTrail, 'enter no crates', $this->unchecked());
-        $this->attempt($ledgerTrail, 'change a decision', $this->decided($ledgerTrail));
-        $this->attempt($ledgerTrail, 'open a second review', $this->reopened());
-        $this->attempt($ledgerTrail, 'delete a decided review', $this->withdrawn());
-        $this->attempt($ledgerTrail, 'decide unsigned', $this->unsigned());
+        $generated = $this->transactions->dryRun($this->generated());
 
-        return new LedgerLines('steps', $ledgerTrail->lines());
+        return new LedgerLines('steps', array_merge(
+            $generated instanceof LedgerNotes ? $generated->lines : [],
+            $this->attempt('change an entry', $this->changed()),
+            $this->attempt('delete an entry', $this->deleted()),
+            $this->attempt('write a total', $this->written()),
+            $this->attempt('enter no crates', $this->unchecked()),
+            $this->attempt('decide an open review', $this->decided([])),
+            $this->attempt('change a decision', $this->decided([['decision' => 'rejected']])),
+            $this->attempt('open a second review', $this->reopened()),
+            $this->attempt('delete a decided review', $this->withdrawn()),
+            $this->attempt('decide unsigned', $this->unsigned()),
+        ));
     }
 
     /**
-     * @param LedgerTrail     $ledgerTrail The trail.
-     * @param string          $step        The step's name.
-     * @param Closure(): void $work        Its writes.
+     * @param string                 $step The step's name.
+     * @param Closure(): LedgerNotes $work Its writes.
      *
      * @throws Throwable When the work fails for a reason other than a refused write.
+     *
+     * @return list<string> The step and whether its writes were allowed or what refused them.
      */
-    private function attempt(LedgerTrail $ledgerTrail, string $step, Closure $work): void
+    private function attempt(string $step, Closure $work): array
     {
         try {
-            $this->entityStore->transaction($work);
-            $ledgerTrail->note($step, 'allowed');
+            $this->transactions->dryRun($work);
+
+            return [$step . ': allowed'];
         } catch (QueryException $queryException) {
-            $ledgerTrail->note($step, $queryException->getMessage() . ' (' . $queryException->constraintKind->name . ')');
+            return [$step . ': ' . $queryException->getMessage() . ' (' . $queryException->constraintKind->name . ')'];
         }
     }
 
     /**
-     * @param LedgerTrail $ledgerTrail The trail, for the generated columns.
-     *
-     * @return Closure(): void Writes an entry, notes its generated total and label, then changes it.
+     * @return Closure(): LedgerNotes Writes an entry and reads its generated total and label.
      */
-    private function generated(LedgerTrail $ledgerTrail): Closure
+    private function generated(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository, $ledgerTrail): void {
-            $entry = $ledgerRepository->entry([]);
-            $row = $ledgerRepository->read($entry);
-            $ledgerTrail->note('total', $row->string('total'));
-            $ledgerTrail->note('label', $row->string('label'));
+        return static function () use ($ledgerRepository): LedgerNotes {
+            $row = $ledgerRepository->read($ledgerRepository->entry([]));
 
-            $ledgerRepository->change($entry, ['quantity' => 4]);
+            return new LedgerNotes(['total: ' . $row->string('total'), 'label: ' . $row->string('label')]);
         };
     }
 
     /**
-     * @return Closure(): void Writes an entry, then deletes it.
+     * @return Closure(): LedgerNotes Writes an entry, then changes it.
+     */
+    private function changed(): Closure
+    {
+        $ledgerRepository = $this->ledgerRepository;
+
+        return static function () use ($ledgerRepository): LedgerNotes {
+            $ledgerRepository->change($ledgerRepository->entry([]), ['quantity' => 4]);
+
+            return new LedgerNotes();
+        };
+    }
+
+    /**
+     * @return Closure(): LedgerNotes Writes an entry, then deletes it.
      */
     private function deleted(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $ledgerRepository->remove($ledgerRepository->entry([]));
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @return Closure(): void Writes an entry naming its own total.
+     * @return Closure(): LedgerNotes Writes an entry naming its own total.
      */
     private function written(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $ledgerRepository->entry(['total' => '1.00']);
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @return Closure(): void Writes an entry of no crates.
+     * @return Closure(): LedgerNotes Writes an entry of no crates.
      */
     private function unchecked(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $ledgerRepository->entry(['quantity' => 0]);
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @param LedgerTrail $ledgerTrail The trail, for the first decision.
+     * @param list<array<string, string>> $changes What to decide after the first decision, in order.
      *
-     * @return Closure(): void Opens a review, decides it, then changes the decision.
+     * @return Closure(): LedgerNotes Opens a review, decides it, then makes each change.
      */
-    private function decided(LedgerTrail $ledgerTrail): Closure
+    private function decided(array $changes): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository, $ledgerTrail): void {
+        return static function () use ($ledgerRepository, $changes): LedgerNotes {
             $review = $ledgerRepository->review($ledgerRepository->entry([]), []);
             $ledgerRepository->decide($review, ['decision' => 'approved', 'reviewer' => 'Ada']);
-            $ledgerTrail->note('decide an open review', 'allowed');
-            $ledgerRepository->decide($review, ['decision' => 'rejected']);
+
+            foreach ($changes as $change) {
+                $ledgerRepository->decide($review, $change);
+            }
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @return Closure(): void Opens two reviews of one entry.
+     * @return Closure(): LedgerNotes Opens two reviews of one entry.
      */
     private function reopened(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $entry = $ledgerRepository->entry([]);
             $ledgerRepository->review($entry, []);
             $ledgerRepository->review($entry, []);
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @return Closure(): void Writes a decided review, then deletes it.
+     * @return Closure(): LedgerNotes Writes a decided review, then deletes it.
      */
     private function withdrawn(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $entry = $ledgerRepository->entry([]);
             $ledgerRepository->withdraw($ledgerRepository->review($entry, ['decision' => 'approved', 'reviewer' => 'Grace']));
+
+            return new LedgerNotes();
         };
     }
 
     /**
-     * @return Closure(): void Writes a decision with no reviewer.
+     * @return Closure(): LedgerNotes Writes a decision with no reviewer.
      */
     private function unsigned(): Closure
     {
         $ledgerRepository = $this->ledgerRepository;
 
-        return static function () use ($ledgerRepository): void {
+        return static function () use ($ledgerRepository): LedgerNotes {
             $ledgerRepository->review($ledgerRepository->entry([]), ['decision' => 'rejected']);
+
+            return new LedgerNotes();
         };
     }
 }

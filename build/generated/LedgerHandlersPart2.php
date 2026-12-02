@@ -8,6 +8,7 @@ use AIC\Cache\Application\PostgresCache;
 use AIC\Cache\Application\PostgresLocks;
 use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Application\EntityTransitions;
+use AIC\Entity\Application\Transactions;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Controller\LedgerCacheApi;
 use App\Ledger\Controller\LedgerLimitedApi;
@@ -40,9 +41,8 @@ final readonly class LedgerHandlersPart2
     public function byId(): array
     {
         $ledgerHandlerServices = new LedgerHandlerServices($this->handlerContext);
-        $entityStore = new EntityStore($this->handlerContext->database());
         $ledgerStanding = new LedgerStanding(
-            $entityStore,
+            new EntityStore($this->handlerContext->database()),
             new EntityTransitions($this->handlerContext->database()),
             $ledgerHandlerServices->ledgerHistory(),
             new LedgerTypes(),
@@ -50,7 +50,7 @@ final readonly class LedgerHandlersPart2
         $ledgerCache = new LedgerCache(
             new PostgresCache($this->handlerContext->database()),
             new PostgresLocks($this->handlerContext->database()),
-            $entityStore,
+            new Transactions($this->handlerContext->database()),
         );
 
         return [

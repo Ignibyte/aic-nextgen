@@ -57,7 +57,8 @@ final readonly class ExportSource
         $values = [
             ...$exportPlace->values(),
             'namespace' => $namespace,
-            'params' => $this->params($repository),
+            'params' => $this->params($repository, ['PrivateFiles', '$privateFiles', 'Where their files are kept.']),
+            'queueParams' => $this->params($repository, ['PostgresQueue', '$postgresQueue', 'Queues the job that writes it.']),
             'repository' => $repository,
             'repositoryVariable' => lcfirst($repository),
         ];
@@ -74,17 +75,14 @@ final readonly class ExportSource
     }
 
     /**
-     * @param string $repository The repository's class.
+     * @param string                        $repository The repository's class.
+     * @param array{string, string, string} $other      The other parameter: its class, variable and text.
      *
-     * @return string The constructor `@param` lines of a class that takes it and the private files, aligned as Pint
-     *                aligns them.
+     * @return string The constructor `@param` lines of a class that takes the repository and the other, aligned as
+     *                Pint aligns them.
      */
-    private function params(string $repository): string
+    private function params(string $repository, array $other): string
     {
-        $rows = [
-            [$repository, '$' . lcfirst($repository), 'The exports.'],
-            ['PrivateFiles', '$privateFiles', 'Where their files are kept.'],
-        ];
-        return $this->docParams->lines($rows);
+        return $this->docParams->lines([[$repository, '$' . lcfirst($repository), 'The exports.'], $other]);
     }
 }

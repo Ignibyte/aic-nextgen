@@ -9,8 +9,7 @@ use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\PostedFields;
-use AIC\Notification\Application\Notifier;
-use AIC\Notification\Contracts\Notification;
+use App\Site\Service\DemoNotices;
 use InvalidArgumentException;
 use JsonException;
 use Override;
@@ -23,11 +22,11 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class NotificationsPost implements Page
 {
     /**
-     * @param Notifier     $notifier     Queues the deliveries.
+     * @param DemoNotices  $demoNotices  Sends the notification.
      * @param PostedFields $postedFields Reads the message.
      */
     public function __construct(
-        private Notifier $notifier,
+        private DemoNotices $demoNotices,
         private PostedFields $postedFields = new PostedFields(),
     ) {
     }
@@ -44,12 +43,7 @@ final readonly class NotificationsPost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $message = $this->postedFields->value($serverRequest, 'message');
-        $body = $message === ''
-            ? 'This went out by mail and to the database.'
-            : $message;
-        $notification = new Notification(NotificationsPage::USER, 'demo@aic-nextgen.test', 'Hello from AIC', $body, '/notifications');
-        $this->notifier->send($notification, ['mail', 'database']);
+        $this->demoNotices->send($this->postedFields->value($serverRequest, 'message'));
 
         return new PageRedirect('/notifications');
     }

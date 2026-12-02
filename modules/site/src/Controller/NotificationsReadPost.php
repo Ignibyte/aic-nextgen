@@ -11,6 +11,7 @@ use AIC\Database\Contracts\QueryException;
 use AIC\Form\Application\PostedFields;
 use AIC\Notification\Application\Inbox;
 use AIC\Routing\Domain\RouteNotFoundException;
+use App\Site\Service\DemoNotices;
 use InvalidArgumentException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
@@ -50,12 +51,12 @@ final readonly class NotificationsReadPost implements Page
         $id = $this->postedFields->value($serverRequest, 'id');
 
         if ($id === '') {
-            $this->inbox->markAllRead(NotificationsPage::USER);
+            $this->inbox->markAllRead(DemoNotices::USER);
 
             return new PageRedirect('/notifications');
         }
 
-        if (!ctype_digit($id) || strlen($id) > 9 || !$this->inbox->markRead(NotificationsPage::USER, (int) $id)) {
+        if (!ctype_digit($id) || strlen($id) > 9 || !$this->inbox->markRead(DemoNotices::USER, (int) $id)) {
             throw new RouteNotFoundException('/notifications/read');
         }
 

@@ -15,8 +15,6 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
-use function count;
-use function implode;
 use function in_array;
 use function preg_match;
 use function sprintf;
@@ -37,6 +35,14 @@ final readonly class KindShapeRule implements Rule
      * The most constructor parameters a Service or Form takes.
      */
     private const int MOST = 8;
+
+    /**
+     * @param KindTypes $kindTypes Reads the classes its constructor takes.
+     */
+    public function __construct(
+        private KindTypes $kindTypes,
+    ) {
+    }
 
     /**
      * @return class-string<InClassNode> The node this rule inspects.
@@ -83,13 +89,16 @@ final readonly class KindShapeRule implements Rule
     private function broken(ClassReflection $classReflection, string $kind): array
     {
         $broken = self::modifiers($classReflection);
-        $parameters = self::parameters($classReflection);
+        $count = $this->kindTypes->parameterCount($classReflection);
 
-        if (count($parameters) > self::MOST) {
-            $broken[] = sprintf('its constructor takes %d parameters, more than %d', count($parameters), self::MOST);
+        if ($count > self::MOST) {
+            $broken[] = sprintf('its constructor takes %d parameters, more than %d', $count, self::MOST);
         }
 
-        if ($kind === 'Form' && in_array(EntityStore::class, $parameters, true)) {
+        if (
+            $kind === 'Form'
+            && in_array(EntityStore::class, $this->kindTypes->constructorClasses($classReflection), true)
+        ) {
             $broken[] = 'its constructor takes an EntityStore; persist through a Repository the controller calls';
         }
 
@@ -114,30 +123,6 @@ final readonly class KindShapeRule implements Rule
         }
 
         return $broken;
-    }
-
-    /**
-     * @param ClassReflection $classReflection The class.
-     *
-     * @return list<string> Each constructor parameter's type as a class name; empty for one that names none.
-     */
-    private static function parameters(ClassReflection $classReflection): array
-    {
-        if (!$classReflection->hasConstructor()) {
-            return [];
-        }
-
-        $names = [];
-
-        foreach ($classReflection->getConstructor()->getVariants() as $extendedParametersAcceptor) {
-            foreach ($extendedParametersAcceptor->getParameters() as $extendedParameterReflection) {
-                $names[] = implode('|', $extendedParameterReflection->getType()->getObjectClassNames());
-            }
-
-            return $names;
-        }
-
-        return $names;
     }
 
     /**

@@ -13,6 +13,7 @@ use AIC\Queue\Application\PostgresQueue;
 use App\Site\Controller\NotificationsPage;
 use App\Site\Controller\NotificationsPost;
 use App\Site\Controller\NotificationsReadPost;
+use App\Site\Service\DemoNotices;
 use App\Site\Service\InboxLines;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -44,7 +45,7 @@ final readonly class SiteHandlersPart4
             NotificationsPage::class => $this->handlerContext->page(
                 new NotificationsPage($this->handlerContext->documents(), new InboxLines($inbox), new FormTokens()),
             ),
-            NotificationsPost::class => $this->handlerContext->page(new NotificationsPost($notifier)),
+            NotificationsPost::class => $this->handlerContext->page(new NotificationsPost(new DemoNotices($notifier))),
             NotificationsReadPost::class => $this->handlerContext->page(new NotificationsReadPost($inbox)),
         ];
     }

@@ -18,6 +18,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **Plain kind contracts** (#388, epic #295): gate:8 holds a module's Repositories (`aic.repositoryShape`: what
+  the constructor takes, what a public method answers, what it makes), entity classes (`aic.entityShape`: a
+  definition or a value), theme components and layouts (`aic.componentShape`: data only) and notifications
+  (`aic.notificationPlace`: built and sent in `src/Service/`). `AIC\Entity\Application\Transactions` runs a
+  closure that answers a value (`value()`, committed; `dryRun()`, always rolled back). The Notification kind,
+  which could never match, is gone; make:export's controller queues its job.
 - **`QueryException::$constraintKind`** (#384): `ConstraintKind` names the constraint that refused a write
   (ForeignKey, Unique, Check, NotNull, Guard, None), from Postgres's SQLSTATE or SQLite's message.
 

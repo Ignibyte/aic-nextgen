@@ -53,7 +53,7 @@ final readonly class ScaffoldHandlersPart2
                 ),
             ),
             ScaffoldShelfExportPost::class => $this->handlerContext->page(
-                new ScaffoldShelfExportPost($scaffoldHandlerServices->scaffoldShelfExportRepository()),
+                new ScaffoldShelfExportPost($scaffoldHandlerServices->scaffoldShelfExportRepository(), $postgresQueue),
             ),
         ];
     }

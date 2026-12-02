@@ -8,6 +8,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Queue\Application\PostgresQueue;
 use {namespace}\Repository\{repository};
 use InvalidArgumentException;
 use JsonException;
@@ -22,10 +23,10 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class {class} implements Page
 {
     /**
-     * @param {repository} ${repositoryVariable} The exports.
-     */
+{queueParams}     */
     public function __construct(
         private {repository} ${repositoryVariable},
+        private PostgresQueue $postgresQueue,
     ) {
     }
 
@@ -41,6 +42,9 @@ final readonly class {class} implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return new PageRedirect('{path}/' . $this->{repositoryVariable}->queue());
+        $id = $this->{repositoryVariable}->add();
+        $this->postgresQueue->dispatch({repository}::JOB, ['export' => $id], 0);
+
+        return new PageRedirect('{path}/' . $id);
     }
 }

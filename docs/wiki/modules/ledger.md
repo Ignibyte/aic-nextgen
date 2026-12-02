@@ -108,7 +108,7 @@ none
 | --- | --- |
 | `App\Ledger\Entity\AssistantAnswer` | [modules/ledger/src/Entity/AssistantAnswer.php](../../../modules/ledger/src/Entity/AssistantAnswer.php) |
 | `App\Ledger\Entity\LedgerAccountStandingTransitions` | [modules/ledger/src/Entity/LedgerAccountStandingTransitions.php](../../../modules/ledger/src/Entity/LedgerAccountStandingTransitions.php) |
-| `App\Ledger\Entity\LedgerTrail` | [modules/ledger/src/Entity/LedgerTrail.php](../../../modules/ledger/src/Entity/LedgerTrail.php) |
+| `App\Ledger\Entity\LedgerNotes` | [modules/ledger/src/Entity/LedgerNotes.php](../../../modules/ledger/src/Entity/LedgerNotes.php) |
 | `App\Ledger\Entity\LedgerTypes` | [modules/ledger/src/Entity/LedgerTypes.php](../../../modules/ledger/src/Entity/LedgerTypes.php) |
 
 ### `src/Enum/`
