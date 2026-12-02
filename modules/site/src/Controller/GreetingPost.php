@@ -9,6 +9,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Contracts\SignalPatch;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
 use App\Site\Form\GreetingForm;
 use JsonException;
 use LogicException;
@@ -37,10 +38,12 @@ final readonly class GreetingPost implements Page
     /**
      * @param PageDocuments $pageDocuments The document around the page.
      * @param GreetingForm  $greetingForm  The form, shown again on an error.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form shown again.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private GreetingForm $greetingForm,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -69,7 +72,9 @@ final readonly class GreetingPost implements Page
         if ($problem !== '') {
             $reason = json_encode($problem, JSON_THROW_ON_ERROR);
 
-            return $this->pageDocuments->content([$this->greetingForm->form($serverRequest, $name, $problem)], 422, 'Greetings')
+            $form = $this->greetingForm->form($this->formTokens->guard($serverRequest), $name, $problem);
+
+            return $this->pageDocuments->content([$form], 422, 'Greetings')
                 ->withSignalPatch(new SignalPatch('page', '{"greetingProblem":' . $reason . '}'))
                 ->withSignalPatch(new SignalPatch('page', '{"greetingFirstProblem":' . $reason . '}', true));
         }

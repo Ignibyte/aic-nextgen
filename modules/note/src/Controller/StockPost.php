@@ -9,6 +9,7 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\PostedFields;
 use App\Generated\ThemeLayoutName;
 use App\Note\Form\StockEntry;
@@ -29,12 +30,14 @@ final readonly class StockPost implements Page
      * @param StockRepository $stockRepository Holds the items.
      * @param StockForm       $stockForm       The form, shown again on a refusal.
      * @param PostedFields    $postedFields    Reads the posted fields.
+     * @param FormTokens      $formTokens      The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private StockRepository $stockRepository,
         private StockForm $stockForm,
         private PostedFields $postedFields,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -59,7 +62,7 @@ final readonly class StockPost implements Page
         $problem = $stockEntry->problem();
 
         if ($problem !== '') {
-            $form = $this->stockForm->form($serverRequest, $stockEntry, $problem);
+            $form = $this->stockForm->form($this->formTokens->guard($serverRequest), $stockEntry, $problem);
 
             return $this->pageDocuments->content([new Heading('Stock'), $form], 422, 'Stock', ThemeLayoutName::Focus);
         }

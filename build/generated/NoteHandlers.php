@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\NoteCreatePost;
 use App\Note\Controller\NoteListPage;
-use App\Note\Controller\NoteShowPage;
-use App\Note\Service\NoteRequest;
 use App\Note\Service\NoteViews;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -37,18 +35,16 @@ final readonly class NoteHandlers
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $noteViews = new NoteViews($this->handlerContext->documents());
-        $noteRequest = new NoteRequest();
 
         return [
-            NoteCreatePost::class => $this->handlerContext->page(
-                new NoteCreatePost($noteHandlerServices->noteRepository(), $noteRequest, $noteViews, $noteHandlerServices->noteForms()),
-            ),
             NoteListPage::class => $this->handlerContext->page(
-                new NoteListPage($noteHandlerServices->noteRepository(), $noteViews, $noteHandlerServices->noteForms()),
-            ),
-            NoteShowPage::class => $this->handlerContext->page(
-                new NoteShowPage($noteHandlerServices->noteRepository(), $noteRequest, $noteViews, $noteHandlerServices->noteForms()),
+                new NoteListPage(
+                    $noteHandlerServices->noteRepository(),
+                    new NoteViews(),
+                    $noteHandlerServices->noteForms(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                ),
             ),
         ];
     }

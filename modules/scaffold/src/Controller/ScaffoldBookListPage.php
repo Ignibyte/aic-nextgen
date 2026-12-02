@@ -8,6 +8,7 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use App\Scaffold\Form\ScaffoldBookListQueries;
 use App\Scaffold\Service\ScaffoldBookListView;
 use InvalidArgumentException;
@@ -24,11 +25,13 @@ final readonly class ScaffoldBookListPage implements Page
      * @param PageDocuments           $pageDocuments           Makes the page.
      * @param ScaffoldBookListQueries $scaffoldBookListQueries Reads the query string.
      * @param ScaffoldBookListView    $scaffoldBookListView    Makes its components.
+     * @param RequestInputs           $requestInputs           Reads the request's values.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private ScaffoldBookListQueries $scaffoldBookListQueries,
         private ScaffoldBookListView $scaffoldBookListView,
+        private RequestInputs $requestInputs = new RequestInputs(),
     ) {
     }
 
@@ -43,7 +46,7 @@ final readonly class ScaffoldBookListPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $scaffoldBookListQuery = $this->scaffoldBookListQueries->query($serverRequest);
+        $scaffoldBookListQuery = $this->scaffoldBookListQueries->query($this->requestInputs->read($serverRequest));
 
         return $this->pageDocuments->content(
             $this->scaffoldBookListView->components($scaffoldBookListQuery),

@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
 use AIC\Session\Application\RequestSession;
-use App\Account\Controller\AuditPage;
-use App\Account\Controller\UploadDownload;
+use App\Account\Controller\AccountPage;
+use App\Account\Controller\LogoutPost;
 use App\Account\Controller\UploadsPage;
-use App\Account\Controller\UploadsPost;
+use App\Account\Controller\VisitsForget;
+use App\Account\Controller\VisitsPage;
 use App\Account\Form\UploadForm;
-use App\Account\Service\UploadRules;
+use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -30,30 +32,29 @@ final readonly class AccountHandlersPart2
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
+     * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $accountHandlerServices = new AccountHandlerServices($this->handlerContext);
+        $formTokens = new FormTokens();
         $requestSession = new RequestSession();
-        $uploadForm = new UploadForm();
 
         return [
-            AuditPage::class => $this->handlerContext->page(new AuditPage($this->handlerContext->documents()), 'account.audit'),
-            UploadDownload::class => $this->handlerContext->stream(new UploadDownload($accountHandlerServices->keptUploads())),
-            UploadsPage::class => $this->handlerContext->page(
-                new UploadsPage($this->handlerContext->documents(), $requestSession, $uploadForm),
+            AccountPage::class => $this->handlerContext->page(
+                new AccountPage($this->handlerContext->documents(), $accountHandlerServices->authenticator(), $formTokens),
+                'signed-in',
             ),
-            UploadsPost::class => $this->handlerContext->page(
-                new UploadsPost(
-                    $this->handlerContext->documents(),
-                    $requestSession,
-                    $uploadForm,
-                    (new UploadRules())->uploadCheck(),
-                    $accountHandlerServices->keptUploads(),
-                ),
+            LogoutPost::class => $this->handlerContext->page(new LogoutPost($accountHandlerServices->authenticator())),
+            UploadsPage::class => $this->handlerContext->page(
+                new UploadsPage($this->handlerContext->documents(), $requestSession, new UploadForm(), $formTokens),
+            ),
+            VisitsForget::class => $this->handlerContext->page(new VisitsForget($requestSession)),
+            VisitsPage::class => $this->handlerContext->page(
+                new VisitsPage($this->handlerContext->documents(), $requestSession, $formTokens),
             ),
         ];
     }

@@ -11,9 +11,8 @@ use AIC\Component\Domain\FileInput;
 use AIC\Component\Domain\Form;
 use AIC\Component\Domain\FormEncoding;
 use AIC\Component\Domain\FormField;
-use AIC\Form\Application\FormTokens;
+use AIC\Component\Domain\GuardFields;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * The form that uploads one file to /uploads (#44), with the reason when the
@@ -22,22 +21,14 @@ use Psr\Http\Message\ServerRequestInterface;
 final readonly class UploadForm
 {
     /**
-     * @param FormTokens $formTokens Issues the visitor's CSRF token.
-     */
-    public function __construct(
-        private FormTokens $formTokens = new FormTokens(),
-    ) {
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The request, with its session.
-     * @param string                 $error         Why the last upload was refused; empty for none.
+     * @param GuardFields $guardFields The request, with its session.
+     * @param string      $error       Why the last upload was refused; empty for none.
      *
      * @throws LogicException When the required application state is unavailable.
      *
      * @return Form The form.
      */
-    public function form(ServerRequestInterface $serverRequest, string $error): Form
+    public function form(GuardFields $guardFields, string $error): Form
     {
         $accept = 'image/png,image/jpeg,image/gif,application/pdf,text/plain';
         $alerts = $error === ''
@@ -45,6 +36,6 @@ final readonly class UploadForm
             : [new Alert(AlertSeverity::Error, $error, 'upload-error')];
         $fields = [...$alerts, new FormField('File', 'file', new FileInput('file', 'file', $accept)), new Button('Upload', 'submit', '')];
 
-        return new Form('upload-form', '/uploads', $fields, $this->formTokens->guard($serverRequest), FormEncoding::Multipart);
+        return new Form('upload-form', '/uploads', $fields, $guardFields, FormEncoding::Multipart);
     }
 }

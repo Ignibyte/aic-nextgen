@@ -9,13 +9,12 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Http\Application\RequestInputs;
 use AIC\Routing\Domain\RouteNotFoundException;
 use {namespace}\Service\{stem}DetailView;
 use InvalidArgumentException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
-
-use function is_string;
 
 /**
  * GET {route}, made by bin/aic make:detail-page (#341): one `{table}` row,
@@ -29,6 +28,7 @@ final readonly class {stem}DetailPage implements Page
         private PageDocuments $pageDocuments,
         private DetailParts $detailParts,
         private {stem}DetailView ${variable}DetailView,
+        private RequestInputs $requestInputs = new RequestInputs(),
     ) {
     }
 
@@ -44,17 +44,12 @@ final readonly class {stem}DetailPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $tab = $this->detailParts->tab($serverRequest, {stem}DetailView::TABS);
-        $id = $serverRequest->getAttribute('id');
-
-        if (!is_string($id)) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
-        }
-
-        $components = $this->{variable}DetailView->components($id, $tab);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $tab = $this->detailParts->tab($inputValues, {stem}DetailView::TABS);
+        $components = $this->{variable}DetailView->components($inputValues->route('id'), $tab);
 
         if ($components === null) {
-            throw new RouteNotFoundException($serverRequest->getUri()->getPath());
+            throw new RouteNotFoundException($inputValues->path);
         }
 
         return $this->pageDocuments->content($components, 200, '{title}');

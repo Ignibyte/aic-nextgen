@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Note\Controller;
 
-use AIC\Component\Domain\Heading;
-use AIC\Component\Domain\Paragraph;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Contracts\SignalPatch;
 use AIC\Controller\Domain\PageUnchanged;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Exception\InvalidEnvelope;
+use AIC\Http\Application\RequestInputs;
+use AIC\Tessera\Application\TesseraProps;
 use App\Generated\ThemeLayoutName;
-use App\Note\Form\StockForm;
-use App\Note\Form\StockQueries;
-use App\Note\Service\StockList;
+use App\Note\Service\StockPageView;
 use JsonException;
 use LogicException;
 use Override;
@@ -34,15 +33,17 @@ final readonly class StockPage implements Page
 {
     /**
      * @param PageDocuments $pageDocuments Makes the page.
-     * @param StockForm     $stockForm     The form.
-     * @param StockList     $stockList     The list, the component Tessera refreshes alone.
-     * @param StockQueries  $stockQueries  Reads what the list asks for.
+     * @param StockPageView $stockPageView The page's content.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
+     * @param RequestInputs $requestInputs Reads the request's values.
+     * @param TesseraProps  $tesseraProps  Reads the list's props, verified.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
-        private StockForm $stockForm,
-        private StockList $stockList,
-        private StockQueries $stockQueries,
+        private StockPageView $stockPageView,
+        private FormTokens $formTokens,
+        private RequestInputs $requestInputs,
+        private TesseraProps $tesseraProps,
     ) {
     }
 
@@ -60,42 +61,24 @@ final readonly class StockPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $stockQuery = $this->stockQueries->query($serverRequest);
-        $version = $this->stockList->version($stockQuery);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $stockQuery = $this->stockPageView->query($inputValues);
+        $version = $this->stockPageView->version($stockQuery);
 
         try {
-            if ($this->stockList->unchanged($serverRequest, $version)) {
+            if ($this->tesseraProps->unchanged($serverRequest, StockPageView::TARGET, $version)) {
                 return new PageUnchanged();
             }
 
-            $parts = $this->stockList->parts($serverRequest, $stockQuery, $version);
+            $props = $this->tesseraProps->forTarget($serverRequest, StockPageView::TARGET);
+            $guardFields = $this->formTokens->guard($serverRequest);
+            $components = $this->stockPageView->content($props, $inputValues, $stockQuery, $version, $guardFields);
         } catch (InvalidEnvelope) {
-            return $this->refused();
+            return $this->pageDocuments->content($this->stockPageView->refused(), 400, 'Stock', ThemeLayoutName::Focus);
         }
-
-        $components = [
-            new Heading('Stock'),
-            ...$parts,
-            $this->stockForm->blank($serverRequest),
-        ];
 
         return $this->pageDocuments->content($components, 200, 'Stock', ThemeLayoutName::Focus)
             ->prefetchable()
-            ->withSignalPatch(new SignalPatch(StockList::TARGET, '{"stockRefreshed":true}'));
-    }
-
-    /**
-     * @throws LogicException When a constructed value is invalid.
-     *
-     * @return PageResponse The 400 page for a list whose props were altered.
-     */
-    private function refused(): PageResponse
-    {
-        return $this->pageDocuments->content(
-            [new Paragraph('The list could not be refreshed. Reload the page.', '')],
-            400,
-            'Stock',
-            ThemeLayoutName::Focus,
-        );
+            ->withSignalPatch(new SignalPatch(StockPageView::TARGET, '{"stockRefreshed":true}'));
     }
 }

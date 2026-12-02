@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Access\Application\Actors;
+use AIC\Access\Application\BearerTokens;
+use AIC\Access\Application\PostgresRoles;
 use AIC\Container\Exception\ContainerException;
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Note\Controller\NoteTagPost;
-use App\Note\Controller\NoteTagsPage;
-use App\Note\Service\NoteTagForms;
+use App\Note\Controller\NoteDeletePost;
+use App\Note\Form\NoteEnvelope;
+use App\Note\Policy\NotePolicy;
 use App\Note\Service\NoteViews;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -37,21 +40,19 @@ final readonly class NoteHandlersPart5
     public function byId(): array
     {
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $noteTagForms = new NoteTagForms();
-        $noteViews = new NoteViews($this->handlerContext->documents());
+        $actors = new Actors(new PostgresRoles($this->handlerContext->database()), new BearerTokens($this->handlerContext->database()));
 
         return [
-            NoteTagPost::class => $this->handlerContext->page(
-                new NoteTagPost(
+            NoteDeletePost::class => $this->handlerContext->page(
+                new NoteDeletePost(
                     $noteHandlerServices->noteRepository(),
-                    $noteHandlerServices->noteTagRepository(),
-                    $noteTagForms,
-                    $noteViews,
-                    new PostedFields(),
+                    new NoteViews(),
+                    new NoteEnvelope($this->handlerContext->envelopeCodec()),
+                    new NotePolicy(),
+                    $actors,
+                    $this->handlerContext->documents(),
+                    new RequestInputs(),
                 ),
-            ),
-            NoteTagsPage::class => $this->handlerContext->page(
-                new NoteTagsPage($noteHandlerServices->noteTagRepository(), $noteTagForms, $noteViews),
             ),
         ];
     }

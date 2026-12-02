@@ -43,7 +43,7 @@ final readonly class NotificationsPage implements Page
     public function __construct(
         private PageDocuments $pageDocuments,
         private InboxLines $inboxLines,
-        private FormTokens $formTokens = new FormTokens(),
+        private FormTokens $formTokens,
     ) {
     }
 

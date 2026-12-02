@@ -6,6 +6,7 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Database\Application\DatabaseStatus;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
 use AIC\Storage\Application\PrivateFiles;
 use App\Site\Controller\HealthApi;
@@ -46,7 +47,7 @@ final readonly class SiteHandlers
                 new KeptPageDownload(new PrivateFiles($this->handlerContext->roots()->root())),
             ),
             ResourceDownload::class => $this->handlerContext->stream(
-                new ResourceDownload(new RequestedFile($this->handlerContext->roots()->root())),
+                new ResourceDownload(new RequestedFile($this->handlerContext->roots()->root()), new RequestInputs()),
             ),
             StatusApi::class => $this->handlerContext->api(
                 new StatusApi($this->handlerContext->appConfig(), $this->handlerContext->roots()->bootedAt(), $databaseStatus),

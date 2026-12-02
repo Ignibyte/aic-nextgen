@@ -5,17 +5,13 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
-use AIC\Notification\Application\Inbox;
-use AIC\Notification\Application\Notifier;
 use AIC\Queue\Application\PostgresQueue;
 use AIC\Queue\Application\QueueRecords;
 use AIC\Schedule\Application\Scheduler;
 use App\Site\Controller\JobsPage;
 use App\Site\Controller\JobsPost;
-use App\Site\Controller\NotificationsPage;
-use App\Site\Controller\NotificationsPost;
-use App\Site\Service\InboxLines;
 use App\Site\Service\QueueLines;
 use App\Site\Service\ScheduleLines;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -52,13 +48,10 @@ final readonly class SiteHandlersPart3
                     $queueLines,
                     new ScheduleLines($scheduler),
                     $this->handlerContext->roots()->schedules(),
+                    new FormTokens(),
                 ),
             ),
             JobsPost::class => $this->handlerContext->page(new JobsPost($postgresQueue)),
-            NotificationsPage::class => $this->handlerContext->page(
-                new NotificationsPage($this->handlerContext->documents(), new InboxLines(new Inbox($this->handlerContext->database()))),
-            ),
-            NotificationsPost::class => $this->handlerContext->page(new NotificationsPost(new Notifier($postgresQueue))),
         ];
     }
 }

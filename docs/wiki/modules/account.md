@@ -134,7 +134,6 @@ none
 | --- | --- |
 | `App\Account\Service\AccessRules` | [modules/account/src/Service/AccessRules.php](../../../modules/account/src/Service/AccessRules.php) |
 | `App\Account\Service\CallerBody` | [modules/account/src/Service/CallerBody.php](../../../modules/account/src/Service/CallerBody.php) |
-| `App\Account\Service\Consent` | [modules/account/src/Service/Consent.php](../../../modules/account/src/Service/Consent.php) |
 | `App\Account\Service\KeptUploads` | [modules/account/src/Service/KeptUploads.php](../../../modules/account/src/Service/KeptUploads.php) |
 | `App\Account\Service\SignInProviders` | [modules/account/src/Service/SignInProviders.php](../../../modules/account/src/Service/SignInProviders.php) |
 | `App\Account\Service\UploadRules` | [modules/account/src/Service/UploadRules.php](../../../modules/account/src/Service/UploadRules.php) |

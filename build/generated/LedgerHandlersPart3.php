@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Broadcast\Application\Broadcaster;
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
 use AIC\Entity\Application\EntityTrees;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Controller\LedgerCategoriesApi;
 use App\Ledger\Controller\LedgerFeedPage;
-use App\Ledger\Controller\LedgerFeedPost;
 use App\Ledger\Entity\LedgerTypes;
+use App\Ledger\Form\FeedForm;
 use App\Ledger\Service\LedgerCategories;
 use App\Ledger\Service\LedgerCategoryQueries;
 use App\Ledger\Service\LedgerDerivedQueries;
@@ -52,12 +52,13 @@ final readonly class LedgerHandlersPart3
             new LedgerDerivedQueries($ledgerTree),
             $ledgerTypes,
         );
-        $broadcaster = new Broadcaster($this->handlerContext->database(), $this->handlerContext->appConfig());
 
         return [
             LedgerCategoriesApi::class => $this->handlerContext->api(new LedgerCategoriesApi($ledgerCategories)),
-            LedgerFeedPage::class => $this->handlerContext->page(new LedgerFeedPage($this->handlerContext->documents()), 'ledger.feed'),
-            LedgerFeedPost::class => $this->handlerContext->page(new LedgerFeedPost($broadcaster), 'ledger.feed'),
+            LedgerFeedPage::class => $this->handlerContext->page(
+                new LedgerFeedPage($this->handlerContext->documents(), new FeedForm(), new FormTokens()),
+                'ledger.feed',
+            ),
         ];
     }
 }

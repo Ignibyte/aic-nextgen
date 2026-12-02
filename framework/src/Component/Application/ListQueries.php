@@ -7,12 +7,10 @@ namespace AIC\Component\Application;
 use AIC\Component\Domain\ListChoice;
 use AIC\Component\Domain\ListPlace;
 use AIC\Component\Domain\ListSort;
-use Psr\Http\Message\ServerRequestInterface;
+use AIC\Http\Domain\InputValues;
 
-use function array_key_exists;
 use function ctype_digit;
 use function in_array;
-use function is_string;
 use function max;
 use function str_starts_with;
 use function strlen;
@@ -37,14 +35,14 @@ final readonly class ListQueries
     private const int PAGE_DIGITS = 5;
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          The query-string name.
+     * @param InputValues $inputValues The request's values.
+     * @param string      $name        The query-string name.
      *
      * @return string The text, trimmed; empty when there is none or it is longer than 100 bytes.
      */
-    public function text(ServerRequestInterface $serverRequest, string $name): string
+    public function text(InputValues $inputValues, string $name): string
     {
-        $text = trim($this->value($serverRequest, $name));
+        $text = trim($this->value($inputValues, $name));
 
         return strlen($text) <= self::LONGEST
             ? $text
@@ -52,39 +50,39 @@ final readonly class ListQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          The query-string name.
-     * @param non-empty-list<string> $values        Every value it may take.
+     * @param InputValues            $inputValues The request's values.
+     * @param string                 $name        The query-string name.
+     * @param non-empty-list<string> $values      Every value it may take.
      *
      * @return ListChoice The value chosen, or none when the query string names none of them.
      */
-    public function choice(ServerRequestInterface $serverRequest, string $name, array $values): ListChoice
+    public function choice(InputValues $inputValues, string $name, array $values): ListChoice
     {
-        $value = $this->value($serverRequest, $name);
+        $value = $this->value($inputValues, $name);
 
         return new ListChoice(in_array($value, $values, true) ? $value : '', $values);
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with `sort` and `page`.
-     * @param non-empty-list<string> $columns       The columns it may sort by; the first is the default, ascending.
+     * @param InputValues            $inputValues The request's values, with `sort` and `page`.
+     * @param non-empty-list<string> $columns     The columns it may sort by; the first is the default, ascending.
      *
      * @return ListPlace The sort and the page asked for, each its default when the query string names no other.
      */
-    public function place(ServerRequestInterface $serverRequest, array $columns): ListPlace
+    public function place(InputValues $inputValues, array $columns): ListPlace
     {
-        return new ListPlace($this->sort($serverRequest, $columns), $this->page($serverRequest));
+        return new ListPlace($this->sort($inputValues, $columns), $this->page($inputValues));
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with `sort=<column>` or `sort=-<column>`.
-     * @param non-empty-list<string> $columns       The columns it may sort by; the first is the default, ascending.
+     * @param InputValues            $inputValues The request's values, with `sort=<column>` or `sort=-<column>`.
+     * @param non-empty-list<string> $columns     The columns it may sort by; the first is the default, ascending.
      *
      * @return ListSort The sort asked for, or the default when it names another column.
      */
-    private function sort(ServerRequestInterface $serverRequest, array $columns): ListSort
+    private function sort(InputValues $inputValues, array $columns): ListSort
     {
-        $sort = $this->value($serverRequest, 'sort');
+        $sort = $this->value($inputValues, 'sort');
         $descending = str_starts_with($sort, '-');
         $column = $descending
             ? substr($sort, 1)
@@ -96,13 +94,13 @@ final readonly class ListQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request, with `page=<n>`.
+     * @param InputValues $inputValues The request's values, with `page=<n>`.
      *
      * @return int The page asked for, from 1; 1 when it is not a number of up to five digits.
      */
-    private function page(ServerRequestInterface $serverRequest): int
+    private function page(InputValues $inputValues): int
     {
-        $page = $this->value($serverRequest, 'page');
+        $page = $this->value($inputValues, 'page');
 
         return ctype_digit($page) && strlen($page) <= self::PAGE_DIGITS
             ? max(1, (int) $page)
@@ -110,17 +108,13 @@ final readonly class ListQueries
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
-     * @param string                 $name          The query-string name.
+     * @param InputValues $inputValues The request's values.
+     * @param string      $name        The query-string name.
      *
      * @return string Its value; empty when it is missing or not text.
      */
-    private function value(ServerRequestInterface $serverRequest, string $name): string
+    private function value(InputValues $inputValues, string $name): string
     {
-        $query = $serverRequest->getQueryParams();
-
-        return array_key_exists($name, $query) && is_string($query[$name])
-            ? $query[$name]
-            : '';
+        return $inputValues->query($name);
     }
 }

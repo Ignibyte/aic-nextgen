@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Note\Controller;
 
 use AIC\Component\Domain\Heading;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Note\Form\NoteForms;
 use App\Note\Repository\NoteRepository;
 use App\Note\Service\NoteRequest;
@@ -30,12 +33,18 @@ final readonly class NoteShowPage implements Page
      * @param NoteRequest    $noteRequest    Reads the note's id.
      * @param NoteViews      $noteViews      The note pages' documents.
      * @param NoteForms      $noteForms      The note forms.
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
+     * @param PageDocuments  $pageDocuments  The document around the page.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
      */
     public function __construct(
         private NoteRepository $noteRepository,
         private NoteRequest $noteRequest,
         private NoteViews $noteViews,
         private NoteForms $noteForms,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -52,21 +61,20 @@ final readonly class NoteShowPage implements Page
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
         try {
-            $note = $this->noteRepository->find($this->noteRequest->noteId($serverRequest));
+            $note = $this->noteRepository->find($this->noteRequest->noteId($this->requestInputs->read($serverRequest)));
         } catch (EntityNotFoundException) {
-            return $this->noteViews->notFound();
+            return $this->pageDocuments->page($this->noteViews->notFound(), 404, 'Notes');
         }
 
         $path = '/notes/' . $note->id;
 
-        return $this->noteViews->page(
-            [
-                new NoteCard($note->title, $note->body, $note->createdAt),
-                new Heading('Edit'),
-                $this->noteForms->form($serverRequest, $path, $note->title, $note->body, ''),
-                $this->noteForms->deleteForm($serverRequest, $path),
-            ],
-            200,
-        );
+        $content = [
+            new NoteCard($note->title, $note->body, $note->createdAt),
+            new Heading('Edit'),
+            $this->noteForms->form($this->formTokens->guard($serverRequest), $path, $note->title, $note->body, ''),
+            $this->noteForms->deleteForm($this->formTokens->guard($serverRequest), $path),
+        ];
+
+        return $this->pageDocuments->page($this->noteViews->page($content), 200, 'Notes');
     }
 }

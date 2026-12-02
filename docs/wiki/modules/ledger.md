@@ -106,7 +106,9 @@ none
 
 | Class | File |
 | --- | --- |
+| `App\Ledger\Entity\AssistantAnswer` | [modules/ledger/src/Entity/AssistantAnswer.php](../../../modules/ledger/src/Entity/AssistantAnswer.php) |
 | `App\Ledger\Entity\LedgerAccountStandingTransitions` | [modules/ledger/src/Entity/LedgerAccountStandingTransitions.php](../../../modules/ledger/src/Entity/LedgerAccountStandingTransitions.php) |
+| `App\Ledger\Entity\LedgerTrail` | [modules/ledger/src/Entity/LedgerTrail.php](../../../modules/ledger/src/Entity/LedgerTrail.php) |
 | `App\Ledger\Entity\LedgerTypes` | [modules/ledger/src/Entity/LedgerTypes.php](../../../modules/ledger/src/Entity/LedgerTypes.php) |
 
 ### `src/Enum/`
@@ -187,7 +189,6 @@ none
 | `App\Ledger\Service\LedgerLines` | [modules/ledger/src/Service/LedgerLines.php](../../../modules/ledger/src/Service/LedgerLines.php) |
 | `App\Ledger\Service\LedgerNotices` | [modules/ledger/src/Service/LedgerNotices.php](../../../modules/ledger/src/Service/LedgerNotices.php) |
 | `App\Ledger\Service\LedgerStanding` | [modules/ledger/src/Service/LedgerStanding.php](../../../modules/ledger/src/Service/LedgerStanding.php) |
-| `App\Ledger\Service\LedgerTrail` | [modules/ledger/src/Service/LedgerTrail.php](../../../modules/ledger/src/Service/LedgerTrail.php) |
 | `App\Ledger\Service\LedgerTree` | [modules/ledger/src/Service/LedgerTree.php](../../../modules/ledger/src/Service/LedgerTree.php) |
 
 ## Uses
@@ -202,6 +203,7 @@ none
 - [AIC\Database](../../../framework/docs/systems.md#3-data)
 - [AIC\Entity](../../../framework/docs/systems.md#3-data)
 - [AIC\Form](../../../framework/docs/systems.md#8-form-security)
+- [AIC\Http](../../../framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Mcp](../../../framework/docs/systems.md#1-http-routing-and-the-kinds)
 - [AIC\Module](../../../framework/docs/systems.md#2-wiring-and-modules)
 - [AIC\Schema](../../../framework/docs/systems.md#3-data)

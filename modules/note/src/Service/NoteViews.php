@@ -8,11 +8,11 @@ use AIC\Component\Contracts\Component;
 use AIC\Component\Contracts\Region;
 use AIC\Component\Contracts\Regions;
 use AIC\Component\Domain\Badge;
+use AIC\Component\Domain\Form;
+use AIC\Component\Domain\Heading;
 use AIC\Component\Domain\KeyedComponent;
 use AIC\Component\Domain\Link;
 use AIC\Component\Domain\Paragraph;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Domain\PageDocument;
 use App\Note\Entity\Note;
 use App\Theme\Components\NoteList\NoteList;
 use InvalidArgumentException;
@@ -20,35 +20,35 @@ use InvalidArgumentException;
 use function count;
 
 /**
- * The note pages' documents: their content and the All notes link on
- * AppLayout, the 404 among them, and the list of notes. The forms are
+ * The note pages' regions: their content and the All notes link on
+ * AppLayout, the 400, 403 and 404 among them, and the list of notes; each
+ * controller wraps them in its document and status (#387). The forms are
  * NoteForms'.
  */
 final readonly class NoteViews
 {
     /**
-     * @param PageDocuments $pageDocuments The document around each page.
+     * @param list<Component> $content The `content` region's components.
+     *
+     * @throws InvalidArgumentException When a region's name is invalid.
+     *
+     * @return Regions The page's regions: its content, and the All notes link in `nav`; the controller titles it Notes.
      */
-    public function __construct(
-        private PageDocuments $pageDocuments,
-    ) {
+    public function page(array $content): Regions
+    {
+        return new Regions([new Region('content', $content), new Region('nav', [new Link('All notes', '/notes')])]);
     }
 
     /**
-     * @param list<Component> $content The `content` region's components.
-     * @param int             $status  200, 404, or 422 for a form shown again with its error.
+     * @param Form $form The note's form, shown again with its error.
      *
-     * @throws InvalidArgumentException When the status is none of these.
+     * @throws InvalidArgumentException When a region's name is invalid.
      *
-     * @return PageDocument The page, titled Notes: its content, and the All notes link in `nav`.
+     * @return Regions The edit page's regions: its heading and the form.
      */
-    public function page(array $content, int $status): PageDocument
+    public function edit(Form $form): Regions
     {
-        return $this->pageDocuments->page(
-            new Regions([new Region('content', $content), new Region('nav', [new Link('All notes', '/notes')])]),
-            $status,
-            'Notes',
-        );
+        return $this->page([new Heading('Edit'), $form]);
     }
 
     /**
@@ -68,32 +68,32 @@ final readonly class NoteViews
     }
 
     /**
-     * @throws InvalidArgumentException Never: 400 is a document status.
+     * @throws InvalidArgumentException When a region's name is invalid.
      *
-     * @return PageDocument The 400 page for a note form whose envelope was altered or names another note.
+     * @return Regions The 400 page's regions for a note form whose envelope was altered or names another note.
      */
-    public function altered(): PageDocument
+    public function altered(): Regions
     {
-        return $this->page([new Paragraph('This form was changed after it was sent. Reload the note and try again.', 'altered')], 400);
+        return $this->page([new Paragraph('This form was changed after it was sent. Reload the note and try again.', 'altered')]);
     }
 
     /**
-     * @throws InvalidArgumentException When a constructed value or argument is invalid.
+     * @throws InvalidArgumentException When a region's name is invalid.
      *
-     * @return PageDocument The 404 page for a note that does not exist.
+     * @return Regions The 404 page's regions for a note that does not exist.
      */
-    public function notFound(): PageDocument
+    public function notFound(): Regions
     {
-        return $this->page([new Paragraph('Note not found.', 'not-found')], 404);
+        return $this->page([new Paragraph('Note not found.', 'not-found')]);
     }
 
     /**
-     * @throws InvalidArgumentException When a constructed value or argument is invalid.
+     * @throws InvalidArgumentException When a region's name is invalid.
      *
-     * @return PageDocument The 403 page for a pinned note the actor may not delete (#304).
+     * @return Regions The 403 page's regions for a pinned note the actor may not delete (#304).
      */
-    public function forbidden(): PageDocument
+    public function forbidden(): Regions
     {
-        return $this->page([new Paragraph('This note is pinned: deleting it needs notes.delete-pinned.', 'forbidden')], 403);
+        return $this->page([new Paragraph('This note is pinned: deleting it needs notes.delete-pinned.', 'forbidden')]);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Ledger\Service;
 
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityStore;
+use App\Ledger\Entity\LedgerTrail;
 use App\Ledger\Repository\LedgerRepository;
 use Closure;
 use Throwable;

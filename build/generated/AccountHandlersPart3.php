@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
 use AIC\Module\Application\HandlerContext;
-use AIC\OAuth\Application\AuthorizationCodes;
-use AIC\OAuth\Application\Authorizations;
-use AIC\OAuth\Application\OAuthClients;
+use AIC\Session\Application\RequestSession;
+use AIC\Storage\Application\PrivateFiles;
+use AIC\Storage\Application\PublicFiles;
+use App\Account\Controller\AuditPage;
 use App\Account\Controller\CallerApi;
-use App\Account\Controller\OAuthAuthorizePage;
-use App\Account\Controller\OidcCallbackPage;
-use App\Account\Controller\OidcStartPost;
-use App\Account\Service\Consent;
-use InvalidArgumentException;
+use App\Account\Controller\UploadDownload;
+use App\Account\Controller\UploadsPost;
+use App\Account\Form\UploadForm;
+use App\Account\Service\KeptUploads;
+use App\Account\Service\UploadRules;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -32,28 +34,30 @@ final readonly class AccountHandlersPart3
     }
 
     /**
-     * @throws InvalidArgumentException When a called constructor or service fails.
-     * @throws ContainerException       When a called constructor or service fails.
+     * @throws ContainerException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $accountHandlerServices = new AccountHandlerServices($this->handlerContext);
-        $authorizations = new Authorizations(
-            $this->handlerContext->appConfig(),
-            new OAuthClients($this->handlerContext->database()),
-            new AuthorizationCodes($this->handlerContext->database()),
-        );
-        $consent = new Consent($this->handlerContext->documents(), $authorizations, $accountHandlerServices->actors());
+        $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
+        $keptUploads = new KeptUploads(new PublicFiles($this->handlerContext->roots()->root()), $privateFiles);
 
         return [
+            AuditPage::class => $this->handlerContext->page(new AuditPage($this->handlerContext->documents()), 'account.audit'),
             CallerApi::class => $this->handlerContext->api(new CallerApi($accountHandlerServices->actors()), 'account.caller'),
-            OAuthAuthorizePage::class => $this->handlerContext->page(new OAuthAuthorizePage($consent), 'signed-in'),
-            OidcCallbackPage::class => $this->handlerContext->page(
-                new OidcCallbackPage($accountHandlerServices->oidcSignIn(), $accountHandlerServices->authenticator()),
+            UploadDownload::class => $this->handlerContext->stream(new UploadDownload($privateFiles)),
+            UploadsPost::class => $this->handlerContext->page(
+                new UploadsPost(
+                    $this->handlerContext->documents(),
+                    new RequestSession(),
+                    new UploadForm(),
+                    (new UploadRules())->uploadCheck(),
+                    $keptUploads,
+                    new FormTokens(),
+                ),
             ),
-            OidcStartPost::class => $this->handlerContext->page(new OidcStartPost($accountHandlerServices->oidcSignIn())),
         ];
     }
 }

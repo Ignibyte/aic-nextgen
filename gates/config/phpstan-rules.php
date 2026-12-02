@@ -6,6 +6,9 @@ use Gates\PhpStan\ControllerReturnTypeRule;
 use Gates\PhpStan\HtmlConstructionRule;
 use Gates\PhpStan\HtmlMarkupCallableRule;
 use Gates\PhpStan\HtmlMarkupReadRule;
+use Gates\PhpStan\KindContractRule;
+use Gates\PhpStan\KindRuleFactory;
+use Gates\PhpStan\KindShapeRule;
 use Gates\PhpStan\ModuleSqlCallableRule;
 use Gates\PhpStan\ModuleSqlRule;
 use Gates\PhpStan\PolicyShapeRule;
@@ -29,6 +32,14 @@ foreach ([HtmlMarkupCallableRule::class, HtmlMarkupReadRule::class, ModuleSqlCal
     ];
 }
 
+// Services and Forms take values (#387): the contract rule reads the classes a type names.
+$services['aic.kindRuleFactory'] = ['class' => KindRuleFactory::class];
+$services[] = [
+    'class' => KindContractRule::class,
+    'factory' => ['@aic.kindRuleFactory', '__invoke'],
+    'tags' => ['phpstan.rules.rule'],
+];
+
 // Templates run as templates (#155): the dead-code detector learns what they read.
 $services[] = [
     'class' => TemplateUsageProvider::class,
@@ -38,6 +49,7 @@ $services[] = [
 return [
     'rules' => [
         HtmlConstructionRule::class,
+        KindShapeRule::class,
         ControllerReturnTypeRule::class,
         PolicyShapeRule::class,
         SanitizedHtmlRule::class,

@@ -7,8 +7,8 @@ namespace App\Note\Form;
 use AIC\Component\Domain\HiddenInput;
 use AIC\Form\Application\EnvelopeCodec;
 use AIC\Form\Exception\InvalidEnvelope;
+use AIC\Http\Domain\InputValues;
 use JsonException;
-use Psr\Http\Message\ServerRequestInterface;
 
 /**
  * Binds a note form to the note it was issued for (#43): the form carries a
@@ -38,15 +38,15 @@ final readonly class NoteEnvelope
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted note form.
-     * @param string                 $path          The note's path.
+     * @param InputValues $inputValues A posted note form.
+     * @param string      $path        The note's path.
      *
      * @return bool Whether its envelope is intact and names this note.
      */
-    public function matches(ServerRequestInterface $serverRequest, string $path): bool
+    public function matches(InputValues $inputValues, string $path): bool
     {
         try {
-            $values = $this->envelopeCodec->open($serverRequest);
+            $values = $this->envelopeCodec->open($inputValues);
         } catch (InvalidEnvelope) {
             return false;
         }

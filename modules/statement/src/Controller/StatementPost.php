@@ -10,6 +10,7 @@ use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
 use AIC\Form\Application\PostedFields;
 use AIC\Queue\Application\PostgresQueue;
 use AIC\Storage\Application\PrivateFiles;
@@ -35,13 +36,15 @@ final readonly class StatementPost implements Page
      * @param PrivateFiles  $privateFiles  Where the worker writes the PDF: a stale one under the new id goes (#372).
      * @param PostedFields  $postedFields  Reads the order.
      * @param StatementForm $statementForm The order form.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private PostgresQueue $postgresQueue,
         private PrivateFiles $privateFiles,
-        private PostedFields $postedFields = new PostedFields(),
-        private StatementForm $statementForm = new StatementForm(),
+        private PostedFields $postedFields,
+        private StatementForm $statementForm,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -65,7 +68,7 @@ final readonly class StatementPost implements Page
 
         if (!$statementOrder->valid()) {
             return $this->pageDocuments->content(
-                [new Heading('Statements'), $this->statementForm->form($serverRequest, $statementOrder, true)],
+                [new Heading('Statements'), $this->statementForm->form($this->formTokens->guard($serverRequest), $statementOrder, true)],
                 422,
                 'Statements',
             );

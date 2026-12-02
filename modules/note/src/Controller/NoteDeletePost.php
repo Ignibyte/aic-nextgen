@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Note\Controller;
 
 use AIC\Access\Application\Actors;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
+use AIC\Http\Application\RequestInputs;
 use App\Note\Form\NoteEnvelope;
 use App\Note\Policy\NotePolicy;
 use App\Note\Repository\NoteRepository;
-use App\Note\Service\NoteRequest;
 use App\Note\Service\NoteViews;
 use InvalidArgumentException;
 use Override;
@@ -27,19 +28,21 @@ final readonly class NoteDeletePost implements Page
 {
     /**
      * @param NoteRepository $noteRepository The notes.
-     * @param NoteRequest    $noteRequest    Reads the note's id.
      * @param NoteViews      $noteViews      The note pages' documents.
      * @param NoteEnvelope   $noteEnvelope   Checks the form was issued for this note.
      * @param NotePolicy     $notePolicy     Who may delete it.
      * @param Actors         $actors         The request's actor.
+     * @param PageDocuments  $pageDocuments  The document around the page.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
      */
     public function __construct(
         private NoteRepository $noteRepository,
-        private NoteRequest $noteRequest,
         private NoteViews $noteViews,
         private NoteEnvelope $noteEnvelope,
         private NotePolicy $notePolicy,
         private Actors $actors,
+        private PageDocuments $pageDocuments,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -55,20 +58,21 @@ final readonly class NoteDeletePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $noteId = $this->noteRequest->noteId($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $noteId = (int) $inputValues->route('id');
 
-        if (!$this->noteEnvelope->matches($serverRequest, '/notes/' . $noteId)) {
-            return $this->noteViews->altered();
+        if (!$this->noteEnvelope->matches($inputValues, '/notes/' . $noteId)) {
+            return $this->pageDocuments->page($this->noteViews->altered(), 400, 'Notes');
         }
 
         try {
             $note = $this->noteRepository->find($noteId);
         } catch (EntityNotFoundException) {
-            return $this->noteViews->notFound();
+            return $this->pageDocuments->page($this->noteViews->notFound(), 404, 'Notes');
         }
 
         if (!$this->notePolicy->delete($this->actors->actor($serverRequest), $note)->allows()) {
-            return $this->noteViews->forbidden();
+            return $this->pageDocuments->page($this->noteViews->forbidden(), 403, 'Notes');
         }
 
         $this->noteRepository->delete($noteId);

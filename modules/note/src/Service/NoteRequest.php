@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace App\Note\Service;
 
+use AIC\Http\Domain\InputValues;
 use App\Note\Form\PostedNote;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
 use function ctype_digit;
-use function is_array;
-use function is_string;
 use function preg_match;
 use function trim;
 
@@ -21,16 +18,13 @@ use function trim;
 final readonly class NoteRequest
 {
     /**
-     * @param ServerRequestInterface $serverRequest A request on `/notes/{id:int}`.
+     * @param InputValues $inputValues A request's values on `/notes/{id:int}`.
      *
      * @return int The note's id; 0, which no note has, when the attribute is missing.
      */
-    public function noteId(ServerRequestInterface $serverRequest): int
+    public function noteId(InputValues $inputValues): int
     {
-        $attributes = $serverRequest->getAttributes();
-        $attribute = array_key_exists('id', $attributes) && is_string($attributes['id'])
-            ? $attributes['id']
-            : '';
+        $attribute = $inputValues->route('id');
 
         return ctype_digit($attribute)
             ? (int) $attribute
@@ -38,29 +32,15 @@ final readonly class NoteRequest
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The posted note form.
+     * @param InputValues $inputValues The posted note form's values.
      *
      * @return PostedNote The title and the body, trimmed, and why the title is refused.
      */
-    public function posted(ServerRequestInterface $serverRequest): PostedNote
+    public function posted(InputValues $inputValues): PostedNote
     {
-        $title = $this->field($serverRequest, 'title');
+        $title = trim($inputValues->posted('title'));
 
-        return new PostedNote($title, $this->field($serverRequest, 'body'), $this->titleError($title));
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest The posted form.
-     * @param string                 $name          A field.
-     *
-     * @return string Its value, trimmed; empty when it is missing.
-     */
-    private function field(ServerRequestInterface $serverRequest, string $name): string
-    {
-        $body = $serverRequest->getParsedBody();
-        return is_array($body) && array_key_exists($name, $body) && is_string($body[$name])
-            ? trim($body[$name])
-            : '';
+        return new PostedNote($title, trim($inputValues->posted('body')), $this->titleError($title));
     }
 
     /**

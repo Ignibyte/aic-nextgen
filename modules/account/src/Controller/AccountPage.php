@@ -33,7 +33,7 @@ final readonly class AccountPage implements Page
     public function __construct(
         private PageDocuments $pageDocuments,
         private Authenticator $authenticator,
-        private FormTokens $formTokens = new FormTokens(),
+        private FormTokens $formTokens,
         private RequestSession $requestSession = new RequestSession(),
     ) {
     }

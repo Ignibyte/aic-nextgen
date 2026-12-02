@@ -9,6 +9,7 @@ use AIC\Component\Domain\CodeBlock;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Ledger\Form\SanitizeForm;
 use App\Theme\Components\Prose\ProseBuilder;
 use LogicException;
@@ -31,12 +32,14 @@ final readonly class LedgerSanitizePage implements Page
      * @param HtmlSanitizer $htmlSanitizer Makes the markup safe.
      * @param SanitizeForm  $sanitizeForm  The form.
      * @param ProseBuilder  $proseBuilder  Shows the sanitized markup.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
-        private HtmlSanitizer $htmlSanitizer = new HtmlSanitizer(),
-        private SanitizeForm $sanitizeForm = new SanitizeForm(),
-        private ProseBuilder $proseBuilder = new ProseBuilder(),
+        private HtmlSanitizer $htmlSanitizer,
+        private SanitizeForm $sanitizeForm,
+        private ProseBuilder $proseBuilder,
+        private FormTokens $formTokens,
     ) {
     }
 
@@ -60,7 +63,7 @@ final readonly class LedgerSanitizePage implements Page
         $sanitizedHtml = $this->htmlSanitizer->sanitize($html);
 
         return $this->pageDocuments->content([
-            $this->sanitizeForm->form($serverRequest, $html),
+            $this->sanitizeForm->form($this->formTokens->guard($serverRequest), $html),
             $this->proseBuilder->prose($sanitizedHtml),
             new CodeBlock($sanitizedHtml->markup),
         ], 200, 'Ledger sanitize');

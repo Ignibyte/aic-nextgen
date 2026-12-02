@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Note\Controller;
 
-use AIC\Component\Domain\Heading;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Controller\Domain\PageRedirect;
 use AIC\Database\Contracts\QueryException;
 use AIC\Entity\Application\EntityNotFoundException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Note\Form\NoteEnvelope;
 use App\Note\Form\NoteForms;
 use App\Note\Repository\NoteRepository;
@@ -33,6 +35,9 @@ final readonly class NoteUpdatePost implements Page
      * @param NoteViews      $noteViews      The note pages' documents.
      * @param NoteForms      $noteForms      The note forms.
      * @param NoteEnvelope   $noteEnvelope   Checks the form was issued for this note.
+     * @param FormTokens     $formTokens     The visitor's CSRF token, for the form.
+     * @param PageDocuments  $pageDocuments  The document around the page.
+     * @param RequestInputs  $requestInputs  Reads the request's values.
      */
     public function __construct(
         private NoteRepository $noteRepository,
@@ -40,6 +45,9 @@ final readonly class NoteUpdatePost implements Page
         private NoteViews $noteViews,
         private NoteForms $noteForms,
         private NoteEnvelope $noteEnvelope,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -55,22 +63,25 @@ final readonly class NoteUpdatePost implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $noteId = $this->noteRequest->noteId($serverRequest);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $noteId = $this->noteRequest->noteId($inputValues);
         $path = '/notes/' . $noteId;
-        $postedNote = $this->noteRequest->posted($serverRequest);
+        $postedNote = $this->noteRequest->posted($inputValues);
 
-        if (!$this->noteEnvelope->matches($serverRequest, $path)) {
-            return $this->noteViews->altered();
+        if (!$this->noteEnvelope->matches($inputValues, $path)) {
+            return $this->pageDocuments->page($this->noteViews->altered(), 400, 'Notes');
         }
 
         if ($postedNote->error !== '') {
-            return $this->noteViews->page([new Heading('Edit'), $this->noteForms->again($serverRequest, $path, $postedNote)], 422);
+            $form = $this->noteForms->again($this->formTokens->guard($serverRequest), $path, $postedNote);
+
+            return $this->pageDocuments->page($this->noteViews->edit($form), 422, 'Notes');
         }
 
         try {
             $this->noteRepository->update($noteId, $postedNote->title, $postedNote->body);
         } catch (EntityNotFoundException) {
-            return $this->noteViews->notFound();
+            return $this->pageDocuments->page($this->noteViews->notFound(), 404, 'Notes');
         }
 
         return new PageRedirect($path);

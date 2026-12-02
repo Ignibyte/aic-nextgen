@@ -45,7 +45,7 @@ final readonly class JobsPage implements Page
         private QueueLines $queueLines,
         private ScheduleLines $scheduleLines,
         private array $schedules,
-        private FormTokens $formTokens = new FormTokens(),
+        private FormTokens $formTokens,
         private JobForms $jobForms = new JobForms(),
     ) {
     }

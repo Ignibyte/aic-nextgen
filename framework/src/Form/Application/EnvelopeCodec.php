@@ -6,16 +6,13 @@ namespace AIC\Form\Application;
 
 use AIC\Component\Domain\HiddenInput;
 use AIC\Form\Exception\InvalidEnvelope;
+use AIC\Http\Domain\InputValues;
 use AIC\Secret\Application\HmacSigner;
 use AIC\Session\Domain\StringMapJson;
 use JsonException;
-use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
 use function base64_decode;
 use function base64_encode;
-use function is_array;
-use function is_string;
 use function rtrim;
 use function strpos;
 use function strtr;
@@ -70,15 +67,15 @@ final readonly class EnvelopeCodec
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest A posted form.
+     * @param InputValues $inputValues A posted form's values.
      *
      * @throws InvalidEnvelope When its envelope is missing, malformed or altered.
      *
      * @return array<string, string> The envelope's values.
      */
-    public function open(ServerRequestInterface $serverRequest): array
+    public function open(InputValues $inputValues): array
     {
-        return $this->openToken(self::envelope($serverRequest));
+        return $this->openToken($inputValues->posted(self::FIELD));
     }
 
     /**
@@ -102,18 +99,5 @@ final readonly class EnvelopeCodec
         $json = base64_decode(strtr($body, '-_', '+/'), true);
 
         return $this->stringMapJson->decode($json === false ? '' : $json);
-    }
-
-    /**
-     * @param ServerRequestInterface $serverRequest A posted form.
-     *
-     * @return string Its `aic_envelope` field; empty when absent.
-     */
-    private static function envelope(ServerRequestInterface $serverRequest): string
-    {
-        $parsed = $serverRequest->getParsedBody();
-        return is_array($parsed) && array_key_exists(self::FIELD, $parsed) && is_string($parsed[self::FIELD])
-            ? $parsed[self::FIELD]
-            : '';
     }
 }

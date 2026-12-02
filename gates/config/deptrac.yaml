@@ -215,10 +215,12 @@ deptrac:
     # AIC's own PHPStan rules (gate:8) read the contracts they police and
     # PHPStan's API, and name the one Application class each guard allows: the
     # Renderer makes an Html, Psr7ResponseWriter reads one (#99).
+    # A rule that judges PSR-7 types names them (#387, aic.kindContract).
     PhpStanRules:
       - Contracts
       - Domain
       - Application
+      - PsrVendor
       - PhpstanVendor
       - ShipmonkVendor
       - PhpParserVendor

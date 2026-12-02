@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace App\Ledger\Service;
 
-use AIC\Component\Contracts\Component;
-use AIC\Controller\Application\PageDocuments;
-use AIC\Controller\Contracts\PageResponse;
+use AIC\Access\Domain\Actor;
+use AIC\Component\Domain\GuardFields;
 use AIC\Database\Contracts\QueryException;
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Domain\InputValues;
 use AIC\Mcp\Contracts\McpArgumentException;
 use AIC\Mcp\Domain\McpProtocolException;
+use App\Ledger\Entity\AssistantAnswer;
 use App\Ledger\Form\AssistantCalls;
 use App\Ledger\Form\AssistantEnvelope;
 use App\Ledger\Form\AssistantForm;
 use App\Ledger\Form\AssistantResult;
-use InvalidArgumentException;
 use JsonException;
 use LogicException;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function ctype_digit;
 
@@ -34,72 +32,56 @@ final readonly class LedgerAssistant
     /**
      * @param AssistantCalls    $assistantCalls    The assistant and its calls.
      * @param AssistantEnvelope $assistantEnvelope The form's sealed call id.
-     * @param PageDocuments     $pageDocuments     The page.
      * @param AssistantForm     $assistantForm     The page's parts.
      * @param AssistantResult   $assistantResult   A post's answer.
-     * @param PostedFields      $postedFields      The posted fields.
      */
     public function __construct(
         private AssistantCalls $assistantCalls,
         private AssistantEnvelope $assistantEnvelope,
-        private PageDocuments $pageDocuments,
-        private AssistantForm $assistantForm = new AssistantForm(),
-        private AssistantResult $assistantResult = new AssistantResult(),
-        private PostedFields $postedFields = new PostedFields(),
+        private AssistantForm $assistantForm,
+        private AssistantResult $assistantResult,
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The GET or the POST.
+     * @param InputValues $inputValues The GET's or the POST's values.
+     * @param Actor       $actor       The assistant: the person under the ceiling (`AssistantCalls::assistant()`).
+     * @param GuardFields $guardFields The visitor's CSRF token and the honeypot, for the form.
      *
-     * @throws LogicException       When the request carries no session, or the page cannot be built.
-     * @throws QueryException       When the person, the audit or the lock cannot be read or written.
+     * @throws LogicException       When the page's parts cannot be built.
+     * @throws QueryException       When the audit or the lock cannot be read or written.
      * @throws JsonException        When the call id cannot be sealed.
      * @throws McpProtocolException When the tool failed.
      * @throws McpArgumentException When the arguments did not fit.
      *
-     * @return PageResponse The page: the tools, the form and, after a POST, the result.
+     * @return AssistantAnswer The page's parts: the tools, the form and, after a POST, the result; 422 when unfit.
      */
-    public function answer(ServerRequestInterface $serverRequest): PageResponse
+    public function answer(InputValues $inputValues, Actor $actor, GuardFields $guardFields): AssistantAnswer
     {
-        $actor = $this->assistantCalls->assistant($serverRequest);
         $tools = $this->assistantCalls->tools($actor);
         $fresh = $this->assistantEnvelope->fresh();
 
-        if ($serverRequest->getMethod() !== 'POST') {
-            return $this->page($this->assistantForm->page($serverRequest, $tools, $fresh, '100', '3', []));
+        if ($inputValues->method !== 'POST') {
+            return new AssistantAnswer($this->assistantForm->page($guardFields, $tools, $fresh, '100', '3', []), 200);
         }
 
-        $amount = $this->postedFields->value($serverRequest, 'amount');
-        $parts = $this->postedFields->value($serverRequest, 'parts');
-        $callId = $this->assistantEnvelope->callId($serverRequest);
+        $amount = $inputValues->posted('amount');
+        $parts = $inputValues->posted('parts');
+        $callId = $this->assistantEnvelope->callId($inputValues);
 
         if (!ctype_digit($amount) || !ctype_digit($parts) || $callId === '') {
             $unfit = $this->assistantResult->unfit();
 
-            return $this->page($this->assistantForm->page($serverRequest, $tools, $fresh, $amount, $parts, $unfit), 422);
+            return new AssistantAnswer($this->assistantForm->page($guardFields, $tools, $fresh, $amount, $parts, $unfit), 422);
         }
 
-        $capabilityResult = $this->assistantCalls->split($serverRequest, $actor, $callId);
+        $capabilityResult = $this->assistantCalls->split($inputValues, $actor, $callId);
         $same = $this->assistantEnvelope->sealed($callId);
-        $result = $this->assistantResult->shown($serverRequest, $capabilityResult, $same, $amount, $parts);
+        $result = $this->assistantResult->shown($guardFields, $capabilityResult, $same, $amount, $parts);
         $next = $capabilityResult->dryRun
             ? $same
             : $fresh;
 
-        return $this->page($this->assistantForm->page($serverRequest, $tools, $next, $amount, $parts, $result));
-    }
-
-    /**
-     * @param list<Component> $components The page's parts.
-     * @param int             $status     The status.
-     *
-     * @throws InvalidArgumentException When the page cannot be built.
-     *
-     * @return PageResponse The page.
-     */
-    private function page(array $components, int $status = 200): PageResponse
-    {
-        return $this->pageDocuments->content($components, $status, 'Ledger assistant');
+        return new AssistantAnswer($this->assistantForm->page($guardFields, $tools, $next, $amount, $parts, $result), 200);
     }
 }

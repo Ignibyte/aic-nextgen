@@ -8,6 +8,7 @@ use AIC\Config\Domain\AppConfig;
 use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
+use AIC\Form\Application\FormTokens;
 use App\Site\Form\GreetingForm;
 use App\Theme\Components\Home\Home;
 use App\Theme\Components\Home\HomeDemo;
@@ -59,12 +60,14 @@ final readonly class HomePage implements Page
     /**
      * @param PageDocuments $pageDocuments The document around the page.
      * @param GreetingForm  $greetingForm  The form posting a name to /hello.
+     * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
      * @param AppConfig     $appConfig     The app's settings.
      * @param string        $bootedAt      When the app booted to serve this request, ISO 8601 in UTC.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
         private GreetingForm $greetingForm,
+        private FormTokens $formTokens,
         private AppConfig $appConfig,
         private string $bootedAt,
     ) {
@@ -96,7 +99,7 @@ final readonly class HomePage implements Page
         $pairs = array_map(urldecode(...), $query === '' ? [] : explode('&', $query));
 
         return $this->pageDocuments->content(
-            [new Home($demos, $facts, $pairs, $this->greetingForm->form($serverRequest, '', ''))],
+            [new Home($demos, $facts, $pairs, $this->greetingForm->form($this->formTokens->guard($serverRequest), '', ''))],
             200,
             'Home',
         );

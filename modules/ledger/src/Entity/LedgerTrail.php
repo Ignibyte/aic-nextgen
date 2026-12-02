@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Ledger\Service;
+namespace App\Ledger\Entity;
 
 /**
  * What GET /ledger/guards saw, step by step (#310). Each step's writes are

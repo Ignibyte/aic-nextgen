@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Ledger\Controller;
 
+use AIC\Access\Application\Actors;
+use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Database\Contracts\QueryException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Mcp\Contracts\McpArgumentException;
 use AIC\Mcp\Domain\McpProtocolException;
+use App\Ledger\Form\AssistantCalls;
 use App\Ledger\Service\LedgerAssistant;
 use JsonException;
 use LogicException;
@@ -24,9 +29,19 @@ final readonly class LedgerAssistantPage implements Page
 {
     /**
      * @param LedgerAssistant $ledgerAssistant The assistant.
+     * @param AssistantCalls  $assistantCalls  Puts the person under the assistant's ceiling.
+     * @param Actors          $actors          The person.
+     * @param RequestInputs   $requestInputs   Reads the request's values.
+     * @param FormTokens      $formTokens      The visitor's CSRF token, for the form.
+     * @param PageDocuments   $pageDocuments   The page.
      */
     public function __construct(
         private LedgerAssistant $ledgerAssistant,
+        private AssistantCalls $assistantCalls,
+        private Actors $actors,
+        private RequestInputs $requestInputs,
+        private FormTokens $formTokens,
+        private PageDocuments $pageDocuments,
     ) {
     }
 
@@ -44,6 +59,10 @@ final readonly class LedgerAssistantPage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        return $this->ledgerAssistant->answer($serverRequest);
+        $assistant = $this->assistantCalls->assistant($this->actors->actor($serverRequest));
+        $guardFields = $this->formTokens->guard($serverRequest);
+        $answer = $this->ledgerAssistant->answer($this->requestInputs->read($serverRequest), $assistant, $guardFields);
+
+        return $this->pageDocuments->content($answer->components, $answer->status, 'Ledger assistant');
     }
 }

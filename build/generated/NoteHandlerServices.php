@@ -9,10 +9,15 @@ use AIC\Module\Application\HandlerContext;
 use App\Note\Entity\NoteTypes;
 use App\Note\Form\NoteEnvelope;
 use App\Note\Form\NoteForms;
+use App\Note\Form\StockForm;
+use App\Note\Form\StockQueries;
 use App\Note\Repository\NoteMarkRepository;
 use App\Note\Repository\NoteRepository;
 use App\Note\Repository\NoteTagRepository;
 use App\Note\Repository\StockRepository;
+use App\Note\Service\StockList;
+use App\Note\Service\StockListLinks;
+use App\Note\Service\StockPageView;
 use InvalidArgumentException;
 
 /**
@@ -73,5 +78,25 @@ final readonly class NoteHandlerServices
     public function noteMarkRepository(): NoteMarkRepository
     {
         return new NoteMarkRepository(new EntityStore($this->handlerContext->database()));
+    }
+
+    /**
+     * @throws InvalidArgumentException When a called constructor or service fails.
+     *
+     * @return StockList A new one, for the part that asked.
+     */
+    public function stockList(): StockList
+    {
+        return new StockList($this->handlerContext->envelopeCodec(), $this->stockRepository(), new StockListLinks());
+    }
+
+    /**
+     * @throws InvalidArgumentException When a called constructor or service fails.
+     *
+     * @return StockPageView A new one, for the part that asked.
+     */
+    public function stockPageView(): StockPageView
+    {
+        return new StockPageView($this->stockList(), new StockForm(), new StockQueries());
     }
 }

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Ledger\Form;
 
-use AIC\Access\Application\Actors;
 use AIC\Access\Domain\Actor;
 use AIC\Database\Contracts\QueryException;
-use AIC\Form\Application\PostedFields;
+use AIC\Http\Domain\InputValues;
 use AIC\Mcp\Application\Capabilities;
 use AIC\Mcp\Contracts\McpArgumentException;
 use AIC\Mcp\Domain\CapabilityCall;
@@ -15,7 +14,6 @@ use AIC\Mcp\Domain\CapabilityResult;
 use AIC\Mcp\Domain\McpProtocolException;
 use AIC\Mcp\Domain\McpToolInfo;
 use App\Generated\LedgerMcp;
-use Psr\Http\Message\ServerRequestInterface;
 
 use function json_encode;
 
@@ -39,27 +37,21 @@ final readonly class AssistantCalls
     /**
      * @param Capabilities $capabilities The registry.
      * @param LedgerMcp    $ledgerMcp    The ledger's catalog.
-     * @param Actors       $actors       The person.
-     * @param PostedFields $postedFields The posted fields.
      */
     public function __construct(
         private Capabilities $capabilities,
         private LedgerMcp $ledgerMcp,
-        private Actors $actors,
-        private PostedFields $postedFields = new PostedFields(),
     ) {
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The request.
-     *
-     * @throws QueryException When the person's roles cannot be read.
+     * @param Actor $actor The signed-in person.
      *
      * @return Actor The assistant: the person, under the ceiling.
      */
-    public function assistant(ServerRequestInterface $serverRequest): Actor
+    public function assistant(Actor $actor): Actor
     {
-        return $this->actors->actor($serverRequest)->within(self::CEILING, self::CLIENT);
+        return $actor->within(self::CEILING, self::CLIENT);
     }
 
     /**
@@ -73,9 +65,9 @@ final readonly class AssistantCalls
     }
 
     /**
-     * @param ServerRequestInterface $serverRequest The POST, its amount and parts whole numbers.
-     * @param Actor                  $actor         The assistant.
-     * @param string                 $callId        The call id the form carried.
+     * @param InputValues $inputValues The POST's values, its amount and parts whole numbers.
+     * @param Actor       $actor       The assistant.
+     * @param string      $callId      The call id the form carried.
      *
      * @throws QueryException       When the audit or the lock fails.
      * @throws McpProtocolException When the tool failed.
@@ -83,13 +75,13 @@ final readonly class AssistantCalls
      *
      * @return CapabilityResult What the call answered, dry when the box was ticked.
      */
-    public function split(ServerRequestInterface $serverRequest, Actor $actor, string $callId): CapabilityResult
+    public function split(InputValues $inputValues, Actor $actor, string $callId): CapabilityResult
     {
         $arguments = (string) json_encode([
-            'amount' => (int) $this->postedFields->value($serverRequest, 'amount'),
-            'parts' => (int) $this->postedFields->value($serverRequest, 'parts'),
+            'amount' => (int) $inputValues->posted('amount'),
+            'parts' => (int) $inputValues->posted('parts'),
         ]);
-        $capabilityCall = new CapabilityCall('ledger.split', $arguments, $callId, $this->postedFields->value($serverRequest, 'dry') !== '');
+        $capabilityCall = new CapabilityCall('ledger.split', $arguments, $callId, $inputValues->posted('dry') !== '');
 
         return $this->capabilities->call($this->ledgerMcp->catalog(), $capabilityCall, $actor);
     }
