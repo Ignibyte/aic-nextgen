@@ -92,6 +92,24 @@ Judge: a manifest row with no change behind it; a change that does more than its
 says; an entry point that works differently from its row (another module, kind or name). MEDIUM;
 HIGH when the change does work the spec does not ask for.
 
+## A10 — Plain kinds keep their contracts
+
+The gates hold: a Service or Form takes and answers no request, response or `PageDocuments`, is
+final and readonly with at most 8 constructor parameters, and a Form takes no `EntityStore` (#387);
+a Repository takes only the entity layer, the clock, the row readers, entity classes and
+repositories, answers scalars, arrays, rows or entity classes and makes only entity values and
+exceptions; an entity class is a definition or a value; a theme component is data; a notification is
+built and sent in a Service (#388).
+
+Judge what no rule reads: a Form that persists, queues or sends through a collaborator (a
+Repository's `create`, `update`, `delete` or `save`, a queue's `dispatch`); a Service that reaches
+the store itself (a method call on `EntityStore`, a `Row` it maps) where a Repository should; a
+Repository whose work is not reading and writing (building view data, deciding a page's status); a
+value method that reads anything but its own properties and arguments (a clock, a lookup, a file);
+and a Service, Form, Repository or value written by hand where `make:service`, `make:form`,
+`make:repository` or `make:value` (#389) would have scaffolded it. HIGH for a Form that persists;
+MEDIUM otherwise.
+
 ## L1 — Dead code
 
 Judge: code the change adds that nothing calls, a parameter nothing reads, a branch that cannot
