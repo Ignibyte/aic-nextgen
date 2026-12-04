@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.10 — 2026-12-04
+
 ### Fixed
 
 - gate:23's SQLite pass runs on its own stored files (#397): it moves `var/storage` aside, runs on an empty one
