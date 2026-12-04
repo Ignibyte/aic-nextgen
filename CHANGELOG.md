@@ -4,6 +4,14 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.7 — 2026-12-03
+
+### Changed
+
+- **An app's gates install the compiler release `aic-v0.27.10-2`** (#391): the fork's string bitwise operators and
+  constant-array merge carries, which #376's PBKDF2 and #378 need. Under `aic-v0.27.10-1` an app's site did not
+  compile (`Pbkdf2PasswordHasher`: bitwise operators on strings).
+
 ### Changed
 
 - **Services and Forms take values** (#387, epic #295). A controller reads the request once into
