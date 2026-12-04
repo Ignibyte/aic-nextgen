@@ -7,5 +7,5 @@
 #
 # A target with no line here is told to build the fork from source. Moving the pin is
 # an AIC change: run AIC's gates with the new release first, then change these lines.
-release aic-v0.27.10-1
-x86_64-unknown-linux-gnu 46be25bd23ad3c04b3c42c9472c1062fbb09319e9a3342782f76785ac706e79f
+release aic-v0.27.10-2
+x86_64-unknown-linux-gnu e79a623cf126334d78f91c55c99cdf70c56ba182e3eb689f308ebfe52a7c2eb0
