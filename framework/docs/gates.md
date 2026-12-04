@@ -28,7 +28,7 @@ in each site's answers before they are compared (#178); when it ends in a number
 one of the site's record ids. The two answers may then differ at a number written after a `-` or a
 `=` (`notification-12`, `?after=12`) only where the PHP answer has one of its ids and the compiled
 answer one of its own, every other byte equal (#217): a small id never masks `utf-8` or
-`initial-scale=1` on one side. A time to the minute reads `<time>` (#214). Two bodies that are byte-identical as sent are never a difference, so no
+`initial-scale=1` on one side. A time to the minute reads `<time>` (#214), with a space or ISO's `T` before the hour (#395). Two bodies that are byte-identical as sent are never a difference, so no
 mask applies to them: a static script holding `=500` stays alike when one pass captured id 500 (#236). A record no Location names (a form that
 answers in place) is reached through a list instead: a step with `"capture": "/app/leads/"` keeps the
 first link in its answer under that prefix as `{note}` (#200). `{location}` is the path and query of the last
@@ -98,7 +98,10 @@ step `postgres` names, a list of the step names that need a form only Postgres h
 Its kept looks skip each spec `postgresLooks` covers (#379), a list of spec paths or folder prefixes (`tests/browser/`
 for all of them), for looks that set up or read rows in Postgres's SQL; the Postgres pass runs them. The two
 sites link their own SQLite libraries, so the comparer masks the version. Steps on a fresh database read only
-what earlier steps made, so a step or a look never reads a row only a long-lived database holds.
+what earlier steps made, so a step or a look never reads a row only a long-lived database holds. gate:23 sends
+every step to the PHP site and then every step to the compiled site, so on SQLite it copies the migrated file, the
+gate user in it, before the PHP run and puts it back before the compiled run (#395): both runs start on one file. A
+Postgres database is shared and already in steady state, so that pass copies nothing.
 
 `config/native-site.json` may also hold `sockets`, WebSocket conversations (#32). gate:23 then
 compiles the socket server (`bootstrap/socket.php` over the site's bundle) into

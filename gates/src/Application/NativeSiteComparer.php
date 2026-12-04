@@ -13,6 +13,7 @@ use Gates\Domain\NativeSiteCaptures;
 use Gates\Domain\NativeSiteSession;
 use Gates\Domain\NativeSiteSetup;
 use Gates\Domain\NativeSiteStep;
+use RuntimeException;
 
 use function array_keys;
 use function array_map;
@@ -34,14 +35,16 @@ use const PHP_URL_PATH;
 final readonly class NativeSiteComparer
 {
     /**
-     * @param HttpClient        $httpClient        Sends the requests.
-     * @param NativeSiteAnchors $nativeSiteAnchors Resolves a step's `@NAME` targets from the site's page (#188).
-     * @param GateConsole       $gateConsole       Runs a step's app commands before it is sent (#209, #210).
+     * @param HttpClient            $httpClient            Sends the requests.
+     * @param NativeSiteAnchors     $nativeSiteAnchors     Resolves a step's `@NAME` targets from the site's page (#188).
+     * @param GateConsole           $gateConsole           Runs a step's app commands before it is sent (#209, #210).
+     * @param NativeSiteSqliteStart $nativeSiteSqliteStart Starts both runs on the same SQLite file (#395).
      */
     public function __construct(
         private HttpClient $httpClient,
         private NativeSiteAnchors $nativeSiteAnchors,
         private GateConsole $gateConsole,
+        private NativeSiteSqliteStart $nativeSiteSqliteStart = new NativeSiteSqliteStart(),
     ) {
     }
 
@@ -52,7 +55,11 @@ final readonly class NativeSiteComparer
      * @param string                $root            The app's root.
      * @param array<string, string> $env             The sites' environment.
      *
-     * @return array{list<NativeSiteAnswer>, list<NativeSiteAnswer>} PHP's answers, then the compiled site's (#234).
+     * @throws RuntimeException When the SQLite pass cannot copy its starting file, or put it back before the
+     *                          compiled run (#395).
+     *
+     * @return array{list<NativeSiteAnswer>, list<NativeSiteAnswer>} PHP's answers, then the compiled site's (#234):
+     *                                                               both runs start on one SQLite file (#395).
      */
     public function both(
         NativeSiteSetup $nativeSiteSetup,
@@ -61,10 +68,14 @@ final readonly class NativeSiteComparer
         string $root,
         array $env,
     ): array {
-        return [
-            $this->run('http://127.0.0.1:' . $nativeSiteSetup->phpPort, $steps, $password, $root, $env),
-            $this->run('http://127.0.0.1:' . $nativeSiteSetup->nativePort, $steps, $password, $root, $env),
-        ];
+        $start = $this->nativeSiteSqliteStart->keep($env);
+        $php = $this->run('http://127.0.0.1:' . $nativeSiteSetup->phpPort, $steps, $password, $root, $env);
+
+        if (!$this->nativeSiteSqliteStart->restore($env, $start)) {
+            throw new RuntimeException('gate:23 — the SQLite pass could not restore its starting file from ' . $start . '.');
+        }
+
+        return [$php, $this->run('http://127.0.0.1:' . $nativeSiteSetup->nativePort, $steps, $password, $root, $env)];
     }
 
     /**

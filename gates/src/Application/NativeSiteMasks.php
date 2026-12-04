@@ -37,7 +37,7 @@ final readonly class NativeSiteMasks
         '/name="tessera-csrf-token" content="[0-9a-f]{64}"/' => 'name="tessera-csrf-token" content="<token>"',
         '/SQLite \\d+\\.\\d+\\.\\d+/' => 'SQLite <version>',
         '/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z/' => '<time>',
-        '/\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}( [A-Z]{2,5}|[+-]\\d{2}(:\\d{2})?)?(?![\\d:])/' => '<time>',
+        '/\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}( [A-Z]{2,5}|[+-]\\d{2}(:\\d{2})?)?(?![\\d:])/' => '<time>',
         '/\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?[+-]\\d{2}(:\\d{2})?/' => '<time>',
     ];
 

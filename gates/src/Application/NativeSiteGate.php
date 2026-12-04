@@ -181,6 +181,8 @@ final readonly class NativeSiteGate
      * @param resource             $stdout          Stream the summary is written to.
      * @param resource             $stderr          Stream failures are written to.
      *
+     * @throws RuntimeException When the SQLite pass cannot start both runs on one file (#395).
+     *
      * @return int The exit code.
      */
     private function compare(
