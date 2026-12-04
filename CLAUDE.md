@@ -237,6 +237,7 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
 #362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
 `OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
+#390: the seeker's checklist item A10 judges what #387's and #388's rules cannot read of the plain kinds (a Form that persists, a Service on the store, a hand-written class a make would write); epic #295 is done.
 #389: `make:service`, `make:form`, `make:repository` and `make:value` (`--fields=<name>:<type>`) write the plain kinds to those contracts; gate:31 runs 43 make lines.
 #388: gate:8 `aic.repositoryShape`, `aic.entityShape`, `aic.componentShape`, `aic.notificationPlace` hold Repositories, entity classes, theme components and notifications; `Transactions::value()|dryRun()` answer a closure's object.
 #387: Services and Forms take values (`RequestInputs::read()` → `InputValues`); gate:8 `aic.kindContract`/`aic.kindShape` hold `src/Service/` and `src/Form/`; the controller owns the request and its response.
