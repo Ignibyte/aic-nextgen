@@ -17,18 +17,28 @@ use function unlink;
  * (#372) the compiled run would start on what the PHP run wrote. A Postgres
  * database is shared and already in steady state; a SQLite file is copied
  * before the PHP run and put back before the compiled run, so both start alike,
- * keeping the profiles the PHP run wrote for the profiled pass to read.
+ * keeping the profiles the PHP run wrote for the profiled pass to read. The
+ * pass's stored files go back with it (#397).
  */
 final readonly class NativeSiteSqliteStart
 {
     /**
-     * @param array<string, string> $env The sites' environment.
+     * @param NativeSiteSqliteStorage $nativeSiteSqliteStorage The pass's stored files.
+     */
+    public function __construct(
+        private NativeSiteSqliteStorage $nativeSiteSqliteStorage,
+    ) {
+    }
+
+    /**
+     * @param array<string, string> $env  The sites' environment.
+     * @param string                $root The app's root, whose stored files are kept too.
      *
-     * @throws PDOException When the file cannot be read or the copy written.
+     * @throws PDOException When the file cannot be read or a copy written.
      *
      * @return string The copy of the file both runs start from; empty when the sites run on Postgres.
      */
-    public function keep(array $env): string
+    public function keep(array $env, string $root): string
     {
         $path = self::path($env);
 
@@ -39,24 +49,33 @@ final readonly class NativeSiteSqliteStart
         $copy = $path . '.start';
         self::copied($path, $copy);
 
+        if (!$this->nativeSiteSqliteStorage->keep($root, $copy . '-storage')) {
+            throw new PDOException('gate:23 could not copy ' . $root . NativeSiteSqliteStorage::STORAGE . '.');
+        }
+
         return $copy;
     }
 
     /**
      * @param array<string, string> $env  The sites' environment.
+     * @param string                $root The app's root, whose stored files go back too.
      * @param string                $copy The copy `keep()` made; empty when there is none.
      *
      * @throws PDOException When a file cannot be read or written.
      *
-     * @return bool Whether the file is as the copy left it, with the profiles the PHP run kept (#234), which the
-     *              profiled pass reads after both runs; true with no copy to put back.
+     * @return bool Whether the file and the stored files are as the copy left them, with the profiles the PHP run
+     *              kept (#234), which the profiled pass reads after both runs; true with no copy to put back.
      */
-    public function restore(array $env, string $copy): bool
+    public function restore(array $env, string $root, string $copy): bool
     {
         $path = self::path($env);
 
         if ($copy === '' || $path === '') {
             return true;
+        }
+
+        if (!$this->nativeSiteSqliteStorage->restore($root, $copy . '-storage')) {
+            return false;
         }
 
         $ran = $path . '.ran';

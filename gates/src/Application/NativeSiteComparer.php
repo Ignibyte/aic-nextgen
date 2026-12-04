@@ -44,7 +44,7 @@ final readonly class NativeSiteComparer
         private HttpClient $httpClient,
         private NativeSiteAnchors $nativeSiteAnchors,
         private GateConsole $gateConsole,
-        private NativeSiteSqliteStart $nativeSiteSqliteStart = new NativeSiteSqliteStart(),
+        private NativeSiteSqliteStart $nativeSiteSqliteStart,
     ) {
     }
 
@@ -59,7 +59,7 @@ final readonly class NativeSiteComparer
      *                          compiled run (#395).
      *
      * @return array{list<NativeSiteAnswer>, list<NativeSiteAnswer>} PHP's answers, then the compiled site's (#234):
-     *                                                               both runs start on one SQLite file (#395).
+     *                                                               both runs start on one SQLite file and its stored files (#395, #397).
      */
     public function both(
         NativeSiteSetup $nativeSiteSetup,
@@ -68,10 +68,10 @@ final readonly class NativeSiteComparer
         string $root,
         array $env,
     ): array {
-        $start = $this->nativeSiteSqliteStart->keep($env);
+        $start = $this->nativeSiteSqliteStart->keep($env, $root);
         $php = $this->run('http://127.0.0.1:' . $nativeSiteSetup->phpPort, $steps, $password, $root, $env);
 
-        if (!$this->nativeSiteSqliteStart->restore($env, $start)) {
+        if (!$this->nativeSiteSqliteStart->restore($env, $root, $start)) {
             throw new RuntimeException('gate:23 — the SQLite pass could not restore its starting file from ' . $start . '.');
         }
 

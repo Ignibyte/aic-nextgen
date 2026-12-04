@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- gate:23's SQLite pass runs on its own stored files (#397): it moves `var/storage` aside, runs on an empty one
+  that is reset between its PHP and compiled runs with the database file, and gives the app's files back after it.
+  A fresh SQLite file hands out the same ids every run, so a file stored by id crossed runs.
+
 ## 0.1.9 — 2026-12-04
 
 ### Fixed
