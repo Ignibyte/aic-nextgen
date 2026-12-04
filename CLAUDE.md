@@ -237,6 +237,7 @@ gates 2 to 4, 16, 21 or 23; Deptrac's `Worker` layer and a phpat rule keep it to
 queue); the build writes `workers/<w>/src/Generated/<W>Jobs.php`; gate:23's `"work": "<worker>"`; the fixture `workers/report/` and `statement`.
 #362: `RelatedValue` (a relation's Count, Sum, Minimum or Maximum over rows meeting conditions) in `withColumns()`, and
 `OwnerCondition` (a related field against the owner's column) in relation conditions; `Comparison::GreaterThan`.
+#393: `AIC\Entity\Application\RequestRow`, the one mutable holder a readonly Repository may keep: a row a request reads once, shared through a plugin (built once per request); the ledger's `LedgerLatest` and `/ledger/once`.
 #392: a module's exported composite services (an exported class, a class bound to an exported interface, the factory of an exported product) are built once in a generated `<M>Exports`, whose methods take the roots they read; every module that takes one calls it, so gate:14 finds no cross-module clone in `build/generated/`.
 #390: the seeker's checklist item A10 judges what #387's and #388's rules cannot read of the plain kinds (a Form that persists, a Service on the store, a hand-written class a make would write); epic #295 is done.
 #389: `make:service`, `make:form`, `make:repository` and `make:value` (`--fields=<name>:<type>`) write the plain kinds to those contracts; gate:31 runs 43 make lines.

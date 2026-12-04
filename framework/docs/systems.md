@@ -160,6 +160,13 @@ The development engine and its guard are described in [workflow.md](workflow.md)
     failure. On SQLite a numeric column is TEXT, so `integer()` and `decimal()` render cast to INTEGER and
     NUMERIC and a check compares them as numbers (#386).
     A loop check or a denormalization belongs in a repository, inside `EntityStore::transaction()`.
+  - A row a request reads once (#393): `AIC\Entity\Application\RequestRow` is the one mutable holder a
+    readonly Repository may keep (`held()`, `row()`, `hold(?Row)`). Every request runs in fresh PHP state, so
+    it lives no longer than the request. It is shared by sharing its owner: a handler's services are built per
+    handler, but a plugin is built once per request by its provider, so a plugin that holds a `RequestRow`
+    through a constructor default (`= new RequestRow()`) serves a layout and a page from one read. It never
+    refreshes: a row written later in the request is the caller's to read again. The ledger's `LedgerLatest`
+    plugin and `/ledger/once` show it.
 - `AIC\Entity`: tables as entity types with typed fields (Text, Date, Numeric, Boolean, Integer,
   Reference, Uuid, Json, Choice, Timestamp, and the CreatedAt and UpdatedAt stamps the database
   sets), each nullable or not, keyed by an integer or, with `keyType: FieldType::Uuid`, a uuid. A
