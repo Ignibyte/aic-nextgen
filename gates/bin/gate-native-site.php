@@ -19,6 +19,8 @@ use Gates\Application\NativeSiteServe;
 use Gates\Application\NativeSiteSites;
 use Gates\Application\NativeSiteSocketPass;
 use Gates\Application\NativeSiteSqlitePass;
+use Gates\Application\NativeSiteSqliteStart;
+use Gates\Application\NativeSiteSqliteStorage;
 use Gates\Application\NativeToolchain;
 use Gates\Infrastructure\ElephcLocation;
 use Gates\Infrastructure\GatesPackage;
@@ -72,6 +74,7 @@ if (($arguments[1] ?? '') !== 'serve') {
         new StreamHttpClient(),
         new NativeSiteAnchors(new StreamHttpClient()),
         new GateConsole($processRunner, $toolchain->phpPath()),
+        new NativeSiteSqliteStart(new NativeSiteSqliteStorage($processRunner)),
     );
     $browser = new NativeSiteBrowser($browserTests);
     $sites = new NativeSiteSites($toolchain, new ProcServerLauncher(), $package);
@@ -105,8 +108,32 @@ if (($arguments[1] ?? '') !== 'serve') {
         exit(1);
     }
 
-    file_put_contents('php://stdout', 'gate:23 — the SQLite pass, on a fresh ' . NativeSiteSqlitePass::FILE . ":\n");
-    exit($gate->run($root, (new LocalNativeSiteSetup($processRunner))->read($sqliteEnv, $root)));
+    $storage = new NativeSiteSqliteStorage($processRunner);
+
+    if (!$storage->aside($root)) {
+        file_put_contents('php://stderr', 'gate:23 — the SQLite pass: var/storage could not be moved aside; if '
+            . ltrim(NativeSiteSqliteStorage::KEPT, '/') . " is there, an earlier pass left the app's files in it: put them back.\n");
+        exit(1);
+    }
+
+    file_put_contents(
+        'php://stdout',
+        'gate:23 — the SQLite pass, on a fresh ' . NativeSiteSqlitePass::FILE . " and an empty var/storage:\n",
+    );
+
+    try {
+        $exitCode = $gate->run($root, (new LocalNativeSiteSetup($processRunner))->read($sqliteEnv, $root));
+    } finally {
+        $back = $storage->back($root);
+    }
+
+    if (!$back) {
+        file_put_contents('php://stderr', "gate:23 — the SQLite pass could not put the app's var/storage back from "
+            . ltrim(NativeSiteSqliteStorage::KEPT, '/') . ".\n");
+        exit(1);
+    }
+
+    exit($exitCode);
 }
 
 $port = $arguments[2] ?? '';

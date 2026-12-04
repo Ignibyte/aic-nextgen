@@ -101,7 +101,10 @@ sites link their own SQLite libraries, so the comparer masks the version. Steps 
 what earlier steps made, so a step or a look never reads a row only a long-lived database holds. gate:23 sends
 every step to the PHP site and then every step to the compiled site, so on SQLite it copies the migrated file, the
 gate user in it, before the PHP run and puts it back before the compiled run (#395): both runs start on one file. A
-Postgres database is shared and already in steady state, so that pass copies nothing.
+Postgres database is shared and already in steady state, so that pass copies nothing. The SQLite pass also runs on its own
+stored files (#397): it moves `var/storage` to `.native-site/storage.kept`, runs on an empty one that goes back with
+the database file between the two runs, and puts the app's files back after it. A `storage.kept` an earlier pass
+left behind stops the pass until the operator puts it back.
 
 `config/native-site.json` may also hold `sockets`, WebSocket conversations (#32). gate:23 then
 compiles the socket server (`bootstrap/socket.php` over the site's bundle) into
