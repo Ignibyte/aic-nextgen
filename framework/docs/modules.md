@@ -71,7 +71,13 @@ client, pool, PSR-17 request and stream factories and `Upstreams` (#305; see
   (#32, `<M>Sockets`), provider (its plugins), migrations, schedules and protected prefixes.
   Handlers split into parts that fit the gates; a module split so builds each service two of its
   controllers take, and that is built from another service, once in `<M>HandlerServices` (and its
-  parts), which every part calls, so no two parts repeat its statements (#257);
+  parts), which every part calls, so no two parts repeat its statements (#257). A service a module
+  exports, and that is built from another service, is built once in the module's `<M>Exports`
+  (and its parts): one public method per service, taking the roots it reads as parameters
+  (`noteRepository(Database $database)`), which every module that takes it calls, the owner
+  included. A class bound to an exported interface counts, and so does the module factory that
+  makes an exported product. A service built in two shapes, or reading a tagged plugin list,
+  stays built in place (#392);
 - the aggregators that join every module's pieces, and the facades `WebModules` and
   `ConsoleModules` that the framework's `AIC\Module\Application\AppKernel` and
   `AIC\Module\Application\ConsoleKernel` take;

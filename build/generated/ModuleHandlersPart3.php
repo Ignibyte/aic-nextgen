@@ -26,23 +26,23 @@ final readonly class ModuleHandlersPart3
     }
 
     /**
-     * @throws InvalidArgumentException When a called constructor or service fails.
      * @throws ContainerException       When a called constructor or service fails.
+     * @throws InvalidArgumentException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The modules' handlers by id.
      */
     public function byId(): array
     {
         return array_merge(
-            (new NoteHandlersPart4($this->handlerContext))->byId(),
-            (new NoteHandlersPart5($this->handlerContext))->byId(),
-            (new NoteHandlersPart6($this->handlerContext))->byId(),
-            (new NoteHandlersPart7($this->handlerContext))->byId(),
-            (new NoteHandlersPart8($this->handlerContext))->byId(),
-            (new NoteHandlersPart9($this->handlerContext))->byId(),
             (new NoteHandlersPart10($this->handlerContext))->byId(),
             (new NoteHandlersPart11($this->handlerContext))->byId(),
             (new NoteHandlersPart12($this->handlerContext))->byId(),
+            (new LedgerHandlers($this->handlerContext))->byId(),
+            (new LedgerHandlersPart2($this->handlerContext))->byId(),
+            (new LedgerHandlersPart3($this->handlerContext))->byId(),
+            (new LedgerHandlersPart4($this->handlerContext))->byId(),
+            (new LedgerHandlersPart5($this->handlerContext))->byId(),
+            (new LedgerHandlersPart6($this->handlerContext))->byId(),
             (new ScaffoldHandlers($this->handlerContext))->byId(),
             (new ModuleHandlersPart4($this->handlerContext))->byId(),
         );

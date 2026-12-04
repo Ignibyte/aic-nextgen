@@ -52,11 +52,6 @@ final readonly class ContextClassSource
     private const int LINE_LIMIT = 140;
 
     /**
-     * The longest service built in place; a longer one, or one used twice, is built into a local.
-     */
-    private const int INLINE_LIMIT = 60;
-
-    /**
      * The indent of a wrapped entry's object.
      */
     private const string INNER_INDENT = '                ';
@@ -253,20 +248,15 @@ final readonly class ContextClassSource
         WiringRoots $wiringRoots,
         ModuleDefinition $moduleDefinition,
     ): array {
-        $inline = $this->callSource->inline($wiredObject, $state[0], $wiringRoots);
-        $named = $wiredObject->method === ''
-            ? [$wiredObject->class]
-            : [];
+        $placed = $this->callSource->placement(
+            $wiredObject,
+            [$state[0], $state[1], $state[2]],
+            $state[3][$wiredObject->class] ?? 0,
+            $wiringRoots,
+            $moduleDefinition->name,
+        );
 
-        if (($state[3][$wiredObject->class] ?? 0) < 2 && strlen($inline) <= self::INLINE_LIMIT) {
-            return [$state[0], $state[1], [...$state[2], ...$named], $state[3]];
-        }
-
-        $name = $this->callSource->localName($wiredObject, $state[0], $moduleDefinition->name);
-        $state[0][$wiredObject->class] = $name;
-        $statement = $this->callSource->statement($name, $wiredObject, $state[0], $wiringRoots);
-
-        return [$state[0], [...$state[1], $statement], [...$state[2], ...$named], $state[3]];
+        return [...$placed, $state[3]];
     }
 
     /**

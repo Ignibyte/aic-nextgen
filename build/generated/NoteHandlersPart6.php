@@ -35,13 +35,13 @@ final readonly class NoteHandlersPart6
      */
     public function byId(): array
     {
-        $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
+        $noteHandlerServicesPart2 = new NoteHandlerServicesPart2($this->handlerContext);
 
         return [
             StockPage::class => $this->handlerContext->page(
                 new StockPage(
                     $this->handlerContext->documents(),
-                    $noteHandlerServices->stockPageView(),
+                    $noteHandlerServicesPart2->stockPageView(),
                     new FormTokens(),
                     new RequestInputs(),
                     new TesseraProps($this->handlerContext->envelopeCodec()),

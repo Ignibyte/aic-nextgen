@@ -22,14 +22,18 @@ final readonly class WiredObject
      * @param string            $class     The class built, the root's type, or a plugin list's type.
      * @param string            $root      The context accessor that gives the root (`appConfig`), `tagged` for a
      *                                     plugin list; empty for a built class.
-     * @param list<WiredObject> $arguments The constructor's arguments, in order; for a factory's product, the factory.
+     * @param list<WiredObject> $arguments The constructor's arguments, in order; for a factory's product, the factory,
+     *                                     then the roots its method takes (an exported service, #392).
      * @param string            $method    For a factory's product, the factory method that makes it; empty otherwise.
+     * @param WiredObject|null  $built     For an exported service built by its module's generated `<M>Exports`
+     *                                     (#392), the graph that method builds, for the exceptions it can throw.
      */
     public function __construct(
         public string $class,
         public string $root,
         public array $arguments,
         public string $method = '',
+        public ?self $built = null,
     ) {
     }
 
