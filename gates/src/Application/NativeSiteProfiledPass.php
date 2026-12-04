@@ -6,6 +6,7 @@ namespace Gates\Application;
 
 use Gates\Domain\NativeSiteSetup;
 use Gates\Domain\NativeSiteStep;
+use RuntimeException;
 
 /**
  * gate:23's second pass (#234): both sites again, from the same build, with
@@ -37,6 +38,8 @@ final readonly class NativeSiteProfiledPass
      * @param list<NativeSiteStep> $steps           The profiled steps.
      * @param string               $password        The gate user's password.
      * @param NativeSiteSites      $nativeSiteSites Starts and stops the sites.
+     *
+     * @throws RuntimeException When the SQLite pass cannot start both runs on one file (#395).
      *
      * @return array{list<string>, list<string>} Its differences and its other findings.
      */

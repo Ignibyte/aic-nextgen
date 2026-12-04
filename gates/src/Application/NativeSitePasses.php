@@ -6,6 +6,7 @@ namespace Gates\Application;
 
 use Gates\Domain\NativeSiteSetup;
 use InvalidArgumentException;
+use RuntimeException;
 
 use function count;
 
@@ -40,6 +41,8 @@ final readonly class NativeSitePasses
      * @param string          $password        The gate user's password.
      * @param NativeSiteSites $nativeSiteSites The running sites, stopped here.
      *
+     * @throws RuntimeException When the SQLite pass cannot start both runs on one file (#395).
+     *
      * @return array{array{int, list<string>}, array{int, list<string>, list<string>}, array{int, list<string>,
      *     list<string>}} The browser tests, the profiled pass and the socket pass.
      */
@@ -65,6 +68,8 @@ final readonly class NativeSitePasses
      * @param NativeSiteSetup $nativeSiteSetup Where the sites run.
      * @param string          $password        The gate user's password.
      * @param NativeSiteSites $nativeSiteSites Starts and stops the sites.
+     *
+     * @throws RuntimeException When the SQLite pass cannot start both runs on one file (#395).
      *
      * @return array{int, list<string>, list<string>} The profiled steps run, their differences and their other
      *                                                findings; nothing when the script names none.

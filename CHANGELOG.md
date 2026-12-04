@@ -4,6 +4,13 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- gate:23's SQLite pass starts the compiled run on the file the PHP run started on (#395). Every step went to the
+  PHP site, then to the compiled site, so on a fresh SQLite file the compiled run read what the PHP run wrote and
+  every page listing rows differed. The pass now copies the migrated file before the PHP run and puts it back
+  before the compiled run, in the profiled pass too.
+
 ## 0.1.8 — 2026-12-04
 
 ### Added
