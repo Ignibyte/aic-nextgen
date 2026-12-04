@@ -161,6 +161,15 @@
             "captures": false
         },
         {
+            "name": "ledger once, a plugin holding the newest entry in a RequestRow",
+            "method": "GET",
+            "path": "/ledger/once",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
             "name": "ledger categories, windows, JSON, text search, a tree and a subquery",
             "method": "GET",
             "path": "/ledger/categories",
@@ -2915,6 +2924,15 @@
         }
     ],
     "profiled": [
+        {
+            "name": "profiled ledger once, one select for two asks",
+            "method": "GET",
+            "path": "/ledger/once",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
         {
             "name": "profiled upstream, each outbound call recorded",
             "method": "GET",

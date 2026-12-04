@@ -513,6 +513,14 @@
             "path": "/ledger/assistant"
         },
         {
+            "handler": "App\\Ledger\\Controller\\Plugin\\LedgerOnceApi",
+            "kind": "Api",
+            "method": "GET",
+            "module": "ledger",
+            "needs": "",
+            "path": "/ledger/once"
+        },
+        {
             "handler": "App\\Scaffold\\Controller\\ScaffoldPage",
             "kind": "Page",
             "method": "GET",
@@ -1089,7 +1097,12 @@
                     "name": "ledger.split"
                 }
             ],
-            "plugins": [],
+            "plugins": [
+                {
+                    "class": "App\\Ledger\\Repository\\LedgerLatestRepository",
+                    "type": "App\\Ledger\\Contracts\\LedgerLatest"
+                }
+            ],
             "prefixes": [],
             "requires": [
                 "site",

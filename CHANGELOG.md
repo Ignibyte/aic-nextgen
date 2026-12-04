@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- `AIC\Entity\Application\RequestRow` holds a row a request reads once, so a readonly Repository serving as a
+  plugin (built once per request) reads it once for a layout and a page again (#393). The fixture's
+  `LedgerLatest` plugin and `GET /ledger/once` show one select for two asks.
+
 ### Fixed
 
 - The build writes each composite service a module exports once, in a generated `<M>Exports` whose methods take

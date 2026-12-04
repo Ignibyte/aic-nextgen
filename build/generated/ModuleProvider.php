@@ -21,5 +21,6 @@ final readonly class ModuleProvider implements ServiceProvider
     public function register(ServiceRegistry $serviceRegistry): void
     {
         (new SiteProvider())->register($serviceRegistry);
+        (new LedgerProvider())->register($serviceRegistry);
     }
 }

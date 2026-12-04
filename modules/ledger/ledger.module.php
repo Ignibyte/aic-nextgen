@@ -12,6 +12,7 @@ use AIC\Module\Contracts\MiddlewarePosition;
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
 use App\Ledger\Command\LedgerNotesCount;
+use App\Ledger\Contracts\LedgerLatest;
 use App\Ledger\Controller\LedgerAccountsApi;
 use App\Ledger\Controller\LedgerAssistantPage;
 use App\Ledger\Controller\LedgerCacheApi;
@@ -27,6 +28,7 @@ use App\Ledger\Controller\LedgerMeterPage;
 use App\Ledger\Controller\LedgerNoticesApi;
 use App\Ledger\Controller\LedgerSanitizePage;
 use App\Ledger\Controller\LedgerStandingApi;
+use App\Ledger\Controller\Plugin\LedgerOnceApi;
 use App\Ledger\Job\LedgerAccountOpenedJob;
 use App\Ledger\Migration\AddLedgerAccountsStanding;
 use App\Ledger\Migration\CreateLedgerAccountsTable;
@@ -34,6 +36,7 @@ use App\Ledger\Migration\CreateLedgerCategoriesTable;
 use App\Ledger\Migration\CreateLedgerEntriesTable;
 use App\Ledger\Migration\CreateLedgerNoticesTable;
 use App\Ledger\Migration\CreateLedgerReviewsTable;
+use App\Ledger\Repository\LedgerLatestRepository;
 use App\Ledger\Service\LedgerLimits;
 
 return (new ModuleManifest('ledger'))
@@ -69,4 +72,6 @@ return (new ModuleManifest('ledger'))
     ->route(RouteMethod::Get, '/mcp', LedgerMcpStream::class, needs: 'ledger.mcp')
     ->route(RouteMethod::Get, '/ledger/assistant', LedgerAssistantPage::class, needs: 'ledger.split')
     ->route(RouteMethod::Post, '/ledger/assistant', LedgerAssistantPage::class, needs: 'ledger.split')
-    ->command('ledger:notes-count', LedgerNotesCount::class);
+    ->command('ledger:notes-count', LedgerNotesCount::class)
+    ->route(RouteMethod::Get, '/ledger/once', LedgerOnceApi::class)
+    ->plugin(LedgerLatest::class, LedgerLatestRepository::class);
