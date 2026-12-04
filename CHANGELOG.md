@@ -18,6 +18,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- **Seeker item A10, plain kinds keep their contracts** (#390, closing epic #295). The seeker's checklist names
+  what gate:8's #387 and #388 rules hold for a Service, Form, Repository, entity class, component and
+  notification, and judges what no rule reads: a Form that persists, queues or sends (HIGH), a Service that
+  reaches `EntityStore` itself, a Repository doing view or status work, a value method reading outside its own
+  properties, and a plain class written by hand where a #389 make would have written it (MEDIUM). Advisory like
+  every item.
 - **Plain kind makes** (#389, epic #295): `bin/aic make:service`, `make:form`, `make:repository` and `make:value`
   write a final readonly class to the #387 and #388 contracts in `src/Service/`, `src/Form/`, `src/Repository/`
   and `src/Entity/` (a value's `--fields=<name>:<type>,…` of string, int, float or bool, `?` for nullable). A
