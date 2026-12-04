@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.8 — 2026-12-04
+
 ### Added
 
 - `AIC\Entity\Application\RequestRow` holds a row a request reads once, so a readonly Repository serving as a
