@@ -6,7 +6,8 @@ declare(strict_types=1);
  * The note module's manifest (#93; stock's pages and table joined it in #126):
  * CRUD on notes, their tips block, the stock page, its report, its CSV
  * export (#209) and XML feed (#233), the notes and stock tables, and the
- * permission to delete a pinned note (#304). The build reads it; nothing
+ * permission to delete a pinned note (#304); it exports its notes repository
+ * (#392). The build reads it; nothing
  * reads it at run time.
  */
 
@@ -41,9 +42,11 @@ use App\Note\Migration\CreateStockDaysView;
 use App\Note\Migration\CreateStockItemsTable;
 use App\Note\Migration\DropStockDaysView;
 use App\Note\Migration\IndexNotesByCreation;
+use App\Note\Repository\NoteRepository;
 
 return (new ModuleManifest('note'))
     ->requires('site')
+    ->export(NoteRepository::class)
     ->route(RouteMethod::Get, '/notes', NoteListPage::class)
     ->route(RouteMethod::Post, '/notes', NoteCreatePost::class)
     ->route(RouteMethod::Get, '/notes/{id:int}', NoteShowPage::class)

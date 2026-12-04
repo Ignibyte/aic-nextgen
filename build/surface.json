@@ -249,6 +249,134 @@
             "path": "/chat"
         },
         {
+            "handler": "App\\Note\\Controller\\NoteListPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/notes"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteCreatePost",
+            "kind": "Page",
+            "method": "POST",
+            "module": "note",
+            "needs": "",
+            "path": "/notes"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteShowPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/{id:int}"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteUpdatePost",
+            "kind": "Page",
+            "method": "POST",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/{id:int}"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteUpdatePost",
+            "kind": "Page",
+            "method": "PUT",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/{id:int}"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteDeletePost",
+            "kind": "Page",
+            "method": "POST",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/{id:int}/delete"
+        },
+        {
+            "handler": "App\\Note\\Controller\\StockPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/stock"
+        },
+        {
+            "handler": "App\\Note\\Controller\\StockPost",
+            "kind": "Page",
+            "method": "POST",
+            "module": "note",
+            "needs": "",
+            "path": "/stock"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteTagsPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/tags"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteTagPost",
+            "kind": "Page",
+            "method": "POST",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/tags"
+        },
+        {
+            "handler": "App\\Note\\Controller\\StockDaysPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/stock/days"
+        },
+        {
+            "handler": "App\\Note\\Controller\\StockCsv",
+            "kind": "Stream",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/stock.csv"
+        },
+        {
+            "handler": "App\\Note\\Controller\\StockXml",
+            "kind": "Api",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/stock.xml"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteMarkListPage",
+            "kind": "Page",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/note-marks"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteMarkRoundTripApi",
+            "kind": "Api",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/note-marks/round-trip"
+        },
+        {
+            "handler": "App\\Note\\Controller\\NoteRelationsApi",
+            "kind": "Api",
+            "method": "GET",
+            "module": "note",
+            "needs": "",
+            "path": "/notes/relations"
+        },
+        {
             "handler": "App\\Ledger\\Controller\\LedgerGuardsApi",
             "kind": "Api",
             "method": "GET",
@@ -383,134 +511,6 @@
             "module": "ledger",
             "needs": "ledger.split",
             "path": "/ledger/assistant"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteListPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/notes"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteCreatePost",
-            "kind": "Page",
-            "method": "POST",
-            "module": "note",
-            "needs": "",
-            "path": "/notes"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteShowPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/{id:int}"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteUpdatePost",
-            "kind": "Page",
-            "method": "POST",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/{id:int}"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteUpdatePost",
-            "kind": "Page",
-            "method": "PUT",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/{id:int}"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteDeletePost",
-            "kind": "Page",
-            "method": "POST",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/{id:int}/delete"
-        },
-        {
-            "handler": "App\\Note\\Controller\\StockPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/stock"
-        },
-        {
-            "handler": "App\\Note\\Controller\\StockPost",
-            "kind": "Page",
-            "method": "POST",
-            "module": "note",
-            "needs": "",
-            "path": "/stock"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteTagsPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/tags"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteTagPost",
-            "kind": "Page",
-            "method": "POST",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/tags"
-        },
-        {
-            "handler": "App\\Note\\Controller\\StockDaysPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/stock/days"
-        },
-        {
-            "handler": "App\\Note\\Controller\\StockCsv",
-            "kind": "Stream",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/stock.csv"
-        },
-        {
-            "handler": "App\\Note\\Controller\\StockXml",
-            "kind": "Api",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/stock.xml"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteMarkListPage",
-            "kind": "Page",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/note-marks"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteMarkRoundTripApi",
-            "kind": "Api",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/note-marks/round-trip"
-        },
-        {
-            "handler": "App\\Note\\Controller\\NoteRelationsApi",
-            "kind": "Api",
-            "method": "GET",
-            "module": "note",
-            "needs": "",
-            "path": "/notes/relations"
         },
         {
             "handler": "App\\Scaffold\\Controller\\ScaffoldPage",
@@ -693,6 +693,12 @@
             "kind": "Command",
             "module": "site",
             "name": "greet"
+        },
+        {
+            "class": "App\\Ledger\\Command\\LedgerNotesCount",
+            "kind": "Command",
+            "module": "ledger",
+            "name": "ledger:notes-count"
         },
         {
             "class": "AIC\\Mcp\\Application\\McpCallsCommand",
@@ -1006,6 +1012,44 @@
         },
         {
             "bindings": [],
+            "blocks": [
+                "App\\Note\\Block\\NoteTipsBlock"
+            ],
+            "exports": [
+                "App\\Note\\Repository\\NoteRepository"
+            ],
+            "factories": [],
+            "middleware": [],
+            "migrations": [
+                "App\\Note\\Migration\\CreateNotesTable",
+                "App\\Note\\Migration\\CreateNoteTagsTable",
+                "App\\Note\\Migration\\IndexNotesByCreation",
+                "App\\Note\\Migration\\CreateStockItemsTable",
+                "App\\Note\\Migration\\AddStockCost",
+                "App\\Note\\Migration\\ConvertStockCost",
+                "App\\Note\\Migration\\AddStockQuantity",
+                "App\\Note\\Migration\\CreateStockDaysView",
+                "App\\Note\\Migration\\CreateNoteMarksTable",
+                "App\\Note\\Migration\\CreateNotesStockItemsTable",
+                "App\\Note\\Migration\\CreateNoteMentionsTable",
+                "App\\Note\\Migration\\DropStockDaysView"
+            ],
+            "name": "note",
+            "namespace": "App\\Note\\",
+            "permissions": [
+                {
+                    "description": "Delete a pinned note, one whose title starts with \"Pinned:\".",
+                    "name": "notes.delete-pinned"
+                }
+            ],
+            "plugins": [],
+            "prefixes": [],
+            "requires": [
+                "site"
+            ]
+        },
+        {
+            "bindings": [],
             "blocks": [],
             "exports": [],
             "factories": [
@@ -1048,43 +1092,8 @@
             "plugins": [],
             "prefixes": [],
             "requires": [
-                "site"
-            ]
-        },
-        {
-            "bindings": [],
-            "blocks": [
-                "App\\Note\\Block\\NoteTipsBlock"
-            ],
-            "exports": [],
-            "factories": [],
-            "middleware": [],
-            "migrations": [
-                "App\\Note\\Migration\\CreateNotesTable",
-                "App\\Note\\Migration\\CreateNoteTagsTable",
-                "App\\Note\\Migration\\IndexNotesByCreation",
-                "App\\Note\\Migration\\CreateStockItemsTable",
-                "App\\Note\\Migration\\AddStockCost",
-                "App\\Note\\Migration\\ConvertStockCost",
-                "App\\Note\\Migration\\AddStockQuantity",
-                "App\\Note\\Migration\\CreateStockDaysView",
-                "App\\Note\\Migration\\CreateNoteMarksTable",
-                "App\\Note\\Migration\\CreateNotesStockItemsTable",
-                "App\\Note\\Migration\\CreateNoteMentionsTable",
-                "App\\Note\\Migration\\DropStockDaysView"
-            ],
-            "name": "note",
-            "namespace": "App\\Note\\",
-            "permissions": [
-                {
-                    "description": "Delete a pinned note, one whose title starts with \"Pinned:\".",
-                    "name": "notes.delete-pinned"
-                }
-            ],
-            "plugins": [],
-            "prefixes": [],
-            "requires": [
-                "site"
+                "site",
+                "note"
             ]
         },
         {

@@ -10,11 +10,13 @@ use InvalidArgumentException;
 
 use function array_key_exists;
 use function array_map;
+use function array_slice;
 use function implode;
 use function in_array;
 use function lcfirst;
 use function ltrim;
 use function sprintf;
+use function str_contains;
 use function str_repeat;
 use function strlen;
 use function substr;
@@ -31,6 +33,11 @@ final readonly class CallSource
      * The widest line PHPCS allows.
      */
     private const int LINE_LIMIT = 140;
+
+    /**
+     * The longest service built in place; a longer one, or one used twice, is built into a local.
+     */
+    private const int INLINE_LIMIT = 60;
 
     /**
      * @param PhpClassFile $phpClassFile Shortens class names.
@@ -83,11 +90,14 @@ final readonly class CallSource
         $factory = $wiredObject->arguments[0] ?? throw new InvalidArgumentException(
             'A factory product has no factory receiver: ' . $wiredObject->class,
         );
-        $call = '->' . $wiredObject->method . '()';
+        // A factory an exported service's module builds once (#392) is itself a call, needing no brackets.
+        $head = match (true) {
+            array_key_exists($factory->class, $locals) => $prefix . $locals[$factory->class],
+            $factory->method === '' => $this->fit($prefix . '(', $factory, $locals, $wiringRoots, ')'),
+            default => $this->fitted($prefix, $factory, $locals, $wiringRoots, ''),
+        };
 
-        return array_key_exists($factory->class, $locals)
-            ? $prefix . $locals[$factory->class] . $call . $suffix
-            : $this->fit($prefix . '(', $factory, $locals, $wiringRoots, ')' . $call . $suffix);
+        return $this->called($prefix, $head, $wiredObject->method, $this->methodArguments($wiredObject, $locals, $wiringRoots), $suffix);
     }
 
     /**
@@ -105,9 +115,10 @@ final readonly class CallSource
             $factory = $wiredObject->arguments[0] ?? throw new InvalidArgumentException(
                 'A factory product has no factory receiver: ' . $wiredObject->class,
             );
-            $receiver = $locals[$factory->class] ?? '(' . $this->inline($factory, $locals, $wiringRoots) . ')';
+            $built = $this->inline($factory, $locals, $wiringRoots);
+            $receiver = $locals[$factory->class] ?? ($factory->method === '' ? '(' . $built . ')' : $built);
 
-            return $receiver . '->' . $wiredObject->method . '()';
+            return $receiver . $this->call($wiredObject, $locals, $wiringRoots);
         }
 
         $arguments = array_map(
@@ -155,6 +166,45 @@ final readonly class CallSource
     }
 
     /**
+     * Build a service whose arguments are placed: in place when it is used once and short, else into a local. The
+     * context classes and a module's `<M>Exports` (#392) place their services alike.
+     *
+     * @param WiredObject                                              $wiredObject A service.
+     * @param array{array<string, string>, list<string>, list<string>} $state       The local's name by class, the
+     *                                                                              statements and the classes named,
+     *                                                                              so far.
+     * @param int                                                      $uses        How many times the graph builds
+     *                                                                              its class.
+     * @param WiringRoots                                              $wiringRoots The side's context.
+     * @param string                                                   $module      The module's name, for a refusal.
+     *
+     * @throws InvalidArgumentException When a factory product has no factory receiver, or two locals share a name.
+     *
+     * @return array{array<string, string>, list<string>, list<string>} The state, the service placed.
+     */
+    public function placement(
+        WiredObject $wiredObject,
+        array $state,
+        int $uses,
+        WiringRoots $wiringRoots,
+        string $module,
+    ): array {
+        [$locals, $statements, $named] = $state;
+        $named = $wiredObject->method === ''
+            ? [...$named, $wiredObject->class]
+            : $named;
+
+        if ($uses < 2 && strlen($this->inline($wiredObject, $locals, $wiringRoots)) <= self::INLINE_LIMIT) {
+            return [$locals, $statements, $named];
+        }
+
+        $name = $this->localName($wiredObject, $locals, $module);
+        $locals[$wiredObject->class] = $name;
+
+        return [$locals, [...$statements, $this->statement($name, $wiredObject, $locals, $wiringRoots)], $named];
+    }
+
+    /**
      * @param WiredObject           $wiredObject A service built into a local.
      * @param array<string, string> $locals      The local's name by class, so far.
      * @param string                $module      The module's name, for the refusal.
@@ -172,6 +222,60 @@ final readonly class CallSource
         }
 
         return $name;
+    }
+
+    /**
+     * @param string       $prefix    What comes before the call on its line, its indent included.
+     * @param string       $head      The receiver, after the prefix.
+     * @param string       $method    The method called.
+     * @param list<string> $arguments Its arguments, as code.
+     * @param string       $suffix    What comes after it.
+     *
+     * @return string The call on one line when it fits, else its arguments one per line (#392).
+     */
+    private function called(string $prefix, string $head, string $method, array $arguments, string $suffix): string
+    {
+        $line = $head . '->' . $method . '(' . implode(', ', $arguments) . ')' . $suffix;
+
+        if (str_contains($line, "\n") || strlen($line) <= self::LINE_LIMIT || $arguments === []) {
+            return $line;
+        }
+
+        $indent = str_repeat(' ', strlen($prefix) - strlen(ltrim($prefix)));
+        $inner = "\n" . $indent . '    ';
+
+        return $head . '->' . $method . '(' . $inner . implode(',' . $inner, $arguments) . ",\n" . $indent . ')' . $suffix;
+    }
+
+    /**
+     * @param WiredObject           $wiredObject A factory's product.
+     * @param array<string, string> $locals      The local's name by class.
+     * @param WiringRoots           $wiringRoots The side's context.
+     *
+     * @throws InvalidArgumentException When a factory product has no factory receiver.
+     *
+     * @return string The call on the factory: its method, with the roots an exported service's method takes (#392).
+     */
+    private function call(WiredObject $wiredObject, array $locals, WiringRoots $wiringRoots): string
+    {
+        return '->' . $wiredObject->method . '(' . implode(', ', $this->methodArguments($wiredObject, $locals, $wiringRoots)) . ')';
+    }
+
+    /**
+     * @param WiredObject           $wiredObject A factory's product.
+     * @param array<string, string> $locals      The local's name by class.
+     * @param WiringRoots           $wiringRoots The side's context.
+     *
+     * @throws InvalidArgumentException When a factory product has no factory receiver.
+     *
+     * @return list<string> The roots its factory's method takes, as code: an exported service's (#392); none else.
+     */
+    private function methodArguments(WiredObject $wiredObject, array $locals, WiringRoots $wiringRoots): array
+    {
+        return array_map(
+            fn (WiredObject $wiredObject): string => $this->expression($wiredObject, $locals, $wiringRoots),
+            array_slice($wiredObject->arguments, 1),
+        );
     }
 
     /**

@@ -12,6 +12,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use Throwable;
 
+use function array_slice;
 use function class_exists;
 use function explode;
 use function interface_exists;
@@ -55,6 +56,33 @@ final readonly class ConstructionExceptions
     }
 
     /**
+     * The exceptions building a graph declares, its roots left out: a module's generated `<M>Exports` (#392)
+     * takes its roots as parameters, so its caller reads them.
+     *
+     * @param WiredObject $wiredObject One node of the constructor graph.
+     *
+     * @throws InvalidArgumentException When a called method's exception contract is invalid.
+     *
+     * @return list<class-string<Throwable>> The node's own and its built dependencies' exceptions.
+     */
+    public function constructed(WiredObject $wiredObject): array
+    {
+        if ($wiredObject->root !== '') {
+            return [];
+        }
+
+        $types = $wiredObject->built instanceof WiredObject
+            ? $this->constructed($wiredObject->built)
+            : $this->own($wiredObject);
+
+        foreach ($wiredObject->built instanceof WiredObject ? [] : $wiredObject->arguments as $argument) {
+            $types = [...$types, ...$this->constructed($argument)];
+        }
+
+        return $this->exceptionDocs->normalized($types);
+    }
+
+    /**
      * @param WiredObject $wiredObject One node of the constructor graph.
      * @param WiringRoots $wiringRoots The context that supplies roots and tagged plugins.
      *
@@ -68,16 +96,32 @@ final readonly class ConstructionExceptions
             return $this->chain($wiringRoots->context, $wiredObject->root);
         }
 
-        $factory = $wiredObject->arguments[0] ?? null;
-        $types = $wiredObject->method !== '' && $factory instanceof WiredObject
-            ? $this->exceptionDocs->method($factory->class, $wiredObject->method)
-            : $this->exceptionDocs->method($wiredObject->class, '__construct');
+        // A call on a generated `<M>Exports` (#392) throws what its graph does; its own arguments are the roots.
+        [$types, $arguments] = $wiredObject->built instanceof WiredObject
+            ? [$this->constructed($wiredObject->built), array_slice($wiredObject->arguments, 1)]
+            : [$this->own($wiredObject), $wiredObject->arguments];
 
-        foreach ($wiredObject->arguments as $argument) {
+        foreach ($arguments as $argument) {
             $types = [...$types, ...$this->object($argument, $wiringRoots)];
         }
 
         return $this->exceptionDocs->normalized($types);
+    }
+
+    /**
+     * @param WiredObject $wiredObject A built node.
+     *
+     * @throws InvalidArgumentException When a called method's exception contract is invalid.
+     *
+     * @return list<class-string<Throwable>> What its constructor, or its factory's method, declares.
+     */
+    private function own(WiredObject $wiredObject): array
+    {
+        $factory = $wiredObject->arguments[0] ?? null;
+
+        return $wiredObject->method !== '' && $factory instanceof WiredObject
+            ? $this->exceptionDocs->method($factory->class, $wiredObject->method)
+            : $this->exceptionDocs->method($wiredObject->class, '__construct');
     }
 
     /**

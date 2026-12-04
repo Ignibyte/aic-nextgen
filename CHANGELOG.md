@@ -4,6 +4,15 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- The build writes each composite service a module exports once, in a generated `<M>Exports` whose methods take
+  the roots the service reads; every module that takes it calls that method instead of repeating the
+  construction, so gate:14 no longer finds clones in `build/generated/` when modules share repositories. A class
+  bound to an exported interface and the factory of an exported product count; a long method builds its
+  arguments in private helpers. The fixture's `ledger:notes-count` takes `note`'s exported `NoteRepository`
+  (#392).
+
 ## 0.1.7 — 2026-12-03
 
 ### Changed

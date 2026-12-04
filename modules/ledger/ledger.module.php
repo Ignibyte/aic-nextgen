@@ -11,6 +11,7 @@ use AIC\Cache\Application\RateLimitMiddleware;
 use AIC\Module\Contracts\MiddlewarePosition;
 use AIC\Module\Contracts\ModuleManifest;
 use AIC\Module\Contracts\RouteMethod;
+use App\Ledger\Command\LedgerNotesCount;
 use App\Ledger\Controller\LedgerAccountsApi;
 use App\Ledger\Controller\LedgerAssistantPage;
 use App\Ledger\Controller\LedgerCacheApi;
@@ -37,6 +38,7 @@ use App\Ledger\Service\LedgerLimits;
 
 return (new ModuleManifest('ledger'))
     ->requires('site')
+    ->requires('note')
     ->route(RouteMethod::Get, '/ledger/guards', LedgerGuardsApi::class)
     ->migration(CreateLedgerEntriesTable::class)
     ->migration(CreateLedgerReviewsTable::class)
@@ -66,4 +68,5 @@ return (new ModuleManifest('ledger'))
     ->route(RouteMethod::Post, '/mcp', LedgerMcpApi::class, needs: 'ledger.mcp')
     ->route(RouteMethod::Get, '/mcp', LedgerMcpStream::class, needs: 'ledger.mcp')
     ->route(RouteMethod::Get, '/ledger/assistant', LedgerAssistantPage::class, needs: 'ledger.split')
-    ->route(RouteMethod::Post, '/ledger/assistant', LedgerAssistantPage::class, needs: 'ledger.split');
+    ->route(RouteMethod::Post, '/ledger/assistant', LedgerAssistantPage::class, needs: 'ledger.split')
+    ->command('ledger:notes-count', LedgerNotesCount::class);
