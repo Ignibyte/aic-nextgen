@@ -6,8 +6,10 @@ namespace Gates\Application;
 
 use Gates\Domain\ServicesMethod;
 use Gates\Domain\WiredModule;
+use Gates\Domain\WiredObject;
 use InvalidArgumentException;
 
+use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function preg_replace;
@@ -31,6 +33,7 @@ final readonly class WiringWriter
      * @param FacadeSource         $facadeSource         Writes the facades.
      * @param ExportedServices     $exportedServices     Builds each exported composite service in one place (#392).
      * @param ModuleServicesSource $moduleServicesSource Writes the classes that build them.
+     * @param SharedHandlerSources $sharedHandlerSources Writes the services several modules build alike (#414).
      */
     public function __construct(
         private ModuleClassSource $moduleClassSource = new ModuleClassSource(),
@@ -39,6 +42,7 @@ final readonly class WiringWriter
         private FacadeSource $facadeSource = new FacadeSource(),
         private ExportedServices $exportedServices = new ExportedServices(),
         private ModuleServicesSource $moduleServicesSource = new ModuleServicesSource(),
+        private SharedHandlerSources $sharedHandlerSources = new SharedHandlerSources(),
     ) {
     }
 
@@ -52,23 +56,9 @@ final readonly class WiringWriter
     public function files(array $wiredModules): array
     {
         $exportedWiring = $this->exportedServices->wiring($wiredModules);
-        $files = $this->servicesFiles($exportedWiring->methods);
-        $members = [];
-        $rootless = [];
-
-        foreach ($exportedWiring->wiredModules as $wiredModule) {
-            $own = [...$this->moduleClassSource->files($wiredModule), ...$this->moduleDataClasses->files($wiredModule->module)];
-            $studly = $wiredModule->module->studlyName();
-
-            foreach ($own as $kind => $source) {
-                $members[preg_replace('/Part\\d+$/', '', $kind) ?? $kind][] = $studly . $kind;
-                $files[$studly . $kind . '.php'] = $source;
-            }
-
-            foreach ($this->moduleClassSource->rootless($wiredModule) as $kind) {
-                $rootless[] = $studly . $kind;
-            }
-        }
+        $sharedChunks = $this->sharedChunks($exportedWiring->wiredModules);
+        $files = [...$this->servicesFiles($exportedWiring->methods), ...$this->sharedHandlerSources->files($sharedChunks)];
+        [$files, $members, $rootless] = $this->moduleFiles($exportedWiring->wiredModules, $sharedChunks, $files);
 
         // A module's shared handler services are its parts' own, never aggregated (#257).
         unset($members[HandlerServicesNames::KIND]);
@@ -78,6 +68,61 @@ final readonly class WiringWriter
         $rootless = $this->aggregateSources->rootless($members, $rootless);
 
         return [...$files, ...$aggregates, ...$this->facadeSource->files($roots, $rootless, $aggregates)];
+    }
+
+    /**
+     * @param list<WiredModule>       $wiredModules The modules, wired, exports placed.
+     * @param list<list<WiredObject>> $sharedChunks The handler services several of them build alike (#414).
+     * @param array<string, string>   $files        The files so far, by name.
+     *
+     * @throws InvalidArgumentException When a module's classes would not fit the gates, or two files share a name.
+     *
+     * @return array{array<string, string>, array<string, list<string>>, list<string>} The files with each module's own,
+     *                                                                                 the classes by kind, and those that
+     *                                                                                 read no root.
+     */
+    private function moduleFiles(array $wiredModules, array $sharedChunks, array $files): array
+    {
+        $members = [];
+        $rootless = [];
+
+        foreach ($wiredModules as $wiredModule) {
+            $own = [
+                ...$this->moduleClassSource->files($wiredModule, $sharedChunks),
+                ...$this->moduleDataClasses->files($wiredModule->module),
+            ];
+            $studly = $wiredModule->module->studlyName();
+
+            foreach ($own as $kind => $source) {
+                $members[preg_replace('/Part\\d+$/', '', $kind) ?? $kind][] = $studly . $kind;
+                $files = self::added($files, $studly . $kind . '.php', $source);
+            }
+
+            foreach ($this->moduleClassSource->rootless($wiredModule, $sharedChunks) as $kind) {
+                $rootless[] = $studly . $kind;
+            }
+        }
+
+        return [$files, $members, $rootless];
+    }
+
+    /**
+     * @param list<WiredModule> $wiredModules The modules, wired, exports placed.
+     *
+     * @throws InvalidArgumentException When one controller alone does not fit a class.
+     *
+     * @return list<list<WiredObject>> The handler services two or more of them build alike, by the
+     *                                 `SharedHandlerServices` class that builds them (#414).
+     */
+    private function sharedChunks(array $wiredModules): array
+    {
+        $hoisted = [];
+
+        foreach ($wiredModules as $wiredModule) {
+            $hoisted[$wiredModule->module->name] = $this->moduleClassSource->hoisted($wiredModule);
+        }
+
+        return $this->sharedHandlerSources->chunks($hoisted);
     }
 
     /**
@@ -98,5 +143,24 @@ final readonly class WiringWriter
         }
 
         return $files;
+    }
+
+    /**
+     * @param array<string, string> $files  The files so far, by name.
+     * @param string                $name   One more file's name.
+     * @param string                $source Its source.
+     *
+     * @throws InvalidArgumentException When a file of that name is already written: a module named for a generated
+     *                                  class.
+     *
+     * @return array<string, string> The files with it.
+     */
+    private static function added(array $files, string $name, string $source): array
+    {
+        if (array_key_exists($name, $files)) {
+            throw new InvalidArgumentException('the build writes ' . $name . ' twice; rename the module that names it.');
+        }
+
+        return [...$files, $name => $source];
     }
 }

@@ -63,20 +63,25 @@ final readonly class HandlerServicesSource
     }
 
     /**
-     * @param ModuleDefinition  $moduleDefinition The module.
-     * @param list<WiredObject> $services         The shared services, a service after those it takes.
-     * @param WiringRoots       $wiringRoots      The web side's roots.
+     * @param ModuleDefinition        $moduleDefinition The module.
+     * @param list<WiredObject>       $services         The shared services, a service after those it takes.
+     * @param WiringRoots             $wiringRoots      The web side's roots.
+     * @param list<list<WiredObject>> $sharedChunks     The services several modules build alike (#414), which these call.
      *
      * @return list<list<WiredObject>> The services by class, in order, each class as large as fits.
      */
-    public function chunks(ModuleDefinition $moduleDefinition, array $services, WiringRoots $wiringRoots): array
-    {
+    public function chunks(
+        ModuleDefinition $moduleDefinition,
+        array $services,
+        WiringRoots $wiringRoots,
+        array $sharedChunks = [],
+    ): array {
         $chunks = [[]];
 
         foreach ($services as $service) {
             $last = count($chunks) - 1;
             $grown = [...array_slice($chunks, 0, $last), [...$chunks[$last], $service]];
-            $chunks = $chunks[$last] === [] || $this->fits($moduleDefinition, $grown, $last, $wiringRoots)
+            $chunks = $chunks[$last] === [] || $this->fits($moduleDefinition, $grown, $last, $wiringRoots, $sharedChunks)
                 ? $grown
                 : [...$chunks, [$service]];
         }
@@ -89,6 +94,8 @@ final readonly class HandlerServicesSource
      * @param list<list<WiredObject>> $chunks           The shared services by class.
      * @param int                     $index            The class to write.
      * @param WiringRoots             $wiringRoots      The web side's roots.
+     * @param list<list<WiredObject>> $sharedChunks     The services several modules build alike (#414), which these
+     *                                                  call in `SharedHandlerServices` rather than build.
      *
      * @throws InvalidArgumentException When it would not fit the gates, or two shared services share a short name.
      *
@@ -99,25 +106,45 @@ final readonly class HandlerServicesSource
         array $chunks,
         int $index,
         WiringRoots $wiringRoots,
+        array $sharedChunks = [],
     ): string {
-        $calls = $this->handlerServicesNames->calls($moduleDefinition, $chunks, $index, $wiringRoots);
+        $names = $this->handlerServicesNames;
+        $outside = $names->calls($names->shared(), $sharedChunks, -1, $wiringRoots);
+        $calls = [...$outside, ...$names->calls($moduleDefinition, $chunks, $index, $wiringRoots)];
         $chunk = $chunks[$index] ?? [];
         [$methods, $classes] = $this->methods($chunk, $calls, $wiringRoots);
-        $rooted = $this->handlerServicesNames->rooted($chunks, $index);
+        $used = $this->handlerServicesNames->usedShared($sharedChunks, $outside, implode("\n", $methods));
+        $rooted = $this->handlerServicesNames->rooted($chunks, $index) || $used[1];
         $body = strtr(self::TEMPLATE, [
             '{class}' => $moduleDefinition->studlyName() . $this->handlerServicesNames->kind($index),
             '{constructor}' => $rooted ? $this->constructor($wiringRoots) : '',
             '{methods}' => implode("\n\n", $methods),
         ]);
-        $from = 'modules/' . $moduleDefinition->name . '/' . $moduleDefinition->name . '.module.php';
-        $docblock = $this->generatedCalls->phpClassFile->generated($from, "The services the module's handler parts share.");
         $named = [
             ...($rooted ? [$wiringRoots->context] : []),
             ...$classes,
             ...$this->handlerServicesNames->earlier($moduleDefinition, $chunks, $index),
+            ...$used[0],
         ];
 
-        return $this->generatedCalls->phpClassFile->file('App\\Generated', $named, [], $docblock, $body);
+        return $this->generatedCalls->phpClassFile->file('App\\Generated', $named, [], $this->docblock($moduleDefinition), $body);
+    }
+
+    /**
+     * @param ModuleDefinition $moduleDefinition The module, or the shared classes' name (#414).
+     *
+     * @return string The class docblock's lines.
+     */
+    private function docblock(ModuleDefinition $moduleDefinition): string
+    {
+        $phpClassFile = $this->generatedCalls->phpClassFile;
+
+        return $moduleDefinition->name === HandlerServicesNames::SHARED
+            ? $phpClassFile->generated('the module manifests', "The services several modules' handler parts build alike (#414).")
+            : $phpClassFile->generated(
+                'modules/' . $moduleDefinition->name . '/' . $moduleDefinition->name . '.module.php',
+                "The services the module's handler parts share.",
+            );
     }
 
     /**
@@ -125,13 +152,19 @@ final readonly class HandlerServicesSource
      * @param list<list<WiredObject>> $chunks           The shared services by class, the last one being tried.
      * @param int                     $index            The class being tried.
      * @param WiringRoots             $wiringRoots      The web side's roots.
+     * @param list<list<WiredObject>> $sharedChunks     The services several modules build alike (#414).
      *
      * @return bool Whether that class builds within the gates' limits.
      */
-    private function fits(ModuleDefinition $moduleDefinition, array $chunks, int $index, WiringRoots $wiringRoots): bool
-    {
+    private function fits(
+        ModuleDefinition $moduleDefinition,
+        array $chunks,
+        int $index,
+        WiringRoots $wiringRoots,
+        array $sharedChunks,
+    ): bool {
         try {
-            $this->source($moduleDefinition, $chunks, $index, $wiringRoots);
+            $this->source($moduleDefinition, $chunks, $index, $wiringRoots, $sharedChunks);
         } catch (InvalidArgumentException) {
             return false;
         }
