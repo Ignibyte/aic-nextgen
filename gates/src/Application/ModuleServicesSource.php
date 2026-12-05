@@ -20,14 +20,14 @@ use function strtr;
 final readonly class ModuleServicesSource
 {
     /**
-     * One method: `{params}`, `{throws}`, `{type}`, `{for}`, `{visibility}`, `{name}`, `{signature}` and `{body}`.
+     * One method: `{params}`, `{throws}`, `{type}`, `{for}`, `{visibility}`, `{name}`, `{signature}` (through the
+     * opening brace) and `{body}`.
      */
     private const string METHOD = <<<'PHP'
             /**
         {params}{throws}     * @return {type} A new one, {for}.
              */
-            {visibility} function {name}({signature}): {type}
-            {
+            {visibility} function {name}{signature}
         {body}
             }
         PHP;
@@ -121,15 +121,20 @@ final readonly class ModuleServicesSource
         [$lines, $named, $helpers] = $this->exportsBody->lines($servicesMethod);
         $graph = $servicesMethod->wiredObject;
         $exceptions = $this->constructionExceptions->constructed($graph);
+        $visibility = $servicesMethod->helper
+            ? 'private'
+            : 'public';
+        $head = '    ' . $visibility . ' function ' . $servicesMethod->name;
+        $type = $this->phpClassFile->short($graph->class);
         $code = strtr(self::METHOD, [
             '{body}' => implode("\n", $lines),
             '{for}' => $servicesMethod->helper ? 'for the method that asked' : 'for every module that takes it',
             '{name}' => $servicesMethod->name,
             '{params}' => $this->exportsSignature->docs($servicesMethod->parameters),
-            '{signature}' => $this->exportsSignature->signature($servicesMethod->parameters),
+            '{signature}' => $this->exportsSignature->signature($head, $servicesMethod->parameters, $type),
             '{throws}' => $this->exceptionDocs->block($exceptions),
-            '{type}' => $this->phpClassFile->short($graph->class),
-            '{visibility}' => $servicesMethod->helper ? 'private' : 'public',
+            '{type}' => $type,
+            '{visibility}' => $visibility,
         ]);
         $classes = [$graph->class, ...$this->exportsSignature->classes($servicesMethod->parameters), ...$named, ...$exceptions];
 

@@ -22,6 +22,11 @@ use function strlen;
 final readonly class ExportsSignature
 {
     /**
+     * PHPCS's line limit, as CallSource's.
+     */
+    private const int LINE_LIMIT = 140;
+
+    /**
      * @param PhpClassFile $phpClassFile Shortens class names.
      */
     public function __construct(
@@ -53,19 +58,26 @@ final readonly class ExportsSignature
     }
 
     /**
+     * @param string                $head       The method's line up to its name, `    public function client`.
      * @param array<string, string> $parameters Each root's type, by parameter name.
+     * @param string                $type       Its return type, as the method names it.
      *
-     * @return string The method's parameter list.
+     * @return string The parameter list, the return type and the opening brace: on the head's line with the brace below
+     *                it, or, past PHPCS's line limit, one root per line and the brace after the return type (#408).
      */
-    public function signature(array $parameters): string
+    public function signature(string $head, array $parameters, string $type): string
     {
         $parts = [];
 
-        foreach ($parameters as $name => $type) {
-            $parts[] = $this->typeName($type) . ' $' . $name;
+        foreach ($parameters as $name => $parameterType) {
+            $parts[] = $this->typeName($parameterType) . ' $' . $name;
         }
 
-        return implode(', ', $parts);
+        $line = '(' . implode(', ', $parts) . '): ' . $type;
+
+        return $parts === [] || strlen($head . $line) <= self::LINE_LIMIT
+            ? $line . "\n    {"
+            : "(\n        " . implode(",\n        ", $parts) . ",\n    ): " . $type . ' {';
     }
 
     /**
