@@ -6,6 +6,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Fixed
 
+- gate:23 runs on an app that has stored no file yet: on SQLite it copied `var/storage` before the PHP run, and
+  a fresh app has none, so the gate died; the copy now starts from an empty storage (#403).
 - gate:26 admits `.aic/made.jsonl`, the made ledger the workflow engine writes and commits for each make, in an
   app's shell; every app run that made a file failed gate:26 on it (#401).
 

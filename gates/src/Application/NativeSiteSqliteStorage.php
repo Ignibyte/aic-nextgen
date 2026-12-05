@@ -82,11 +82,15 @@ final readonly class NativeSiteSqliteStorage
      * @param string $root The app's root.
      * @param string $copy Where the pass's storage as it stands is copied; replaced when it is there.
      *
-     * @return bool Whether the copy was made.
+     * @return bool Whether the copy was made; an app that has stored nothing yet gets an empty storage first (#403).
      */
     public function keep(string $root, string $copy): bool
     {
         $this->removed($copy);
+
+        if (!is_dir($root . self::STORAGE) && !mkdir($root . self::STORAGE, 0o775, true)) {
+            return false;
+        }
 
         return $this->processRunner->run(['cp', '-a', '--', $root . self::STORAGE, $copy])->exitCode === 0;
     }
