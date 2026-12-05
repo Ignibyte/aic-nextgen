@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.11 — 2026-12-05
+
 ### Fixed
 
 - gate:23 runs on an app that has stored no file yet: on SQLite it copied `var/storage` before the PHP run, and
