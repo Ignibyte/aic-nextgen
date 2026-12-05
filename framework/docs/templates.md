@@ -56,7 +56,9 @@ The framework atoms are declared under `framework/templates/components/` in four
 controls, forms, and the data atoms (#230), which are `AIC\Component\Domain\Table`, `Tabs`,
 `Timeline`, `CodeBlock`, `Stack`, `FilterForm`, `FilterBar`, `Pager` and `DescriptionList`, plus the profiler's own document,
 `AIC\Profiler\Domain\ProfilerLayout`. A data atom's value classes (`TableRow`, `TableCell`, `Tab`,
-`TimelineSegment`) are plain values its template reads. `Table`'s optional `alignments` (#240)
+`TimelineSegment`) are plain values its template reads. A `TableCell`'s optional `parts` (`list<Component>`) (#416)
+render in place of its text and link, so a cell can hold a `Badge`; a badge's `BadgeTone` (Accent by default) adds
+`aic-badge--<tone>` for any other tone, which the theme styles. `Table`'s optional `alignments` (#240)
 (`list<TableAlign>`, by column position) puts `class="aic-align-end"` on an end column's
 header and cells; the framework ships no atom stylesheet, so the theme styles that class (the
 profiler styles its own in `ProfilerStyles`). A list page (#324) draws three of them: `Table`'s optional `sorts`

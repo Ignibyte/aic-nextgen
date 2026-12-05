@@ -23,13 +23,13 @@ final readonly class AssetsPart6
         return [
             new PublicAsset(
                 'theme_app/30-atoms.css',
-                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                '/assets/28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/'
                     . 'app/30-atoms.css',
-                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/30-a'
+                '28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/app/30-a'
                     . 'toms.css',
                 'text/css; charset=utf-8',
-                'f496f44f3ad5af8addf1e889aeca87b22ef0465a3049f5b12fdaa3d19d9fcadd',
-                3_354,
+                '9812161c76062f50b9066b4073999a240fd672c16ad9ad8f3b637889ba9ed461',
+                3_595,
                 '/assets/themes/app/30-atoms.css',
             ),
             ...(new AssetsPart7())->all(),

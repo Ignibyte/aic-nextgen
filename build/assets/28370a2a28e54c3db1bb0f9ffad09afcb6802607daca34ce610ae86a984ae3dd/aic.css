@@ -141,6 +141,19 @@ time {
     vertical-align: 0.1em;
 }
 
+/* A badge's tone (#416): a dark tone under white text, in both colour schemes. */
+.aic-badge[class*="aic-badge--"] {
+    color: #ffffff;
+}
+
+.aic-badge--neutral {
+    background: #6b7280;
+}
+
+.aic-badge--success {
+    background: #15803d;
+}
+
 .aic-form {
     display: grid;
     gap: calc(var(--aic-space) * 0.75);

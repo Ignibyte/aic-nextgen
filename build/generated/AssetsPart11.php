@@ -23,9 +23,9 @@ final readonly class AssetsPart11
         return [
             new PublicAsset(
                 'theme_app/images/mark.svg',
-                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                '/assets/28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/'
                     . 'app/images/mark.svg',
-                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/imag'
+                '28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/app/imag'
                     . 'es/mark.svg',
                 'image/svg+xml',
                 '29eae93a6fb6f224591f7dddd9f9a1f76036a189183e3f247e7dd1f573150bd0',
