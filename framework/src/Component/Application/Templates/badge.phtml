@@ -1,2 +1,2 @@
 <?php declare(strict_types=1); /* Escaped from framework/templates/components/badge.phtml by composer run build; edit that file, never this one. */ ?>
-<span<?= $renderPass->marks() ?><?php if ($badge->id !== ''): ?> id="<?= $renderPass->text($badge->id) ?>"<?php endif; ?> class="aic-badge"><?= $renderPass->text($badge->text) ?></span>
+<span<?= $renderPass->marks() ?><?php if ($badge->id !== ''): ?> id="<?= $renderPass->text($badge->id) ?>"<?php endif; ?> class="aic-badge<?php if ($badge->tone !== \AIC\Component\Domain\BadgeTone::Accent): ?> aic-badge--<?= $renderPass->text($badge->tone->value) ?><?php endif; ?>"><?= $renderPass->text($badge->text) ?></span>

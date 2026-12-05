@@ -23,9 +23,9 @@ final readonly class AssetsPart14
         return [
             new PublicAsset(
                 'theme_app/theme.page.js',
-                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/'
+                '/assets/28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/'
                     . 'app/theme.page.js',
-                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/themes/app/them'
+                '28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/themes/app/them'
                     . 'e.page.js',
                 'text/javascript; charset=utf-8',
                 'd9003339555d52c1d3834a8c732b7b16ca0f3bf32d07da344fc872b7e0cfb35a',

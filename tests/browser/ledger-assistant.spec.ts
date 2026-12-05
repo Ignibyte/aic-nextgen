@@ -17,6 +17,7 @@ async function assistant(page: Page): Promise<void> {
     await page.goto('/ledger/assistant');
     await expect(page.getByRole('heading', { name: 'Ledger assistant', exact: true })).toBeVisible();
     await expect(page.getByRole('row', { name: /ledger\.split .* yes/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /ledger\.split/ }).locator('.aic-badge.aic-badge--success')).toHaveText('yes');
     await page.locator('#assistant-amount').fill('100');
     await page.locator('#assistant-parts').fill('3');
 }

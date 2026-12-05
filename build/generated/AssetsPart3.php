@@ -23,9 +23,9 @@ final readonly class AssetsPart3
         return [
             new PublicAsset(
                 'tessera/tessera.csp.iife.js.map',
-                '/assets/eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/tessera'
+                '/assets/28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/tessera'
                     . '-0.4.6/tessera.csp.iife.js.map',
-                'eec1498031bad009869e6bc8001612f5c6c48b42dc490324c48cb0cb1b508a97/tessera-0.4.6/t'
+                '28370a2a28e54c3db1bb0f9ffad09afcb6802607daca34ce610ae86a984ae3dd/tessera-0.4.6/t'
                     . 'essera.csp.iife.js.map',
                 'application/json; charset=utf-8',
                 '92e2d0ae35296c6697eadc7fd5184c0ce739e6d6bcb130eac487e438f8e10999',

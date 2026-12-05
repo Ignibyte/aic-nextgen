@@ -12,12 +12,14 @@ use AIC\Component\Contracts\Component;
 final readonly class Badge implements Component
 {
     /**
-     * @param string $text The tag or the count.
-     * @param string $id   The element id; empty for none.
+     * @param string    $text The tag or the count.
+     * @param string    $id   The element id; empty for none.
+     * @param BadgeTone $tone Its colour (#416); the accent by default.
      */
     public function __construct(
         public string $text,
         public string $id,
+        public BadgeTone $tone = BadgeTone::Accent,
     ) {
     }
 }

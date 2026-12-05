@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Ledger\Form;
 
 use AIC\Component\Contracts\Component;
+use AIC\Component\Domain\Badge;
+use AIC\Component\Domain\BadgeTone;
 use AIC\Component\Domain\Paragraph;
 use AIC\Component\Domain\Table;
 use AIC\Component\Domain\TableCell;
@@ -32,9 +34,10 @@ final readonly class AssistantTools
 
         foreach ($tools as $tool) {
             $dryRun = $tool->dryRun
-                ? 'yes'
-                : 'no';
-            $rows[] = new TableRow([new TableCell($tool->name), new TableCell($tool->description), new TableCell($dryRun)]);
+                ? new Badge('yes', '', BadgeTone::Success)
+                : new Badge('no', '', BadgeTone::Neutral);
+            $dryRunCell = new TableCell($dryRun->text, '', '', [$dryRun]);
+            $rows[] = new TableRow([new TableCell($tool->name), new TableCell($tool->description), $dryRunCell]);
         }
 
         return new Table(['Tool', 'What it does', 'Dry run'], $rows, 'What your assistant may call');

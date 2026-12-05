@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- `Badge` takes a `BadgeTone` (Accent by default, Neutral, Success), rendered as `aic-badge--<tone>` for the theme to
+  style, and a `TableCell`'s `parts` hold components, such as a toned badge, in place of its text, so an app colours a
+  status in a list without copying the Table's markup (#416).
+
 ## 0.1.14 — 2026-12-05
 
 ### Fixed
