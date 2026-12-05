@@ -4,6 +4,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- gate:26 admits `.aic/made.jsonl`, the made ledger the workflow engine writes and commits for each make, in an
+  app's shell; every app run that made a file failed gate:26 on it (#401).
+
 ### Added
 
 - `InputValues::postedList()` and `queryList()` read a field sent as a list (`name[]`), filled by

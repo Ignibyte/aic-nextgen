@@ -50,6 +50,8 @@ final readonly class ProjectProfile
         'bin/aic',
         // The agent's commands, skills and hooks, and the workflow's pack and lock (#105).
         '.claude/*',
+        // The made ledger: the workflow engine writes a row for each file a make creates in a run (#302, #401).
+        '.aic/made.jsonl',
         // Native Codex instructions, roles and operator controls (#136).
         '.agents/skills/*',
         '.codex/agents/*',
