@@ -4,6 +4,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- A generated `<M>Exports` method names each root it takes for its type (`$requestFactory`, `$streamFactory`), as
+  Rector does; the accessor's name (`$requests`) failed gate:7 on a file the build owns (#411).
+
 ## 0.1.13 — 2026-12-05
 
 ### Fixed
