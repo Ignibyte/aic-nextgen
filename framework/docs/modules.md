@@ -71,7 +71,9 @@ client, pool, PSR-17 request and stream factories and `Upstreams` (#305; see
   (#32, `<M>Sockets`), provider (its plugins), migrations, schedules and protected prefixes.
   Handlers split into parts that fit the gates; a module split so builds each service two of its
   controllers take, and that is built from another service, once in `<M>HandlerServices` (and its
-  parts), which every part calls, so no two parts repeat its statements (#257). A service a module
+  parts), which every part calls, so no two parts repeat its statements (#257). A service two or
+  more modules would build that way, wired alike in each, is built once instead in
+  `SharedHandlerServices` (and its parts), which their handler parts and services call (#414). A service a module
   exports, and that is built from another service, is built once in the module's `<M>Exports`
   (and its parts): one public method per service, taking the roots it reads as parameters
   (`noteRepository(Database $database)`), which every module that takes it calls, the owner
