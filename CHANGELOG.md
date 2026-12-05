@@ -4,6 +4,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Fixed
+
+- The build writes a long `<M>Exports` signature one root per line: a module exporting a client built from the four
+  outbound roots wrote a 175-character line that gate:11 refused (#408).
+
 ## 0.1.12 — 2026-12-05
 
 ### Added
