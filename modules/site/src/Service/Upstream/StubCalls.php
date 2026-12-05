@@ -45,20 +45,21 @@ final readonly class StubCalls
     {
         try {
             $echo = $this->stubClient->echo();
+            $posted = $this->stubClient->posted('{"probe":"stub"}');
             $stub = $this->upstreams->upstream(StubClient::UPSTREAM);
             $answers = $this->requestPool->send([
                 'fast' => new PooledRequest($this->requestFactory->createRequest('GET', $stub->url('/status/201'))),
                 'slow' => new PooledRequest($this->requestFactory->createRequest('GET', $stub->url('/slow')), 100),
             ]);
-            $failing = $this->requestFactory->createRequest('GET', $stub->url('/status/503'));
-            $retried = $this->retryingClient->sendRequest($failing);
+            $retried = $this->retryingClient->sendRequest($this->requestFactory->createRequest('GET', $stub->url('/status/503')));
         } catch (ClientExceptionInterface) {
-            return new UpstreamBody(0, '', 0, 0, 0);
+            return new UpstreamBody(0, '', '', 0, 0, 0);
         }
 
         return new UpstreamBody(
             $echo->status,
             $echo->body,
+            $posted->body,
             self::status($answers, 'fast'),
             self::status($answers, 'slow'),
             $retried->getStatusCode(),

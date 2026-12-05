@@ -4,6 +4,19 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- `Upstream::requestWithBody()` builds a request with a body and its `Content-Type`, so an app client never calls a
+  PSR-7 wither (typed as the message on the compiled site, and not narrowable in a Service). `make:client` writes a
+  `post()` beside `get()` (#405).
+
+### Fixed
+
+- `make:client` prints the `composer require` of `psr/http-client` and `psr/http-factory`, which gate:3 needs once a
+  client names their interfaces (#404).
+- The fixture's `/notes/relations` counts mentions made at or after the note, so gate:23's SQLite pass no longer
+  differs when PHP and the compiled site land the inserts on different sides of a clock tick (#405).
+
 ## 0.1.11 — 2026-12-05
 
 ### Fixed
