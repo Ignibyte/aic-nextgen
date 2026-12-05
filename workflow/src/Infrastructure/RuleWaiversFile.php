@@ -7,13 +7,6 @@ namespace AIC\Workflow\Infrastructure;
 use AIC\Workflow\Application\RuleWaivers;
 use AIC\Workflow\Exception\WorkflowRefusal;
 use Override;
-use RuntimeException;
-use SplFileObject;
-use stdClass;
-
-use function is_file;
-use function json_decode;
-use function rtrim;
 
 /**
  * The waivers in the run's event log (#409): the engine alone writes it and the guard walls it,
@@ -22,10 +15,10 @@ use function rtrim;
 final readonly class RuleWaiversFile implements RuleWaivers
 {
     /**
-     * @param string $root The project's root.
+     * @param EventLogEvents $eventLogEvents The event log, read back.
      */
     public function __construct(
-        private string $root,
+        private EventLogEvents $eventLogEvents,
     ) {
     }
 
@@ -40,46 +33,30 @@ final readonly class RuleWaiversFile implements RuleWaivers
     #[Override]
     public function reason(string $runId, string $ruleId): ?string
     {
-        $path = $this->root . '/' . RunStateFile::DIRECTORY . '/events.jsonl';
-
-        try {
-            $splFileObject = is_file($path)
-                ? new SplFileObject($path, 'r')
-                : null;
-        } catch (RuntimeException $runtimeException) {
-            throw new WorkflowRefusal('the event log could not be read: ' . $runtimeException->getMessage(), 0, $runtimeException);
-        }
-
         $reason = null;
 
-        while ($splFileObject instanceof SplFileObject && !$splFileObject->eof()) {
-            $reason = self::waived(rtrim($splFileObject->fgets(), "\n"), $runId, $ruleId) ?? $reason;
+        foreach ($this->eventLogEvents->all() as $jsonReader) {
+            $reason = $jsonReader->string('type') === 'rule.waived' && $jsonReader->string('run_id') === $runId
+                ? self::waived($jsonReader, $ruleId) ?? $reason
+                : $reason;
         }
 
         return $reason;
     }
 
     /**
-     * @param string $line   One line of the log.
-     * @param string $runId  The run.
-     * @param string $ruleId The rule.
+     * @param JsonReader $jsonReader A `rule.waived` event.
+     * @param string     $ruleId     The rule.
      *
-     * @return string|null The reason, when the line waives the rule for the run.
+     * @return string|null The reason, when it waives the rule; null for another rule or a bad payload.
      */
-    private static function waived(string $line, string $runId, string $ruleId): ?string
+    private static function waived(JsonReader $jsonReader, string $ruleId): ?string
     {
-        $event = [json_decode($line)];
-
         try {
-            $jsonReader = $event[0] instanceof stdClass
-                ? new JsonReader($event[0], 'events.jsonl')
-                : null;
+            $payload = $jsonReader->object('payload');
 
-            return $jsonReader instanceof JsonReader
-                && $jsonReader->string('type') === 'rule.waived'
-                && $jsonReader->string('run_id') === $runId
-                && $jsonReader->object('payload')->string('rule') === $ruleId
-                ? $jsonReader->object('payload')->string('reason')
+            return $payload->string('rule') === $ruleId
+                ? $payload->string('reason')
                 : null;
         } catch (WorkflowRefusal) {
             return null;

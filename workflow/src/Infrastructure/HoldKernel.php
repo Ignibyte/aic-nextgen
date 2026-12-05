@@ -25,7 +25,7 @@ final readonly class HoldKernel
     /**
      * @param WorkflowContext $workflowContext The workflow's parts.
      * @param string          $root            The project's root, for `workflow:amend`'s and `workflow:waive`'s own parts
-     *                                          (#267, #409).
+     *                                         (#267, #409).
      */
     public function __construct(
         private WorkflowContext $workflowContext,

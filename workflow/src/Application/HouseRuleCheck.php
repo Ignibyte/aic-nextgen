@@ -97,7 +97,9 @@ final readonly class HouseRuleCheck implements PhaseCheck
         $changes = $this->ruleChanges->changes($runState);
 
         if ($changes === []) {
-            return new CheckRecord($name, CheckState::Skipped, Fault::None, 'the run changed nothing; a deferral is not a pass.', $subjectHash);
+            $summary = 'the run changed nothing; a deferral is not a pass.';
+
+            return new CheckRecord($name, CheckState::Skipped, Fault::None, $summary, $subjectHash);
         }
 
         $checkRecord = $this->ruleRunner->verdict($name, $this->houseRule, $this->phase->value, $changes, $subjectHash);

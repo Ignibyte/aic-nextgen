@@ -52,23 +52,30 @@ $read = static fn (mixed $file): string => is_string($file) && is_file($file)
 $lines = static fn (string $text): array => array_count_values(array_map(trim(...), explode("\n", $text)));
 $breaks = [];
 $examined = 0;
-// The modules the run deleted, by name (#415): a change to a module's manifest with no head.
+// How the PHPCS root of each module the run deleted begins (#415): a change to `modules/<m>/<m>.module.php` with
+// no head.
 $gone = [];
 
-foreach ($changes[0] as $change) {
-    $fields = $change instanceof stdClass
-        ? get_object_vars($change)
+foreach (array_keys($changes[0]) as $changeAt) {
+    $change = [$changes[0][$changeAt]];
+    $fields = $change[0] instanceof stdClass
+        ? get_object_vars($change[0])
         : [];
-    $path = $fields['path'] ?? null;
+    $pathValue = [$fields['path'] ?? null];
+    $module = is_string($pathValue[0])
+        ? basename(dirname($pathValue[0]))
+        : '';
 
     if (
-        is_string($path)
-        && ($fields['head'] ?? null) === null
-        && preg_match('#^modules/([a-z0-9_-]+)/([a-z0-9_-]+)\.module\.php$#', $path, $match) === 1
-        && $match[1] === $match[2]
+        $module === ''
+        || !array_key_exists('head', $fields)
+        || $fields['head'] !== null
+        || $pathValue[0] !== 'modules/' . $module . '/' . $module . '.module.php'
     ) {
-        $gone[$match[1]] = true;
+        continue;
     }
+
+    $gone[] = '<element key="modules/' . $module . '/src" value="App\\';
 }
 
 foreach (array_keys($changes[0]) as $changeAt) {
@@ -97,11 +104,11 @@ foreach (array_keys($changes[0]) as $changeAt) {
         $after = $lines($head);
 
         foreach ($before as $line => $count) {
-            $root = preg_match('#^<element key="modules/([a-z0-9_-]+)/src" value="App\\\\[A-Za-z0-9]+"/>$#', $line, $match) === 1
-                ? $match[1]
-                : '';
+            if (!(($after[$line] ?? 0) < $count)) {
+                continue;
+            }
 
-            if (!(($after[$line] ?? 0) < $count) || isset($gone[$root])) {
+            if (array_any($gone, static fn (string $root): bool => str_starts_with($line, $root))) {
                 continue;
             }
 

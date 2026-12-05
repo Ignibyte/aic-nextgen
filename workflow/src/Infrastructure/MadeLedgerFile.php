@@ -12,8 +12,12 @@ use RuntimeException;
 use SplFileObject;
 use stdClass;
 
+use function array_diff_key;
 use function array_filter;
+use function array_flip;
+use function array_intersect_key;
 use function array_map;
+use function array_merge;
 use function array_values;
 use function dirname;
 use function explode;
@@ -21,7 +25,6 @@ use function file_get_contents;
 use function implode;
 use function is_file;
 use function json_decode;
-use function rtrim;
 use function strlen;
 
 use const LOCK_EX;
@@ -137,15 +140,7 @@ final readonly class MadeLedgerFile implements MadeLedger
     #[Override]
     public function made(string $runId): array
     {
-        $rows = [];
-
-        foreach ($this->events() as $jsonReader) {
-            $rows = $jsonReader->string('run_id') === $runId
-                ? [...$rows, ...self::eventMade($jsonReader, $runId)]
-                : $rows;
-        }
-
-        return $rows;
+        return $this->runs()[$runId] ?? [];
     }
 
     /**
@@ -160,58 +155,34 @@ final readonly class MadeLedgerFile implements MadeLedger
     #[Override]
     public function carried(string $runId, string $ticketId): array
     {
-        $reset = [];
-        $made = [];
+        $reset = array_map(
+            static fn (JsonReader $jsonReader): string => $jsonReader->string('run_id'),
+            array_filter(
+                (new EventLogEvents($this->root))->all(),
+                static fn (JsonReader $jsonReader): bool => $jsonReader->string('type') === 'run.reset'
+                    && $jsonReader->string('ticket_id') === $ticketId,
+            ),
+        );
+        $carried = array_diff_key(array_intersect_key($this->runs(), array_flip($reset)), [$runId => true]);
 
-        foreach ($this->events() as $jsonReader) {
-            $earlier = $jsonReader->string('run_id');
-
-            if ($earlier === $runId || $jsonReader->string('ticket_id') !== $ticketId) {
-                continue;
-            }
-
-            $type = $jsonReader->string('type');
-            $reset[$earlier] = ($reset[$earlier] ?? false) || $type === 'run.reset';
-            $made[$earlier] = [...$made[$earlier] ?? [], ...self::eventMade($jsonReader, $earlier)];
-        }
-
-        $rows = [];
-
-        foreach ($made as $earlier => $madeRows) {
-            $rows = $reset[$earlier] ? [...$rows, ...$madeRows] : $rows;
-        }
-
-        return $rows;
+        return array_merge(...array_values($carried));
     }
 
     /**
      * @throws WorkflowRefusal When the event log is there and cannot be opened.
      *
-     * @return list<JsonReader> Each event the log holds, in order, with its type, run and ticket; a line that is no
-     *                          event is passed over.
+     * @return array<string, list<MadeRow>> The rows every run's `code.made` events give, by run.
      */
-    private function events(): array
+    private function runs(): array
     {
-        $path = $this->root . '/' . RunStateFile::DIRECTORY . '/events.jsonl';
+        $runs = [];
 
-        try {
-            $splFileObject = is_file($path)
-                ? new SplFileObject($path, 'r')
-                : null;
-        } catch (RuntimeException $runtimeException) {
-            throw new WorkflowRefusal('the event log could not be read: ' . $runtimeException->getMessage(), 0, $runtimeException);
+        foreach ((new EventLogEvents($this->root))->all() as $jsonReader) {
+            $runId = $jsonReader->string('run_id');
+            $runs[$runId] = [...$runs[$runId] ?? [], ...self::eventMade($jsonReader, $runId)];
         }
 
-        $events = [];
-
-        while ($splFileObject instanceof SplFileObject && !$splFileObject->eof()) {
-            $event = [json_decode(rtrim($splFileObject->fgets(), "\n"))];
-            $events = $event[0] instanceof stdClass && self::named(new JsonReader($event[0], 'events.jsonl'))
-                ? [...$events, new JsonReader($event[0], 'events.jsonl')]
-                : $events;
-        }
-
-        return $events;
+        return $runs;
     }
 
     /**
@@ -228,20 +199,6 @@ final readonly class MadeLedgerFile implements MadeLedger
                 : [];
         } catch (WorkflowRefusal) {
             return [];
-        }
-    }
-
-    /**
-     * @param JsonReader $jsonReader A line of the log, decoded.
-     *
-     * @return bool Whether it names its type, run and ticket.
-     */
-    private static function named(JsonReader $jsonReader): bool
-    {
-        try {
-            return $jsonReader->string('type') !== '' && $jsonReader->string('run_id') !== '' && $jsonReader->string('ticket_id') !== '';
-        } catch (WorkflowRefusal) {
-            return false;
         }
     }
 
