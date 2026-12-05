@@ -30,7 +30,9 @@ Protocol 2 adds the anchor to a target entry: Tessera sends `target [props] [@NA
 whenever the component's element carries one, however it was targeted. So a module reads a
 component's props by its anchor wherever the page places it: `TesseraProps::forTarget(request,
 '@stock-list')` and `unchanged(request, '@stock-list', version)` match the entry that carries that
-anchor. A keyed component prints its props token and anchor wherever it renders, a template's child
+anchor. A Form or Service that holds a `TesseraRequest` rather than the request (#400) asks the same
+two reads of it: `forTesseraRequest(tesseraRequest, '@stock-list')` and `unchangedFor(tesseraRequest,
+'@stock-list', version)`. A keyed component prints its props token and anchor wherever it renders, a template's child
 included, at a positional path such as `content/stock-panel/Panel.1`. Give a component's region
 wrapper its own key too, so a filter that adds or drops a sibling does not move its path.
 
@@ -139,6 +141,8 @@ component.
 | `EventStream::pausedWhileHidden()` | the stream answered `Tessera-Stream-Pause: hidden`: Tessera closes it while the page is hidden and reconnects with `Last-Event-ID` when visible (#259) |
 | `TesseraProps::forTarget()` | verifies the requested target's props envelope and returns string values; empty when absent |
 | `TesseraProps::unchanged()` | true only for a protocol 2 refresh of that one target whose verified props carry the given `version` |
+| `TesseraProps::forTesseraRequest()` | `forTarget()` over a `TesseraRequest`, for a Form or Service that holds one (#400) |
+| `TesseraProps::unchangedFor()` | `unchanged()` over a `TesseraRequest` (#400) |
 
 Element modes are morph, inner, append, prepend and remove. Event data uses one `KEY VALUE` line
 per value line. IDs support resuming through `Last-Event-ID`; the source decides what follows that

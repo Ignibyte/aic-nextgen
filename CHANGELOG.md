@@ -4,6 +4,12 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+### Added
+
+- `TesseraProps::forTesseraRequest()` and `unchangedFor()` read a component's verified props and its unchanged version
+  from a `TesseraRequest`, so a Form or Service holding values asks AIC instead of copying the two reads; `forTarget()`
+  and `unchanged()` call them (#400).
+
 ## 0.1.10 — 2026-12-04
 
 ### Fixed
