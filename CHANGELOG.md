@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.12 — 2026-12-05
+
 ### Added
 
 - `Upstream::requestWithBody()` builds a request with a body and its `Content-Type`, so an app client never calls a
