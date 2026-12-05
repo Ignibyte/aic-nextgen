@@ -8,8 +8,9 @@ use function preg_replace;
 
 /**
  * What gate:23 masks in an answer before it compares the two sites' (#372, out of `NativeSiteComparer`): the
- * values that differ between two runs by design, as times, record ids, tokens, the lists the shared database grows,
- * and the SQLite library's version.
+ * values that differ between two runs by design, as times and relative ages (#417: the passes read the clock a
+ * minute or more apart, so an age can cross a unit between them), record ids, tokens, the lists the shared
+ * database grows, and the SQLite library's version.
  */
 final readonly class NativeSiteMasks
 {
@@ -36,6 +37,7 @@ final readonly class NativeSiteMasks
         '/name="aic_envelope" value="[\\w.-]+"/' => 'name="aic_envelope" value="<envelope>"',
         '/name="tessera-csrf-token" content="[0-9a-f]{64}"/' => 'name="tessera-csrf-token" content="<token>"',
         '/SQLite \\d+\\.\\d+\\.\\d+/' => 'SQLite <version>',
+        '/\\b(\\d+ ?[a-z]{1,7} ago|just now)\\b/' => '<age>',
         '/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z/' => '<time>',
         '/\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}( [A-Z]{2,5}|[+-]\\d{2}(:\\d{2})?)?(?![\\d:])/' => '<time>',
         '/\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?[+-]\\d{2}(:\\d{2})?/' => '<time>',

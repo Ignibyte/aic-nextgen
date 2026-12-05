@@ -10,6 +10,11 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
   style, and a `TableCell`'s `parts` hold components, such as a toned badge, in place of its text, so an app colours a
   status in a list without copying the Table's markup (#416).
 
+### Fixed
+
+- gate:23 masks a relative age (`4 h ago`, `25 min ago`, `just now`) as it masks a time: its two passes read the clock
+  a minute or more apart, so a page listing ages failed whenever one crossed a unit between them (#417).
+
 ## 0.1.14 — 2026-12-05
 
 ### Fixed
