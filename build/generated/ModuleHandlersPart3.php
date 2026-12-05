@@ -43,7 +43,7 @@ final readonly class ModuleHandlersPart3
             (new LedgerHandlersPart4($this->handlerContext))->byId(),
             (new LedgerHandlersPart5($this->handlerContext))->byId(),
             (new LedgerHandlersPart6($this->handlerContext))->byId(),
-            (new ScaffoldHandlers($this->handlerContext))->byId(),
+            (new LedgerHandlersPart7($this->handlerContext))->byId(),
             (new ModuleHandlersPart4($this->handlerContext))->byId(),
         );
     }

@@ -1202,6 +1202,24 @@
             "captures": false
         },
         {
+            "name": "ledger sanitize, two snippets posted as a list",
+            "method": "POST",
+            "path": "/ledger/sanitize",
+            "form": "html%5B%5D=%3Cp%3Efirst%20%3Cscript%3Ex%3C%2Fscript%3E%3C%2Fp%3E&html%5B%5D=%3Cem%20onclick%3Dx%3Esecond%3C%2Fem%3E&aic_csrf={csrf}",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
+            "name": "ledger sanitize, two snippets in the query as a list",
+            "method": "GET",
+            "path": "/ledger/sanitize?html%5B%5D=%3Cb%3Eone%3C%2Fb%3E&html%5B%5D=%3Ci%20style%3Dx%3Etwo%3C%2Fi%3E",
+            "form": "",
+            "header": "",
+            "status": 200,
+            "captures": false
+        },
+        {
             "name": "ledger feed, anonymous",
             "method": "GET",
             "path": "/ledger/feed",

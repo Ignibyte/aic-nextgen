@@ -125,7 +125,9 @@ doing too much: split it into a second module, or group the work into fewer clas
 
 A controller owns the request and its response (#387). It reads the request once,
 `AIC\Http\Application\RequestInputs::read()`, into `AIC\Http\Domain\InputValues`: the method, the path and its
-`target()`, and every route, query and posted text value by name. It hands those values, a form's
+`target()`, and every route, query and posted text value by name. A field sent as a list (`name[]=a&name[]=b`,
+a bulk edit's checked rows) reads as `postedList(name)` or `queryList(name)`, its text members in the order sent
+(#399). It hands those values, a form's
 `GuardFields` (`FormTokens::guard()`), an `Actor` or an upload to its Forms and Services, and wraps what they
 answer in its own response. gate:8 holds both folders:
 

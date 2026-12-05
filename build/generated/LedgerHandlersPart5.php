@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
+use AIC\Component\Application\HtmlSanitizer;
+use AIC\Container\Exception\ContainerException;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Controller\LedgerMcpApi;
-use App\Ledger\Controller\LedgerMcpStream;
+use App\Ledger\Controller\LedgerSanitizePage;
+use App\Ledger\Form\SanitizeForm;
+use App\Theme\Components\Prose\ProseBuilder;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
@@ -25,6 +31,7 @@ final readonly class LedgerHandlersPart5
     }
 
     /**
+     * @throws ContainerException       When a called constructor or service fails.
      * @throws InvalidArgumentException When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
@@ -39,9 +46,15 @@ final readonly class LedgerHandlersPart5
                 new LedgerMcpApi($ledgerHandlerServicesPart3->mcpServer(), $ledgerHandlerServicesPart2->ledgerMcp()),
                 'ledger.mcp',
             ),
-            LedgerMcpStream::class => $this->handlerContext->stream(
-                new LedgerMcpStream($ledgerHandlerServicesPart3->mcpStream(), $ledgerHandlerServicesPart2->ledgerMcp()),
-                'ledger.mcp',
+            LedgerSanitizePage::class => $this->handlerContext->page(
+                new LedgerSanitizePage(
+                    $this->handlerContext->documents(),
+                    new HtmlSanitizer(),
+                    new SanitizeForm(),
+                    new ProseBuilder(),
+                    new FormTokens(),
+                    new RequestInputs(),
+                ),
             ),
         ];
     }

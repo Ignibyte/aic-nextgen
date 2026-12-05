@@ -6,6 +6,9 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ### Added
 
+- `InputValues::postedList()` and `queryList()` read a field sent as a list (`name[]`), filled by
+  `RequestInputs`, so a Form or Service never reparses the body for one; the ledger's `/ledger/sanitize` sanitizes
+  each posted snippet (#399).
 - `TesseraProps::forTesseraRequest()` and `unchangedFor()` read a component's verified props and its unchanged version
   from a `TesseraRequest`, so a Form or Service holding values asks AIC instead of copying the two reads; `forTarget()`
   and `unchanged()` call them (#400).
