@@ -77,17 +77,27 @@ final readonly class MadeLedgerCheck implements PhaseCheck
     {
         $base = $this->base($runState);
         $now = $this->madeLedger->lines();
-        $made = array_map(static fn (MadeRow $madeRow): string => $madeRow->line(), $this->madeLedger->made($runState->runStart->runId));
+        $runId = $runState->runStart->runId;
+        $made = array_map(static fn (MadeRow $madeRow): string => $madeRow->line(), $this->madeLedger->made($runId));
+        $carried = array_map(
+            static fn (MadeRow $madeRow): string => $madeRow->line(),
+            $this->madeLedger->carried($runId, $runState->ticket->id),
+        );
         $added = array_slice($now, count($base));
+        $others = self::minus($added, $made);
+        $unmade = self::minus($others, $carried);
         $failures = array_slice($now, 0, count($base)) === $base
             ? []
             : ['the ledger does not begin with the ' . count($base) . ' line(s) it had at the base: it only grows.'];
         $failures = [
             ...$failures,
-            ...self::named('line(s) no make of this run wrote', self::minus($added, $made)),
+            ...self::named('line(s) no make of this run wrote', $unmade),
             ...self::named("line(s) this run's makes wrote are gone", self::minus($made, $added)),
         ];
-        $passed = "the ledger is its base and this run's " . count($made) . ' made file(s).';
+        $kept = count($others) - count($unmade);
+        $passed = "the ledger is its base and this run's " . count($made) . ' made file(s)' . ($kept === 0
+            ? '.'
+            : ', and ' . $kept . ' from earlier runs on the ticket archived unfinished (#407).');
         $findings = new Findings('made', $failures, $passed, $this->runSubject->hash($runState));
 
         return $this->evidenceRecorder->row($runState, $this->phase, $findings->record(), self::REMEDY);

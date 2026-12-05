@@ -9,10 +9,12 @@ use AIC\Workflow\Application\Guard\OperatorHold;
 use AIC\Workflow\Application\PhaseCheck;
 use AIC\Workflow\Application\ProgressKey;
 use AIC\Workflow\Application\QuestionHold;
+use AIC\Workflow\Application\RuleWaive;
 use AIC\Workflow\Application\RunJournal;
 use AIC\Workflow\Application\SpecAmend;
 use AIC\Workflow\Application\StalledRows;
 use AIC\Workflow\Application\UtcTime;
+use AIC\Workflow\Domain\HouseRule;
 use AIC\Workflow\Domain\Phase;
 
 /**
@@ -78,6 +80,18 @@ final readonly class HoldParts
             $this->evidenceParts->evidenceLog(),
             $this->evidenceParts->specFile(),
         );
+    }
+
+    /**
+     * @param list<HouseRule> $houseRules The project's house rules.
+     *
+     * @return RuleWaive The operator's waiver of one for the open run (#409).
+     */
+    public function ruleWaive(array $houseRules): RuleWaive
+    {
+        $localHost = $this->evidenceParts->runHost();
+
+        return new RuleWaive($this->runStateFile, new EventLogFile($this->root, $this->utcTime, $localHost), $localHost, $houseRules);
     }
 
     /**

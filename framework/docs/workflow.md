@@ -37,6 +37,12 @@ exits hold on a lost row, and the agent adds rows instead of rewriting them. A f
 wrong is the operator's to fix: `bin/aic workflow:amend "<row>" "<new row>" "<reason>"` from a
 terminal swaps that one line in the freeze and in the spec and logs `spec.amended` (#267).
 
+A house rule that refuses what a ticket is for (gate-suite on a ticket that changes gate:23's steps,
+or one that removes a module) is the operator's to waive for that run only:
+`bin/aic workflow:waive <rule> "<reason>"` from a terminal logs `rule.waived`, and the rule still runs,
+but a break passes as waived, its `rule:<id>` row naming the reason and what the rule found (#409).
+gate-suite itself holds a removed module's PHPCS root when the run deleted the module (#415).
+
 ## Browser looks
 
 A front-end change is looked at with Playwright (#174). When the File Manifest touches a theme (all but the data and text files in its `assets/`),
@@ -114,7 +120,9 @@ What a make creates while a run is open is recorded twice (#302): the `code.made
 per created file in `.aic/made.jsonl`, which is committed with the change: its path, kind, the
 hash of the kind's scaffold folder, the hash of the bytes written and the run. Only the engine
 writes the ledger; the guard walls `.aic/`, and the `made` row at code, check and complete holds a
-ledger that is not its base followed by this run's rows. An app that wants every new class and
+ledger that is not its base followed by this run's rows. A run the operator restarted on the same
+ticket also counts the rows of the ticket's earlier runs archived unfinished, so the kept work needs
+no remaking (#407). An app that wants every new class and
 template to come from a scaffold names the shipped house rule `scaffold-only`.
 
 ## Command inventory
@@ -187,6 +195,7 @@ verification tooling. Other commands require their applicable config and open-ru
 | `Command::workflow:seeker-brief` | obtain the review brief |
 | `Command::workflow:seeker-report` | file an actual inspection |
 | `Command::workflow:status` | inspect run state |
+| `Command::workflow:waive` | operator waiver of one house rule for the open run |
 
 ## Evidence and recovery
 

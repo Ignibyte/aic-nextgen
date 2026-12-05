@@ -24,4 +24,5 @@ enum EventType: string
     case QuestionAsked = 'question.asked';
     case QuestionAnswered = 'question.answered';
     case SpecAmended = 'spec.amended';
+    case RuleWaived = 'rule.waived';
 }

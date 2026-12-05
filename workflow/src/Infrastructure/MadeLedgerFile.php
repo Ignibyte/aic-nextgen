@@ -137,6 +137,61 @@ final readonly class MadeLedgerFile implements MadeLedger
     #[Override]
     public function made(string $runId): array
     {
+        $rows = [];
+
+        foreach ($this->events() as $jsonReader) {
+            $rows = $jsonReader->string('run_id') === $runId
+                ? [...$rows, ...self::eventMade($jsonReader, $runId)]
+                : $rows;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param string $runId    The open run.
+     * @param string $ticketId Its ticket.
+     *
+     * @throws WorkflowRefusal When the event log is there and cannot be opened.
+     *
+     * @return list<MadeRow> The rows the `code.made` events of the ticket's earlier runs that were archived unfinished
+     *                       (`run.reset`) give (#407): the work a restarted run continues.
+     */
+    #[Override]
+    public function carried(string $runId, string $ticketId): array
+    {
+        $reset = [];
+        $made = [];
+
+        foreach ($this->events() as $jsonReader) {
+            $earlier = $jsonReader->string('run_id');
+
+            if ($earlier === $runId || $jsonReader->string('ticket_id') !== $ticketId) {
+                continue;
+            }
+
+            $type = $jsonReader->string('type');
+            $reset[$earlier] = ($reset[$earlier] ?? false) || $type === 'run.reset';
+            $made[$earlier] = [...$made[$earlier] ?? [], ...self::eventMade($jsonReader, $earlier)];
+        }
+
+        $rows = [];
+
+        foreach ($made as $earlier => $madeRows) {
+            $rows = $reset[$earlier] ? [...$rows, ...$madeRows] : $rows;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @throws WorkflowRefusal When the event log is there and cannot be opened.
+     *
+     * @return list<JsonReader> Each event the log holds, in order, with its type, run and ticket; a line that is no
+     *                          event is passed over.
+     */
+    private function events(): array
+    {
         $path = $this->root . '/' . RunStateFile::DIRECTORY . '/events.jsonl';
 
         try {
@@ -147,37 +202,46 @@ final readonly class MadeLedgerFile implements MadeLedger
             throw new WorkflowRefusal('the event log could not be read: ' . $runtimeException->getMessage(), 0, $runtimeException);
         }
 
-        $rows = [];
+        $events = [];
 
         while ($splFileObject instanceof SplFileObject && !$splFileObject->eof()) {
-            $rows = [...$rows, ...self::eventRows($splFileObject->fgets(), $runId)];
+            $event = [json_decode(rtrim($splFileObject->fgets(), "\n"))];
+            $events = $event[0] instanceof stdClass && self::named(new JsonReader($event[0], 'events.jsonl'))
+                ? [...$events, new JsonReader($event[0], 'events.jsonl')]
+                : $events;
         }
 
-        return $rows;
+        return $events;
     }
 
     /**
-     * @param string $line  One line of the log.
-     * @param string $runId The run.
+     * @param JsonReader $jsonReader An event.
+     * @param string     $runId      Its run.
      *
-     * @return list<MadeRow> The rows it gives, when it is this run's `code.made`; empty otherwise.
+     * @return list<MadeRow> The rows it gives when it is a `code.made` event; none for any other or a bad payload.
      */
-    private static function eventRows(string $line, string $runId): array
+    private static function eventMade(JsonReader $jsonReader, string $runId): array
     {
-        $event = [json_decode(rtrim($line, "\n"))];
-
         try {
-            $jsonReader = $event[0] instanceof stdClass
-                ? new JsonReader($event[0], 'events.jsonl')
-                : null;
-
-            return $jsonReader instanceof JsonReader
-                && $jsonReader->string('type') === 'code.made'
-                && $jsonReader->string('run_id') === $runId
+            return $jsonReader->string('type') === 'code.made'
                 ? self::created($jsonReader->object('payload'), $runId)
                 : [];
         } catch (WorkflowRefusal) {
             return [];
+        }
+    }
+
+    /**
+     * @param JsonReader $jsonReader A line of the log, decoded.
+     *
+     * @return bool Whether it names its type, run and ticket.
+     */
+    private static function named(JsonReader $jsonReader): bool
+    {
+        try {
+            return $jsonReader->string('type') !== '' && $jsonReader->string('run_id') !== '' && $jsonReader->string('ticket_id') !== '';
+        } catch (WorkflowRefusal) {
+            return false;
         }
     }
 

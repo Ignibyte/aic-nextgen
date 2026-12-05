@@ -71,6 +71,7 @@ final readonly class RuleParts
                 $ruleRunner,
                 $parts->evidenceRecorder(),
                 $parts->runSubject(),
+                new RuleWaiversFile($this->root),
             );
         }
 

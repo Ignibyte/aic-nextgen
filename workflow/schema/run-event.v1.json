@@ -258,6 +258,23 @@
           "$ref": "#/$defs/spec.amended"
         }
       }
+    },
+    {
+      "allOf": [
+        {
+          "$ref": "#/$defs/envelope"
+        }
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "rule.waived"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/rule.waived"
+        }
+      }
     }
   ],
   "$defs": {
@@ -316,7 +333,8 @@
             "seeker.filed",
             "question.asked",
             "question.answered",
-            "spec.amended"
+            "spec.amended",
+            "rule.waived"
           ]
         },
         "payload": {
@@ -905,6 +923,29 @@
           "type": "string"
         },
         "row": {
+          "type": "string"
+        }
+      }
+    },
+    "rule.waived": {
+      "description": "The operator waived one house rule for the open run from a terminal with workflow:waive (#409): the rule's id, why, and the phase. The rule still runs; a break it finds passes as waived.",
+      "type": "object",
+      "required": [
+        "phase",
+        "reason",
+        "rule"
+      ],
+      "properties": {
+        "phase": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rule": {
           "type": "string"
         }
       }

@@ -282,7 +282,9 @@ carries) and `run`. An edited manifest is not a made file. A make with no run op
 - **The `made` row.** At code, check and complete, the ledger must begin with the lines it had at
   the run's base (it only grows: a removed file keeps its row), and the lines after them must be
   exactly the rows this run's `code.made` events give. A hand-written row, or a made row taken out,
-  holds the run.
+  holds the run. A run the operator restarted on the same ticket after `workflow:reset` also counts
+  the rows of the ticket's earlier runs that were archived unfinished, and the row says how many: the
+  work kept in the tree needs no remaking (#407).
 - **`scaffold-only`**, a house rule AIC ships and an app opts into: every `.php` and `.phtml` file
   the run adds under `modules/` or `themes/` has a row. Edits to a made file stay free. It is not a
   default while most module kinds have no make (#295):
@@ -373,6 +375,24 @@ freeze, which keeps its time and gate list, and in the run's spec, and logs `spe
 both rows, the reason and the phase. Nothing is frozen at plan, so there it is refused. Like
 `workflow:reset` and `workflow:answer`, it is refused without a terminal and walled from the
 agent's shell.
+
+## Waiving a house rule
+
+A house rule judges every run, so a ticket whose purpose is what a rule refuses, such as changing
+gate:23's steps under `gate-suite`, cannot pass on its own. The operator waives that rule for the
+open run from a terminal (#409):
+
+```bash
+bin/aic workflow:waive <rule> "<why the run may do what it refuses>"
+```
+
+The id is the one the `rule:<id>` row names, and the reason is required. The engine logs
+`rule.waived` with the rule, the reason and the phase. The rule still runs at every later exit and
+its row still names what it found, but a break passes as `waived by the operator (#409): <reason>`.
+The waiver lasts for the open run only, and like `workflow:amend` it is refused without a terminal
+and walled from the agent's shell. `gate-suite` needs no waiver to drop a module's PHPCS root when
+the run deleted the module's manifest, since gate:30 holds the file to the modules that exist
+(#415).
 
 ## What the native guards judge
 

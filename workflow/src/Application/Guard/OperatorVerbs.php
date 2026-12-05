@@ -15,8 +15,8 @@ use function str_starts_with;
 
 /**
  * The operator's verbs, refused in the agent's shell run or no run (#102,
- * Droost's `operator_commands_guard`): `workflow:reset`, `workflow:answer` (#117) and `workflow:amend`
- * (#267) anywhere a command
+ * Droost's `operator_commands_guard`): `workflow:reset`, `workflow:answer` (#117), `workflow:amend`
+ * (#267) and `workflow:waive` (#409) anywhere a command
  * names it; any `workflow:*` under a pseudo-terminal, which would fake the
  * operator's terminal; an `aic` command the shell fills in at run time; and
  * the composer verbs that remove the workflow. A heredoc fed to a program
@@ -28,7 +28,7 @@ final readonly class OperatorVerbs
     /**
      * The workflow commands only the operator runs.
      */
-    public const array VERBS = ['workflow:reset', 'workflow:answer', 'workflow:amend'];
+    public const array VERBS = ['workflow:reset', 'workflow:answer', 'workflow:amend', 'workflow:waive'];
 
     /**
      * Why each is the operator's, by verb.
@@ -37,6 +37,7 @@ final readonly class OperatorVerbs
         'workflow:amend' => "workflow:amend is the operator's: only they amend a frozen spec row, from a terminal.",
         'workflow:answer' => "workflow:answer is the operator's: only they answer a run's question, from a terminal.",
         'workflow:reset' => "workflow:reset is the operator's: only they abandon a run, from a terminal.",
+        'workflow:waive' => "workflow:waive is the operator's: only they waive a house rule for a run, from a terminal.",
     ];
 
     /**
