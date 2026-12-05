@@ -11,6 +11,7 @@ use function array_map;
 use function implode;
 use function ksort;
 use function lcfirst;
+use function str_ends_with;
 use function strrpos;
 use function substr;
 
@@ -74,17 +75,18 @@ final readonly class ExportedGraphs
     /**
      * @param WiredObject $wiredObject A root node.
      *
-     * @return string The parameter a `<M>Exports` method takes it as: the accessor's last step (`roots()->root`
-     *                gives `root`), so the web and console sides name a root alike.
+     * @return string The parameter a `<M>Exports` method takes it as: its type's short name without `Interface`,
+     *                first letter lower (`RequestFactoryInterface` gives `requestFactory`), as Rector names a parameter
+     *                for its type (#411); the web and console sides name a root alike.
      */
     public function parameter(WiredObject $wiredObject): string
     {
-        $position = strrpos($wiredObject->root, '()->');
-        $last = $position === false
-            ? $wiredObject->root
-            : substr($wiredObject->root, $position + 4);
+        $position = strrpos($wiredObject->class, '\\');
+        $short = $position === false
+            ? $wiredObject->class
+            : substr($wiredObject->class, $position + 1);
 
-        return lcfirst($last);
+        return lcfirst(str_ends_with($short, 'Interface') ? substr($short, 0, -9) : $short);
     }
 
     /**
