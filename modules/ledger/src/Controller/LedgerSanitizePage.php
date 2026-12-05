@@ -10,20 +10,18 @@ use AIC\Controller\Application\PageDocuments;
 use AIC\Controller\Contracts\Page;
 use AIC\Controller\Contracts\PageResponse;
 use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use App\Ledger\Form\SanitizeForm;
 use App\Theme\Components\Prose\ProseBuilder;
 use LogicException;
 use Override;
 use Psr\Http\Message\ServerRequestInterface;
 
-use function array_key_exists;
-use function is_array;
-use function is_string;
-
 /**
  * GET and POST /ledger/sanitize (#337): HTML a visitor wrote, from the form
  * or `?html=`, shown as `HtmlSanitizer` makes it, through the theme's Prose,
- * and as the markup it sends.
+ * and as the markup it sends; each of several snippets sent as `html[]`
+ * in turn (#399).
  */
 final readonly class LedgerSanitizePage implements Page
 {
@@ -33,6 +31,7 @@ final readonly class LedgerSanitizePage implements Page
      * @param SanitizeForm  $sanitizeForm  The form.
      * @param ProseBuilder  $proseBuilder  Shows the sanitized markup.
      * @param FormTokens    $formTokens    The visitor's CSRF token, for the form.
+     * @param RequestInputs $requestInputs Reads the request's values.
      */
     public function __construct(
         private PageDocuments $pageDocuments,
@@ -40,6 +39,7 @@ final readonly class LedgerSanitizePage implements Page
         private SanitizeForm $sanitizeForm,
         private ProseBuilder $proseBuilder,
         private FormTokens $formTokens,
+        private RequestInputs $requestInputs,
     ) {
     }
 
@@ -53,19 +53,22 @@ final readonly class LedgerSanitizePage implements Page
     #[Override]
     public function page(ServerRequestInterface $serverRequest): PageResponse
     {
-        $body = $serverRequest->getParsedBody();
-        $values = is_array($body)
-            ? $body
-            : $serverRequest->getQueryParams();
-        $html = array_key_exists('html', $values) && is_string($values['html'])
-            ? $values['html']
-            : '';
-        $sanitizedHtml = $this->htmlSanitizer->sanitize($html);
+        $inputValues = $this->requestInputs->read($serverRequest);
+        $posted = $inputValues->method === 'POST';
+        $html = $posted
+            ? $inputValues->posted('html')
+            : $inputValues->query('html');
+        $snippets = $posted
+            ? $inputValues->postedList('html')
+            : $inputValues->queryList('html');
+        $components = [$this->sanitizeForm->form($this->formTokens->guard($serverRequest), $html)];
 
-        return $this->pageDocuments->content([
-            $this->sanitizeForm->form($this->formTokens->guard($serverRequest), $html),
-            $this->proseBuilder->prose($sanitizedHtml),
-            new CodeBlock($sanitizedHtml->markup),
-        ], 200, 'Ledger sanitize');
+        foreach ($snippets === [] ? [$html] : $snippets as $snippet) {
+            $sanitizedHtml = $this->htmlSanitizer->sanitize($snippet);
+            $components[] = $this->proseBuilder->prose($sanitizedHtml);
+            $components[] = new CodeBlock($sanitizedHtml->markup);
+        }
+
+        return $this->pageDocuments->content($components, 200, 'Ledger sanitize');
     }
 }
