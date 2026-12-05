@@ -33,6 +33,7 @@ final readonly class SiteHandlersPart5
         $stubClient = new StubClient(
             $this->handlerContext->roots()->outbound()->client(),
             $this->handlerContext->roots()->outbound()->requests(),
+            $this->handlerContext->roots()->outbound()->streams(),
             $this->handlerContext->roots()->outbound()->upstreams(),
         );
         $siteClients = new SiteClients($this->handlerContext->roots()->outbound()->client());

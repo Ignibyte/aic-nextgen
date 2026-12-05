@@ -130,14 +130,15 @@ final readonly class NoteRelations
     /**
      * @throws InvalidArgumentException When a related value is declared wrongly.
      *
-     * @return list<RelatedValue> Each note's red tags, its mentions made after it, and its latest mention (#362).
+     * @return list<RelatedValue> Each note's red tags, its mentions made at or after it (an insert in the
+     *                            same clock tick as the note counts, so every dialect answers alike, #405), and its latest mention (#362).
      */
     private static function relatedValues(): array
     {
         return [
             new RelatedValue('red_tags', 'tags', AggregateFunction::Count, '', [new Condition('tag', 'red')]),
             new RelatedValue('later_mentions', 'mentions', AggregateFunction::Count, '', [
-                new OwnerCondition('created_at', Comparison::GreaterThan, 'created_at'),
+                new OwnerCondition('created_at', Comparison::GreaterOrEqual, 'created_at'),
             ]),
             new RelatedValue('latest_mention', 'mentions', AggregateFunction::Maximum, 'created_at'),
         ];

@@ -72,14 +72,18 @@ upstreams: new Upstreams([
 
 `Upstreams::upstream('billing')` gives it, and throws when config names none; `Upstream::url('/invoices')`
 joins a path to its base, and `Upstream::request($requestFactory, 'GET', '/invoices')` makes the
-request with the token as a bearer header when there is one. Build requests through these rather
-than a PSR-7 wither on an interface: the compiled site types a wither's copy as the message it is.
+request with the token as a bearer header when there is one. A call that sends a body takes
+`Upstream::requestWithBody($requestFactory, $streamFactory, 'POST', '/search', $json, 'application/json')`
+(#405): the same request with the body and its `Content-Type`. Build requests through these rather
+than a PSR-7 wither on an interface: the compiled site types a wither's copy as the message it is,
+and a module's Service may not name a message to narrow it back (`aic.kindContract`).
 
 ## A typed client
 
 `bin/aic make:client <module> <Name>` writes `src/Service/<Name>Client.php` and the reply value its
-calls answer with, `src/Service/<Name>Reply.php`, and prints the line to add to `config/app.php`.
-The client knows its upstream's name (`UPSTREAM`, the name in kebab case), sends the token as a
+calls answer with, `src/Service/<Name>Reply.php`, and prints the line to add to `config/app.php` and
+the `composer require` of `psr/http-client` and `psr/http-factory`, whose interfaces the client names (#404).
+The client has `get($path)` and `post($path, $body, $contentType)`. It knows its upstream's name (`UPSTREAM`, the name in kebab case), sends the token as a
 bearer header when there is one, and answers typed values, never a PSR-7 response. Add a method per
 call the upstream offers.
 

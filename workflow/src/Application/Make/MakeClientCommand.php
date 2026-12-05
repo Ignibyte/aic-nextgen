@@ -34,6 +34,9 @@ final readonly class MakeClientCommand implements Command
      */
     private const string USAGE = 'make:client <module> <Name> [--dry-run] [--json]';
 
+    /** What gate:3 needs of the app's own composer.json once a client names the PSR-18 and PSR-17 interfaces (#404). */
+    private const string REQUIRES = 'Unless composer.json requires them: composer require psr/http-client:^1.0 psr/http-factory:^1.1.';
+
     /**
      * @param MakeRun      $makeRun      The run.
      * @param MakeNames    $makeNames    The rules.
@@ -93,7 +96,7 @@ final readonly class MakeClientCommand implements Command
             $name . 'Client',
             [new MadeFile($folder . $name . 'Client.php', $client), new MadeFile($folder . $name . 'Reply.php', $reply)],
             null,
-            lines: [$line],
+            lines: [$line, self::REQUIRES],
         );
     }
 }

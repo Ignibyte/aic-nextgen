@@ -9,6 +9,7 @@ declare(strict_types=1);
  * the compiled site get the same:
  *
  *   GET /echo        200: the method, and whether the bearer token is `stub-token`
+ *   POST /echo       200: the same, with whether the body is JSON and its length (#405)
  *   GET /status/201  201
  *   GET /status/503  503
  *   GET /slow        200 after half a second, longer than the fixture lets it take
@@ -346,7 +347,14 @@ http_response_code($status);
 header('Content-Type: application/json');
 
 echo match ($uri) {
-    '/echo' => sprintf('{"authorized":%s,"method":"%s"}', $signed ? 'true' : 'false', $get ? 'GET' : 'other'),
+    '/echo' => $get
+        ? sprintf('{"authorized":%s,"method":"GET"}', $signed ? 'true' : 'false')
+        : sprintf(
+            '{"authorized":%s,"method":"other","type":"%s","length":%d}',
+            $signed ? 'true' : 'false',
+            ($_SERVER['CONTENT_TYPE'] ?? '') === 'application/json' ? 'json' : 'other',
+            strlen((string) file_get_contents('php://input')),
+        ),
     '/slow' => '{"slow":true}',
     default => sprintf('{"status":%d}', $status),
 };
