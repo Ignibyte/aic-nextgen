@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.13 — 2026-12-05
+
 ### Fixed
 
 - The build writes a long `<M>Exports` signature one root per line: a module exporting a client built from the four
