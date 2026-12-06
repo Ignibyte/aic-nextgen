@@ -4,6 +4,8 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 ## Unreleased
 
+## 0.1.15 — 2026-12-05
+
 ### Added
 
 - `Badge` takes a `BadgeTone` (Accent by default, Neutral, Success), rendered as `aic-badge--<tone>` for the theme to
