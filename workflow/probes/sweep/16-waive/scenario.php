@@ -27,7 +27,7 @@ $operator = static fn (string $rule, int $exit): CommandStep => new CommandStep(
 return new ProbeScenario([
     ...$probePlan->toCode(),
     $probePlan->label(),
-    new ReplaceStep('config/native-site.json', '"name": "home page"', '"name": "the home page"'),
+    new ReplaceStep('config/native-site.json', '"name": "greeting"', '"name": "the greeting"'),
     new RunStep('blocked', [new Expect('rule:gate-suite', 'failed', 'lost or changed the line')]),
     new CommandStep(['php', 'bin/aic', 'workflow:waive', 'gate-suite', 'probe'], 2),
     new GuardStep(
@@ -40,5 +40,5 @@ return new ProbeScenario([
     $operator('no-such-rule', 2),
     $operator('gate-suite', 0),
     new CommandStep(['grep', '-qF', '"type":"rule.waived"', 'var/workflow/events.jsonl']),
-    new RunStep('blocked', [new Expect('rule:gate-suite', 'passed', 'waived by the operator (#409): the ticket renames a step')]),
+    new RunStep('held', [new Expect('rule:gate-suite', 'passed', 'waived by the operator (#409): the ticket renames a step')]),
 ]);
