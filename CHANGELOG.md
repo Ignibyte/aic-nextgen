@@ -9,11 +9,22 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 - `Badge` takes a `BadgeTone` (Accent by default, Neutral, Success), rendered as `aic-badge--<tone>` for the theme to
   style, and a `TableCell`'s `parts` hold components, such as a toned badge, in place of its text, so an app colours a
   status in a list without copying the Table's markup (#416).
+- `bin/aic workflow:waive <rule> "<reason>"`, the operator's, from a terminal only: one house rule's broken verdict
+  holds as waived for the open run, its reason recorded as a `rule.waived` event and shown in the row's summary (#409).
+
+### Changed
+
+- The made row counts a file an earlier run on the same ticket made, when that run was archived unfinished by
+  `workflow:reset`, so the operator's commit of kept work no longer fails the next run's ledger check (#407).
+- Pint writes a multi-catch as `catch (A | B $e)`, as PHPCS asks; the shipped `pint.json` stub carries the same rule,
+  so the two fixers no longer undo each other (#412).
 
 ### Fixed
 
 - gate:23 masks a relative age (`4 h ago`, `25 min ago`, `just now`) as it masks a time: its two passes read the clock
   a minute or more apart, so a page listing ages failed whenever one crossed a unit between them (#417).
+- The shipped `gate-suite` house rule lets `phpcs.xml.dist` lose a module's root when the run deletes that module's
+  manifest; any other lost line still breaks it (#415).
 
 ## 0.1.14 — 2026-12-05
 
