@@ -23,6 +23,9 @@ Every delivered pipeline adds an entry here with its ticket number (`/pipeline:c
 
 - gate:23 masks a relative age (`4 h ago`, `25 min ago`, `just now`) as it masks a time: its two passes read the clock
   a minute or more apart, so a page listing ages failed whenever one crossed a unit between them (#417).
+- The build writes a handler service that two or more modules wire alike once, in `SharedHandlerServices`, which their
+  handler parts and services call: three modules taking the same exported reader, view and `Actors` cloned 43 lines
+  across their `<M>HandlerServices`, and gate:14 failed on `build/generated/` (#414).
 - The shipped `gate-suite` house rule lets `phpcs.xml.dist` lose a module's root when the run deletes that module's
   manifest; any other lost line still breaks it (#415).
 

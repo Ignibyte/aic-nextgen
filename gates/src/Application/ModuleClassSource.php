@@ -47,37 +47,39 @@ final readonly class ModuleClassSource
     }
 
     /**
-     * @param WiredModule $wiredModule A module, wired.
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<list<WiredObject>> $sharedChunks The handler services several modules build alike (#414).
      *
      * @throws InvalidArgumentException When one of its classes would not fit the gates.
      *
      * @return array<string, string> Each class's source, by kind suffix.
      */
-    public function files(WiredModule $wiredModule): array
+    public function files(WiredModule $wiredModule, array $sharedChunks = []): array
     {
         $files = array_map(
             fn (ContextClass $contextClass): string => $this->contextClassSource->source($wiredModule->module, $contextClass),
-            $this->contextClasses($wiredModule),
+            $this->contextClasses($wiredModule, $sharedChunks),
         );
 
         return $wiredModule->controllers === []
             ? $files
             : [
                 ...$files,
-                ...$this->handlerParts->services($wiredModule, $this->controllerEntries($wiredModule)),
+                ...$this->handlerParts->services($wiredModule, $this->controllerEntries($wiredModule), $sharedChunks),
                 ...$this->routesSource->module($wiredModule->module),
             ];
     }
 
     /**
-     * @param WiredModule $wiredModule A module, wired.
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<list<WiredObject>> $sharedChunks The handler services several modules build alike (#414).
      *
      * @return list<string> The kind suffixes of its classes that read no root, so take no context (`Jobs`).
      */
-    public function rootless(WiredModule $wiredModule): array
+    public function rootless(WiredModule $wiredModule, array $sharedChunks = []): array
     {
         $rootless = array_filter(
-            $this->contextClasses($wiredModule),
+            $this->contextClasses($wiredModule, $sharedChunks),
             static fn (ContextClass $contextClass): bool => !$contextClass->readsRoots(),
         );
 
@@ -87,12 +89,28 @@ final readonly class ModuleClassSource
     /**
      * @param WiredModule $wiredModule A module, wired.
      *
+     * @throws InvalidArgumentException When one controller alone does not fit a class.
+     *
+     * @return list<WiredObject> The services its handler parts would build in `<M>HandlerServices`, a service after
+     *                           those it takes.
+     */
+    public function hoisted(WiredModule $wiredModule): array
+    {
+        return $wiredModule->controllers === []
+            ? []
+            : $this->handlerParts->hoisted($wiredModule, $this->controllerEntries($wiredModule));
+    }
+
+    /**
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<list<WiredObject>> $sharedChunks The handler services several modules build alike (#414).
+     *
      * @return array<string, ContextClass> Its classes built from a context, by kind suffix, each when it has some.
      */
-    private function contextClasses(WiredModule $wiredModule): array
+    private function contextClasses(WiredModule $wiredModule, array $sharedChunks): array
     {
         return [
-            ...$this->handlers($wiredModule),
+            ...$this->handlers($wiredModule, $sharedChunks),
             ...$this->moduleLayerClasses->middleware($wiredModule),
             ...$this->moduleLayerClasses->blocks($wiredModule),
             ...$this->byName($wiredModule, 'Commands', $wiredModule->commands, Command::class),
@@ -102,15 +120,16 @@ final readonly class ModuleClassSource
     }
 
     /**
-     * @param WiredModule $wiredModule A module, wired.
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<list<WiredObject>> $sharedChunks The handler services several modules build alike (#414).
      *
      * @return array<string, ContextClass> Its handlers, in as many parts as they need, when it has routes.
      */
-    private function handlers(WiredModule $wiredModule): array
+    private function handlers(WiredModule $wiredModule, array $sharedChunks): array
     {
         return $wiredModule->controllers === []
             ? []
-            : $this->handlerParts->parts($wiredModule, $this->controllerEntries($wiredModule));
+            : $this->handlerParts->parts($wiredModule, $this->controllerEntries($wiredModule), $sharedChunks);
     }
 
     /**

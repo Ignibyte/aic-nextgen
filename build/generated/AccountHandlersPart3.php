@@ -40,13 +40,13 @@ final readonly class AccountHandlersPart3
      */
     public function byId(): array
     {
-        $accountHandlerServices = new AccountHandlerServices($this->handlerContext);
+        $sharedHandlerServices = new SharedHandlerServices($this->handlerContext);
         $privateFiles = new PrivateFiles($this->handlerContext->roots()->root());
         $keptUploads = new KeptUploads(new PublicFiles($this->handlerContext->roots()->root()), $privateFiles);
 
         return [
             AuditPage::class => $this->handlerContext->page(new AuditPage($this->handlerContext->documents()), 'account.audit'),
-            CallerApi::class => $this->handlerContext->api(new CallerApi($accountHandlerServices->actors()), 'account.caller'),
+            CallerApi::class => $this->handlerContext->api(new CallerApi($sharedHandlerServices->actors()), 'account.caller'),
             UploadDownload::class => $this->handlerContext->stream(new UploadDownload($privateFiles)),
             UploadsPost::class => $this->handlerContext->page(
                 new UploadsPost(

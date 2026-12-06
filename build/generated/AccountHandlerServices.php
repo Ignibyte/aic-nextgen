@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Access\Application\Actors;
-use AIC\Access\Application\BearerTokens;
-use AIC\Access\Application\PostgresRoles;
 use AIC\Auth\Application\Authenticator;
 use AIC\Auth\Application\DatabasePasswordHasher;
 use AIC\Auth\Application\OidcSignIn;
@@ -48,14 +45,6 @@ final readonly class AccountHandlerServices
     public function authenticator(): Authenticator
     {
         return new Authenticator($this->userRepository(), new DatabasePasswordHasher($this->handlerContext->database()));
-    }
-
-    /**
-     * @return Actors A new one, for the part that asked.
-     */
-    public function actors(): Actors
-    {
-        return new Actors(new PostgresRoles($this->handlerContext->database()), new BearerTokens($this->handlerContext->database()));
     }
 
     /**

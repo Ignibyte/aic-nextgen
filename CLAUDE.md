@@ -507,7 +507,7 @@ the HTTP server's processes are its workers; a Socket's connections are held by 
     constructor asking for a method's return type gets its product.
   - `composer run build` checks every manifest and writes the wiring into `build/generated/`
     (`App\Generated\`). Per module, `<M>Routes`, `<M>Handlers` (in parts; a split module's shared
-    services in `<M>HandlerServices`, #257; its exported services in `<M>Exports`, #392), `<M>Middleware`, `<M>Blocks` (blocks
+    services in `<M>HandlerServices`, #257, those several modules wire alike in `SharedHandlerServices`, #414; its exported services in `<M>Exports`, #392), `<M>Middleware`, `<M>Blocks` (blocks
     wired with their services, #203), `<M>Commands`, `<M>Jobs`, `<M>Provider` (plugins),
     `<M>Migrations`, `<M>Schedules` and `<M>Prefixes`. Then the
     aggregators, chained in `…Part2` and on, and the facades `WebModules` and `ConsoleModules`

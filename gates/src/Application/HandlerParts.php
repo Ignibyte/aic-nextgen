@@ -17,8 +17,12 @@ use function array_intersect_key;
 use function array_key_exists;
 use function array_keys;
 use function array_map;
+use function array_merge;
 use function array_slice;
+use function array_values;
 use function count;
+use function implode;
+use function in_array;
 
 /**
  * A module's handlers in as many generated classes as they need (#126):
@@ -51,44 +55,52 @@ final readonly class HandlerParts
     }
 
     /**
-     * @param WiredModule        $wiredModule A module, wired.
-     * @param list<ContextEntry> $entries     Its controllers' entries, in manifest order.
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<ContextEntry>      $entries      Its controllers' entries, in manifest order.
+     * @param list<list<WiredObject>> $sharedChunks The services several modules build alike, by the
+     *                                              `SharedHandlerServices` class that builds them (#414).
      *
      * @throws InvalidArgumentException When one controller alone does not fit a class.
      *
      * @return array<string, ContextClass> The parts by kind suffix: `Handlers`, `HandlersPart2`, ...
      */
-    public function parts(WiredModule $wiredModule, array $entries): array
+    public function parts(WiredModule $wiredModule, array $entries, array $sharedChunks = []): array
     {
-        $chunks = $this->chunks($wiredModule, $entries);
-        $calls = $this->handlerServicesNames->calls($wiredModule->module, $chunks, null, $this->wiringContexts->web());
+        $chunks = $this->chunks($wiredModule, $entries, $sharedChunks);
+        $web = $this->wiringContexts->web();
+        $calls = [
+            ...$this->handlerServicesNames->calls($wiredModule->module, $chunks, null, $web),
+            ...$this->handlerServicesNames->calls($this->handlerServicesNames->shared(), $sharedChunks, null, $web),
+        ];
+        $chunked = [$chunks, $sharedChunks];
         $parts = [];
 
-        foreach ($this->groups($wiredModule, $entries, $calls, $chunks) as $index => $group) {
-            $parts[self::suffix($index)] = $this->part($wiredModule, $index, $group, $calls, $chunks);
+        foreach ($this->groups($wiredModule, $entries, $calls, $chunked) as $index => $group) {
+            $parts[self::suffix($index)] = $this->part($wiredModule, $index, $group, $calls, $chunked);
         }
 
         return $parts;
     }
 
     /**
-     * @param WiredModule        $wiredModule A module, wired.
-     * @param list<ContextEntry> $entries     Its controllers' entries, in manifest order.
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<ContextEntry>      $entries      Its controllers' entries, in manifest order.
+     * @param list<list<WiredObject>> $sharedChunks The services several modules build alike (#414).
      *
      * @throws InvalidArgumentException When one controller alone does not fit a class.
      *
      * @return array<string, string> Its `<M>HandlerServices` source by kind suffix, when it needs more than one part
      *                               and two controllers share a service; none otherwise.
      */
-    public function services(WiredModule $wiredModule, array $entries): array
+    public function services(WiredModule $wiredModule, array $entries, array $sharedChunks = []): array
     {
-        $chunks = $this->chunks($wiredModule, $entries);
+        $chunks = $this->chunks($wiredModule, $entries, $sharedChunks);
         $sources = [];
 
         foreach ($chunks as $index => $chunk) {
             $sources[$this->handlerServicesNames->kind($index)] = $chunk === []
                 ? ''
-                : $this->handlerServicesSource->source($wiredModule->module, $chunks, $index, $this->wiringContexts->web());
+                : $this->handlerServicesSource->source($wiredModule->module, $chunks, $index, $this->wiringContexts->web(), $sharedChunks);
         }
 
         return array_filter($sources, static fn (string $source): bool => $source !== '');
@@ -100,20 +112,40 @@ final readonly class HandlerParts
      *
      * @throws InvalidArgumentException When one controller alone does not fit a class.
      *
-     * @return list<list<WiredObject>> The services its parts share and those of a controller too large for a part,
-     *                                 by the `<M>HandlerServices` class that builds them; none when neither is.
+     * @return list<WiredObject> The services its parts share and the composite services of a controller too large
+     *                           for a part, a service after those it takes; none when neither is.
      */
-    private function chunks(WiredModule $wiredModule, array $entries): array
+    public function hoisted(WiredModule $wiredModule, array $entries): array
     {
         $controllers = array_map(static fn (ContextEntry $contextEntry): WiredObject => $contextEntry->wiredObject, $entries);
-        $shared = count($this->groups($wiredModule, $entries, [], [])) < 2
+        $shared = count($this->groups($wiredModule, $entries, [], [[], []])) < 2
             ? []
             : $this->handlerSharing->shared($controllers);
-        $shared = $this->handlerSharing->withOversized($shared, $this->oversized($wiredModule, $entries));
+
+        return $this->handlerSharing->withOversized($shared, $this->oversized($wiredModule, $entries));
+    }
+
+    /**
+     * @param WiredModule             $wiredModule  A module, wired.
+     * @param list<ContextEntry>      $entries      Its controllers' entries.
+     * @param list<list<WiredObject>> $sharedChunks The services several modules build alike (#414), left out.
+     *
+     * @throws InvalidArgumentException When one controller alone does not fit a class.
+     *
+     * @return list<list<WiredObject>> The module's own hoisted services by the `<M>HandlerServices` class that
+     *                                 builds them; none when it has none.
+     */
+    private function chunks(WiredModule $wiredModule, array $entries, array $sharedChunks): array
+    {
+        $elsewhere = array_map(static fn (WiredObject $wiredObject): string => $wiredObject->class, array_merge([], ...$sharedChunks));
+        $shared = array_values(array_filter(
+            $this->hoisted($wiredModule, $entries),
+            static fn (WiredObject $wiredObject): bool => !in_array($wiredObject->class, $elsewhere, true),
+        ));
 
         return $shared === []
             ? []
-            : $this->handlerServicesSource->chunks($wiredModule->module, $shared, $this->wiringContexts->web());
+            : $this->handlerServicesSource->chunks($wiredModule->module, $shared, $this->wiringContexts->web(), $sharedChunks);
     }
 
     /**
@@ -127,7 +159,7 @@ final readonly class HandlerParts
         $oversized = [];
 
         foreach ($entries as $entry) {
-            $oversized = $this->fits($wiredModule, 0, [$entry], [], [])
+            $oversized = $this->fits($wiredModule, 0, [$entry], [], [[], []])
                 ? $oversized
                 : [...$oversized, $entry->wiredObject];
         }
@@ -136,21 +168,23 @@ final readonly class HandlerParts
     }
 
     /**
-     * @param WiredModule             $wiredModule A module, wired.
-     * @param list<ContextEntry>      $entries     Its controllers' entries, in manifest order.
-     * @param array<string, string>   $calls       Each shared service's call, by class.
-     * @param list<list<WiredObject>> $chunks      The shared services by the class that builds them.
+     * @param WiredModule                                             $wiredModule A module, wired.
+     * @param list<ContextEntry>                                      $entries     Its controllers' entries, in manifest order.
+     * @param array<string, string>                                   $calls       Each shared service's call, by class.
+     * @param array{list<list<WiredObject>>, list<list<WiredObject>>} $chunked     The module's shared services and
+     *                                                                             those several modules share, by the
+     *                                                                             class that builds them.
      *
      * @return list<list<ContextEntry>> The entries in parts, in order, each part as large as fits.
      */
-    private function groups(WiredModule $wiredModule, array $entries, array $calls, array $chunks): array
+    private function groups(WiredModule $wiredModule, array $entries, array $calls, array $chunked): array
     {
         $groups = [[]];
 
         foreach ($entries as $entry) {
             $last = count($groups) - 1;
             $grown = [...$groups[$last], $entry];
-            $fits = $groups[$last] === [] || $this->fits($wiredModule, $last, $grown, $calls, $chunks);
+            $fits = $groups[$last] === [] || $this->fits($wiredModule, $last, $grown, $calls, $chunked);
             $groups = $fits
                 ? [...array_slice($groups, 0, $last), $grown]
                 : [...$groups, [$entry]];
@@ -160,18 +194,20 @@ final readonly class HandlerParts
     }
 
     /**
-     * @param WiredModule             $wiredModule A module, wired.
-     * @param int                     $index       The part's place, from 0.
-     * @param list<ContextEntry>      $entries     Its entries.
-     * @param array<string, string>   $calls       Each shared service's call, by class.
-     * @param list<list<WiredObject>> $chunks      The shared services by the class that builds them.
+     * @param WiredModule                                             $wiredModule A module, wired.
+     * @param int                                                     $index       The part's place, from 0.
+     * @param list<ContextEntry>                                      $entries     Its entries.
+     * @param array<string, string>                                   $calls       Each shared service's call, by class.
+     * @param array{list<list<WiredObject>>, list<list<WiredObject>>} $chunked     The module's shared services and
+     *                                                                             those several modules share, by the
+     *                                                                             class that builds them.
      *
      * @return bool Whether the part builds within the gates' limits.
      */
-    private function fits(WiredModule $wiredModule, int $index, array $entries, array $calls, array $chunks): bool
+    private function fits(WiredModule $wiredModule, int $index, array $entries, array $calls, array $chunked): bool
     {
         try {
-            $this->contextClassSource->source($wiredModule->module, $this->part($wiredModule, $index, $entries, $calls, $chunks));
+            $this->contextClassSource->source($wiredModule->module, $this->part($wiredModule, $index, $entries, $calls, $chunked));
         } catch (InvalidArgumentException) {
             return false;
         }
@@ -180,11 +216,13 @@ final readonly class HandlerParts
     }
 
     /**
-     * @param WiredModule             $wiredModule A module, wired.
-     * @param int                     $index       The part's place, from 0.
-     * @param list<ContextEntry>      $entries     Its entries.
-     * @param array<string, string>   $calls       Each shared service's call, by class.
-     * @param list<list<WiredObject>> $chunks      The shared services by the class that builds them.
+     * @param WiredModule                                             $wiredModule A module, wired.
+     * @param int                                                     $index       The part's place, from 0.
+     * @param list<ContextEntry>                                      $entries     Its entries.
+     * @param array<string, string>                                   $calls       Each shared service's call, by class.
+     * @param array{list<list<WiredObject>>, list<list<WiredObject>>} $chunked     The module's shared services and
+     *                                                                             those several modules share, by the
+     *                                                                             class that builds them.
      *
      * @return ContextClass The part, taking from `<M>HandlerServices` the shared services its controllers take.
      */
@@ -193,27 +231,25 @@ final readonly class HandlerParts
         int $index,
         array $entries,
         array $calls,
-        array $chunks,
+        array $chunked,
     ): ContextClass {
         $seeds = self::seeds($entries, $calls);
-        [$prelude, $rooted, $classes] = $this->handlerServicesNames->prelude(
-            $wiredModule->module,
-            $chunks,
-            array_keys($seeds),
-            $this->wiringContexts->web(),
-        );
+        $web = $this->wiringContexts->web();
+        $names = $this->handlerServicesNames;
+        [$prelude, $rooted, $classes] = $names->prelude($wiredModule->module, $chunked[0], array_keys($seeds), $web);
+        [$sharedPrelude, $sharedRooted, $sharedClasses] = $names->prelude($names->shared(), $chunked[1], array_keys($seeds), $web);
 
         return new ContextClass(
             $wiredModule->module->studlyName() . self::suffix($index),
-            $this->wiringContexts->web(),
+            $web,
             'byId',
             'array<string, RequestHandlerInterface>',
             "The module's handlers by id.",
-            [RequestHandlerInterface::class, ...$classes],
+            [RequestHandlerInterface::class, ...$sharedClasses, ...$classes],
             $entries,
             $seeds,
-            $prelude,
-            $rooted,
+            implode("\n", array_filter([$sharedPrelude, $prelude], static fn (string $lines): bool => $lines !== '')),
+            $rooted || $sharedRooted,
         );
     }
 

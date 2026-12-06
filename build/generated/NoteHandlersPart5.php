@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Access\Application\Actors;
-use AIC\Access\Application\BearerTokens;
-use AIC\Access\Application\PostgresRoles;
 use AIC\Container\Exception\ContainerException;
 use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
@@ -39,8 +36,8 @@ final readonly class NoteHandlersPart5
      */
     public function byId(): array
     {
+        $sharedHandlerServices = new SharedHandlerServices($this->handlerContext);
         $noteHandlerServices = new NoteHandlerServices($this->handlerContext);
-        $actors = new Actors(new PostgresRoles($this->handlerContext->database()), new BearerTokens($this->handlerContext->database()));
 
         return [
             NoteDeletePost::class => $this->handlerContext->page(
@@ -49,7 +46,7 @@ final readonly class NoteHandlersPart5
                     new NoteViews(),
                     new NoteEnvelope($this->handlerContext->envelopeCodec()),
                     new NotePolicy(),
-                    $actors,
+                    $sharedHandlerServices->actors(),
                     $this->handlerContext->documents(),
                     new RequestInputs(),
                 ),

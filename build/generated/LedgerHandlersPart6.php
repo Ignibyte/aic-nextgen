@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Container\Exception\ContainerException;
-use AIC\Form\Application\FormTokens;
-use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
-use App\Ledger\Controller\LedgerAssistantPage;
 use App\Ledger\Controller\LedgerMcpStream;
 use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -29,29 +25,16 @@ final readonly class LedgerHandlersPart6
 
     /**
      * @throws InvalidArgumentException When a called constructor or service fails.
-     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
         $ledgerHandlerServicesPart2 = new LedgerHandlerServicesPart2($this->handlerContext);
-        $ledgerHandlerServicesPart3 = new LedgerHandlerServicesPart3($this->handlerContext);
 
         return [
-            LedgerAssistantPage::class => $this->handlerContext->page(
-                new LedgerAssistantPage(
-                    $ledgerHandlerServicesPart3->ledgerAssistant(),
-                    $ledgerHandlerServicesPart3->assistantCalls(),
-                    $ledgerHandlerServicesPart2->actors(),
-                    new RequestInputs(),
-                    new FormTokens(),
-                    $this->handlerContext->documents(),
-                ),
-                'ledger.split',
-            ),
             LedgerMcpStream::class => $this->handlerContext->stream(
-                new LedgerMcpStream($ledgerHandlerServicesPart3->mcpStream(), $ledgerHandlerServicesPart2->ledgerMcp()),
+                new LedgerMcpStream($ledgerHandlerServicesPart2->mcpStream(), $ledgerHandlerServicesPart2->ledgerMcp()),
                 'ledger.mcp',
             ),
         ];

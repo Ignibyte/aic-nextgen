@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gates\Application;
 
+use AIC\Module\Contracts\ModuleManifest;
 use Gates\Domain\ModuleDefinition;
 use Gates\Domain\WiredObject;
 use Gates\Domain\WiringRoots;
@@ -19,6 +20,7 @@ use function implode;
 use function in_array;
 use function lcfirst;
 use function sprintf;
+use function str_contains;
 
 /**
  * How code reaches a module's shared handler services (#257): each
@@ -34,11 +36,55 @@ final readonly class HandlerServicesNames
     public const string KIND = 'HandlerServices';
 
     /**
+     * The module name `SharedHandlerServices` (#414) is written for: no manifest declares it.
+     */
+    public const string SHARED = 'shared';
+
+    /**
      * @param PhpClassFile $phpClassFile Gives a class's short name.
      */
     public function __construct(
         private PhpClassFile $phpClassFile = new PhpClassFile(),
     ) {
+    }
+
+    /**
+     * @return ModuleDefinition What names `SharedHandlerServices` and its parts: the services several modules build
+     *                          alike (#414).
+     */
+    public function shared(): ModuleDefinition
+    {
+        return new ModuleDefinition(self::SHARED, 'App\\Shared\\', new ModuleManifest(self::SHARED));
+    }
+
+    /**
+     * @param list<list<WiredObject>> $sharedChunks The services several modules build alike (#414), by class.
+     * @param array<string, string>   $outside      Each one's call from outside its class, by class.
+     * @param string                  $methods      The methods of a module's `<M>HandlerServices` class.
+     *
+     * @return array{list<string>, bool} The `SharedHandlerServices` classes those methods call, and whether one of
+     *                                   them takes the context.
+     */
+    public function usedShared(array $sharedChunks, array $outside, string $methods): array
+    {
+        $classes = [];
+        $rooted = false;
+
+        foreach ($sharedChunks as $index => $chunk) {
+            $called = array_any(
+                $chunk,
+                static fn (WiredObject $wiredObject): bool => str_contains($methods, $outside[$wiredObject->class] ?? "\0"),
+            );
+
+            if (!$called) {
+                continue;
+            }
+
+            $classes[] = $this->fqcn($this->shared(), $index);
+            $rooted = $rooted || $this->rooted($sharedChunks, $index);
+        }
+
+        return [$classes, $rooted];
     }
 
     /**
