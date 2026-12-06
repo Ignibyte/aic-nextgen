@@ -49,4 +49,15 @@ interface MadeLedger
      * @return list<MadeRow> The rows its `code.made` events give, oldest first.
      */
     public function made(string $runId): array;
+
+    /**
+     * @param string $runId    The open run.
+     * @param string $ticketId Its ticket.
+     *
+     * @throws WorkflowRefusal When the event log is there and cannot be read.
+     *
+     * @return list<MadeRow> The rows the `code.made` events of the ticket's earlier runs archived unfinished give
+     *                       (#407): the work a run the operator restarted on the same ticket continues.
+     */
+    public function carried(string $runId, string $ticketId): array;
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<ruleset name="AIC">
+    <file>modules</file>
+    <rule ref="SlevomatCodingStandard.Files.TypeNameMatchesFileName">
+        <properties>
+            <property name="rootNamespaces" type="array">
+            </property>
+        </properties>
+    </rule>
+</ruleset>

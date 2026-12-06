@@ -398,7 +398,8 @@ the HTTP server's processes are its workers; a Socket's connections are held by 
   `workflow:run <ticket>` (one phase per call, plan → code → check → complete),
   `workflow:status`, `workflow:logs gate[:N]` (#144), `workflow:ask "<question>"` (the agent's, #117),
   and `workflow:reset`, `workflow:answer advance|stay|"<answer>"` and
-  `workflow:amend "<row>" "<new row>" "<reason>"` (#267, one frozen spec row) (the operator's, from a
+  `workflow:amend "<row>" "<new row>" "<reason>"` (#267, one frozen spec row) and
+  `workflow:waive <rule> "<reason>"` (#409, one house rule for the open run) (the operator's, from a
   terminal only). An app opts in
   with `config/workflow.php`. The engine alone writes `var/workflow/` (gitignored): `run.json`,
   the append-only `events.jsonl` (`workflow/schema/run-event.v1.json`) and `history/`. phpat

@@ -21,7 +21,9 @@ use function array_key_exists;
  * One house rule at an exit after plan (#104): `rule:<id>`, the rule run on
  * the run's change, base against head. A rule whose file changed since the
  * run began does not run (the `rules` row names it); a run that changed
- * nothing is not judged, and that is a deferral, not a pass.
+ * nothing is not judged, and that is a deferral, not a pass. A break the
+ * operator waived for the run (`workflow:waive`, #409) passes as waived, its
+ * row naming the reason and what the rule found.
  */
 final readonly class HouseRuleCheck implements PhaseCheck
 {
@@ -33,6 +35,7 @@ final readonly class HouseRuleCheck implements PhaseCheck
      * @param RuleRunner       $ruleRunner       Runs the rule and reads its verdict.
      * @param EvidenceRecorder $evidenceRecorder Records it.
      * @param RunSubject       $runSubject       The tree's subject hash.
+     * @param RuleWaivers      $ruleWaivers      The rules the operator waived for a run.
      */
     public function __construct(
         private Phase $phase,
@@ -42,6 +45,7 @@ final readonly class HouseRuleCheck implements PhaseCheck
         private RuleRunner $ruleRunner,
         private EvidenceRecorder $evidenceRecorder,
         private RunSubject $runSubject,
+        private RuleWaivers $ruleWaivers,
     ) {
     }
 
@@ -85,15 +89,35 @@ final readonly class HouseRuleCheck implements PhaseCheck
      *
      * @throws WorkflowRefusal When the run's changes cannot be read.
      *
-     * @return CheckRecord The rule's verdict; deferred when the run changed nothing.
+     * @return CheckRecord The rule's verdict, a break the operator waived passing as waived; deferred when the run
+     *                     changed nothing.
      */
     private function judged(RunState $runState, string $name, string $subjectHash): CheckRecord
     {
         $changes = $this->ruleChanges->changes($runState);
 
-        return $changes === []
-            ? new CheckRecord($name, CheckState::Skipped, Fault::None, 'the run changed nothing; a deferral is not a pass.', $subjectHash)
-            : $this->ruleRunner->verdict($name, $this->houseRule, $this->phase->value, $changes, $subjectHash);
+        if ($changes === []) {
+            $summary = 'the run changed nothing; a deferral is not a pass.';
+
+            return new CheckRecord($name, CheckState::Skipped, Fault::None, $summary, $subjectHash);
+        }
+
+        $checkRecord = $this->ruleRunner->verdict($name, $this->houseRule, $this->phase->value, $changes, $subjectHash);
+        $reason = $checkRecord->checkState === CheckState::Blocked
+            ? $this->ruleWaivers->reason($runState->runStart->runId, $this->houseRule->id)
+            : null;
+
+        return $reason === null
+            ? $checkRecord
+            : new CheckRecord(
+                $name,
+                CheckState::Satisfied,
+                Fault::None,
+                'waived by the operator (#409): ' . $reason . '. The rule found: ' . $checkRecord->summary,
+                $subjectHash,
+                $checkRecord->transcript,
+                $checkRecord->transcriptComplete,
+            );
     }
 
     /**

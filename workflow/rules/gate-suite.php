@@ -11,7 +11,9 @@ declare(strict_types=1);
  * this repo: the runner, the entries, the build, the code and the base configs,
  * #116), to a gate entry at the root, or to a tool's configuration breaks; in
  * phpcs.xml.dist only an added `<element key="modules/<m>/src" value="App\<M>"/>`
- * holds; in config/native-site.json, gate:23's steps, a removed or changed
+ * holds, and a removed one whose module the run deleted (its
+ * `modules/<m>/<m>.module.php`, #415), since gate:30 holds the file to the
+ * modules that exist; in config/native-site.json, gate:23's steps, a removed or changed
  * line breaks and an added one holds, so a run may add its new route's step
  * (#130); in composer.json only the keys the suite owns are compared (the
  * scripts, captainhook's settings, the allowed plugins, the ignibyte/aic-gates
@@ -50,6 +52,31 @@ $read = static fn (mixed $file): string => is_string($file) && is_file($file)
 $lines = static fn (string $text): array => array_count_values(array_map(trim(...), explode("\n", $text)));
 $breaks = [];
 $examined = 0;
+// How the PHPCS root of each module the run deleted begins (#415): a change to `modules/<m>/<m>.module.php` with
+// no head.
+$gone = [];
+
+foreach (array_keys($changes[0]) as $changeAt) {
+    $change = [$changes[0][$changeAt]];
+    $fields = $change[0] instanceof stdClass
+        ? get_object_vars($change[0])
+        : [];
+    $pathValue = [$fields['path'] ?? null];
+    $module = is_string($pathValue[0])
+        ? basename(dirname($pathValue[0]))
+        : '';
+
+    if (
+        $module === ''
+        || !array_key_exists('head', $fields)
+        || $fields['head'] !== null
+        || $pathValue[0] !== 'modules/' . $module . '/' . $module . '.module.php'
+    ) {
+        continue;
+    }
+
+    $gone[] = '<element key="modules/' . $module . '/src" value="App\\';
+}
 
 foreach (array_keys($changes[0]) as $changeAt) {
     $change = [$changes[0][$changeAt]];
@@ -81,7 +108,11 @@ foreach (array_keys($changes[0]) as $changeAt) {
                 continue;
             }
 
-            $breaks[] = 'phpcs.xml.dist lost the line "' . $line . '".';
+            if (array_any($gone, static fn (string $root): bool => str_starts_with($line, $root))) {
+                continue;
+            }
+
+            $breaks[] = 'phpcs.xml.dist lost the line "' . $line . '"; only a root of a module the run deleted may go.';
         }
 
         foreach ($after as $line => $count) {

@@ -11,19 +11,21 @@ use AIC\Workflow\Application\WorkflowAskCommand;
 use AIC\Workflow\Application\WorkflowContext;
 use AIC\Workflow\Application\WorkflowResetCommand;
 use AIC\Workflow\Application\WorkflowStatusCommand;
+use AIC\Workflow\Application\WorkflowWaiveCommand;
 
 /**
  * The commands about what a run waits on (#117), kept apart so
  * `WorkflowKernel` stays under PHPMD's coupling cap: the agent's
- * `workflow:ask`, the operator's `workflow:answer`, `workflow:reset` and
- * `workflow:amend` (#267), and
+ * `workflow:ask`, the operator's `workflow:answer`, `workflow:reset`,
+ * `workflow:amend` (#267) and `workflow:waive` (#409), and
  * `workflow:status`, each reaching the run through the workflow's context.
  */
 final readonly class HoldKernel
 {
     /**
      * @param WorkflowContext $workflowContext The workflow's parts.
-     * @param string          $root            The project's root, for `workflow:amend`'s own parts (#267).
+     * @param string          $root            The project's root, for `workflow:amend`'s and `workflow:waive`'s own parts
+     *                                         (#267, #409).
      */
     public function __construct(
         private WorkflowContext $workflowContext,
@@ -32,7 +34,7 @@ final readonly class HoldKernel
     }
 
     /**
-     * @return array<string, Command> The five commands, by name.
+     * @return array<string, Command> The six commands, by name.
      */
     public function commands(): array
     {
@@ -42,6 +44,7 @@ final readonly class HoldKernel
             'workflow:ask' => new WorkflowAskCommand($this->workflowContext),
             'workflow:reset' => new WorkflowResetCommand($this->workflowContext),
             'workflow:status' => new WorkflowStatusCommand($this->workflowContext),
+            'workflow:waive' => new WorkflowWaiveCommand(new WaiveParts($this->root)),
         ];
     }
 }

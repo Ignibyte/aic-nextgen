@@ -77,18 +77,20 @@ final readonly class MadeLedgerCheck implements PhaseCheck
     {
         $base = $this->base($runState);
         $now = $this->madeLedger->lines();
-        $made = array_map(static fn (MadeRow $madeRow): string => $madeRow->line(), $this->madeLedger->made($runState->runStart->runId));
+        $runId = $runState->runStart->runId;
+        $made = self::lines($this->madeLedger->made($runId));
+        $carried = self::lines($this->madeLedger->carried($runId, $runState->ticket->id));
         $added = array_slice($now, count($base));
-        $failures = array_slice($now, 0, count($base)) === $base
-            ? []
-            : ['the ledger does not begin with the ' . count($base) . ' line(s) it had at the base: it only grows.'];
+        $others = self::minus($added, $made);
+        $unmade = self::minus($others, $carried);
         $failures = [
-            ...$failures,
-            ...self::named('line(s) no make of this run wrote', self::minus($added, $made)),
+            ...array_slice($now, 0, count($base)) === $base
+                ? []
+                : ['the ledger does not begin with the ' . count($base) . ' line(s) it had at the base: it only grows.'],
+            ...self::named('line(s) no make of this run wrote', $unmade),
             ...self::named("line(s) this run's makes wrote are gone", self::minus($made, $added)),
         ];
-        $passed = "the ledger is its base and this run's " . count($made) . ' made file(s).';
-        $findings = new Findings('made', $failures, $passed, $this->runSubject->hash($runState));
+        $findings = new Findings('made', $failures, self::passed($made, $others, $unmade), $this->runSubject->hash($runState));
 
         return $this->evidenceRecorder->row($runState, $this->phase, $findings->record(), self::REMEDY);
     }
@@ -106,6 +108,32 @@ final readonly class MadeLedgerCheck implements PhaseCheck
             : $this->runHost->fileAt($baseCommit, MadeLedger::PATH);
 
         return array_values(array_filter(explode("\n", $text ?? ''), static fn (string $line): bool => $line !== ''));
+    }
+
+    /**
+     * @param list<MadeRow> $madeRows Made rows.
+     *
+     * @return list<string> Their ledger lines.
+     */
+    private static function lines(array $madeRows): array
+    {
+        return array_map(static fn (MadeRow $madeRow): string => $madeRow->line(), $madeRows);
+    }
+
+    /**
+     * @param list<string> $made   The lines this run's makes wrote.
+     * @param list<string> $others The lines after the base no make of this run wrote.
+     * @param list<string> $unmade Those no earlier run on the ticket archived unfinished wrote either.
+     *
+     * @return string What the row says when the ledger holds.
+     */
+    private static function passed(array $made, array $others, array $unmade): string
+    {
+        $carried = count($others) - count($unmade);
+
+        return "the ledger is its base and this run's " . count($made) . ' made file(s)' . ($carried === 0
+            ? '.'
+            : ', and ' . $carried . ' from earlier runs on the ticket archived unfinished (#407).');
     }
 
     /**

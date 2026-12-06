@@ -12,8 +12,12 @@ use RuntimeException;
 use SplFileObject;
 use stdClass;
 
+use function array_diff_key;
 use function array_filter;
+use function array_flip;
+use function array_intersect_key;
 use function array_map;
+use function array_merge;
 use function array_values;
 use function dirname;
 use function explode;
@@ -21,7 +25,6 @@ use function file_get_contents;
 use function implode;
 use function is_file;
 use function json_decode;
-use function rtrim;
 use function strlen;
 
 use const LOCK_EX;
@@ -137,43 +140,61 @@ final readonly class MadeLedgerFile implements MadeLedger
     #[Override]
     public function made(string $runId): array
     {
-        $path = $this->root . '/' . RunStateFile::DIRECTORY . '/events.jsonl';
-
-        try {
-            $splFileObject = is_file($path)
-                ? new SplFileObject($path, 'r')
-                : null;
-        } catch (RuntimeException $runtimeException) {
-            throw new WorkflowRefusal('the event log could not be read: ' . $runtimeException->getMessage(), 0, $runtimeException);
-        }
-
-        $rows = [];
-
-        while ($splFileObject instanceof SplFileObject && !$splFileObject->eof()) {
-            $rows = [...$rows, ...self::eventRows($splFileObject->fgets(), $runId)];
-        }
-
-        return $rows;
+        return $this->runs()[$runId] ?? [];
     }
 
     /**
-     * @param string $line  One line of the log.
-     * @param string $runId The run.
+     * @param string $runId    The open run.
+     * @param string $ticketId Its ticket.
      *
-     * @return list<MadeRow> The rows it gives, when it is this run's `code.made`; empty otherwise.
+     * @throws WorkflowRefusal When the event log is there and cannot be opened.
+     *
+     * @return list<MadeRow> The rows the `code.made` events of the ticket's earlier runs that were archived unfinished
+     *                       (`run.reset`) give (#407): the work a restarted run continues.
      */
-    private static function eventRows(string $line, string $runId): array
+    #[Override]
+    public function carried(string $runId, string $ticketId): array
     {
-        $event = [json_decode(rtrim($line, "\n"))];
+        $reset = array_map(
+            static fn (JsonReader $jsonReader): string => $jsonReader->string('run_id'),
+            array_filter(
+                (new EventLogEvents($this->root))->all(),
+                static fn (JsonReader $jsonReader): bool => $jsonReader->string('type') === 'run.reset'
+                    && $jsonReader->string('ticket_id') === $ticketId,
+            ),
+        );
+        $carried = array_diff_key(array_intersect_key($this->runs(), array_flip($reset)), [$runId => true]);
 
+        return array_merge(...array_values($carried));
+    }
+
+    /**
+     * @throws WorkflowRefusal When the event log is there and cannot be opened.
+     *
+     * @return array<string, list<MadeRow>> The rows every run's `code.made` events give, by run.
+     */
+    private function runs(): array
+    {
+        $runs = [];
+
+        foreach ((new EventLogEvents($this->root))->all() as $jsonReader) {
+            $runId = $jsonReader->string('run_id');
+            $runs[$runId] = [...$runs[$runId] ?? [], ...self::eventMade($jsonReader, $runId)];
+        }
+
+        return $runs;
+    }
+
+    /**
+     * @param JsonReader $jsonReader An event.
+     * @param string     $runId      Its run.
+     *
+     * @return list<MadeRow> The rows it gives when it is a `code.made` event; none for any other or a bad payload.
+     */
+    private static function eventMade(JsonReader $jsonReader, string $runId): array
+    {
         try {
-            $jsonReader = $event[0] instanceof stdClass
-                ? new JsonReader($event[0], 'events.jsonl')
-                : null;
-
-            return $jsonReader instanceof JsonReader
-                && $jsonReader->string('type') === 'code.made'
-                && $jsonReader->string('run_id') === $runId
+            return $jsonReader->string('type') === 'code.made'
                 ? self::created($jsonReader->object('payload'), $runId)
                 : [];
         } catch (WorkflowRefusal) {

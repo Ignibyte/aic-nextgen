@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AIC\Workflow\Infrastructure;
 
-use AIC\Workflow\Application\HouseRuleCheck;
 use AIC\Workflow\Application\PhaseCheck;
 use AIC\Workflow\Application\RuleFreezeCheck;
 use AIC\Workflow\Application\RuleInput;
@@ -59,19 +58,10 @@ final readonly class RuleParts
     {
         $parts = $this->evidenceParts;
         $checks = [new RuleFreezeCheck($phase, $this->ruleFiles(), $parts->evidenceRecorder(), $parts->runSubject())];
-        $ruleInputs = new RuleInputs($this->root, $parts->runHost(), $parts->runSubject());
-        $ruleRunner = new RuleRunner($this->executor(), $this->input());
+        $houseRuleChecks = new HouseRuleChecks($this->root, $parts, $this->ruleFiles(), new RuleRunner($this->executor(), $this->input()));
 
         foreach ($this->workflowSettings->houseRules as $houseRule) {
-            $checks[] = new HouseRuleCheck(
-                $phase,
-                $houseRule,
-                $this->ruleFiles(),
-                $ruleInputs,
-                $ruleRunner,
-                $parts->evidenceRecorder(),
-                $parts->runSubject(),
-            );
+            $checks[] = $houseRuleChecks->check($phase, $houseRule);
         }
 
         return $checks;
