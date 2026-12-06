@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Generated;
 
-use AIC\Access\Application\Actors;
-use AIC\Access\Application\BearerTokens;
-use AIC\Access\Application\PostgresRoles;
 use AIC\Mcp\Application\Capabilities;
 use AIC\Mcp\Application\McpCallLog;
 use AIC\Mcp\Application\McpCalls;
 use AIC\Mcp\Application\McpMethods;
+use AIC\Mcp\Application\McpServer;
+use AIC\Mcp\Application\McpStream;
 use AIC\Mcp\Application\ToolRun;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Mcp\LedgerCurrenciesResource;
@@ -51,14 +50,6 @@ final readonly class LedgerHandlerServicesPart2
     }
 
     /**
-     * @return Actors A new one, for the part that asked.
-     */
-    public function actors(): Actors
-    {
-        return new Actors(new PostgresRoles($this->handlerContext->database()), new BearerTokens($this->handlerContext->database()));
-    }
-
-    /**
      * @return Capabilities A new one, for the part that asked.
      */
     public function capabilities(): Capabilities
@@ -84,5 +75,28 @@ final readonly class LedgerHandlerServicesPart2
     public function mcpMethods(): McpMethods
     {
         return new McpMethods($this->mcpCalls());
+    }
+
+    /**
+     * @return McpServer A new one, for the part that asked.
+     */
+    public function mcpServer(): McpServer
+    {
+        return new McpServer(
+            (new SharedHandlerServices($this->handlerContext))->actors(),
+            $this->handlerContext->appConfig(),
+            $this->mcpMethods(),
+        );
+    }
+
+    /**
+     * @return McpStream A new one, for the part that asked.
+     */
+    public function mcpStream(): McpStream
+    {
+        return new McpStream(
+            (new LedgerHandlerServices($this->handlerContext))->broadcasts(),
+            (new SharedHandlerServices($this->handlerContext))->actors(),
+        );
     }
 }

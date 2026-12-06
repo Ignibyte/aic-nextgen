@@ -39,11 +39,10 @@ final readonly class LedgerHandlersPart5
     public function byId(): array
     {
         $ledgerHandlerServicesPart2 = new LedgerHandlerServicesPart2($this->handlerContext);
-        $ledgerHandlerServicesPart3 = new LedgerHandlerServicesPart3($this->handlerContext);
 
         return [
             LedgerMcpApi::class => $this->handlerContext->api(
-                new LedgerMcpApi($ledgerHandlerServicesPart3->mcpServer(), $ledgerHandlerServicesPart2->ledgerMcp()),
+                new LedgerMcpApi($ledgerHandlerServicesPart2->mcpServer(), $ledgerHandlerServicesPart2->ledgerMcp()),
                 'ledger.mcp',
             ),
             LedgerSanitizePage::class => $this->handlerContext->page(

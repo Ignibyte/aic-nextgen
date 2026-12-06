@@ -6,9 +6,13 @@ namespace App\Generated;
 
 use AIC\Container\Exception\ContainerException;
 use AIC\Entity\Application\EntityStore;
+use AIC\Form\Application\FormTokens;
+use AIC\Http\Application\RequestInputs;
 use AIC\Module\Application\HandlerContext;
 use App\Ledger\Contracts\LedgerLatest;
+use App\Ledger\Controller\LedgerAssistantPage;
 use App\Ledger\Controller\Plugin\LedgerOnceApi;
+use InvalidArgumentException;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
@@ -26,15 +30,31 @@ final readonly class LedgerHandlersPart7
     }
 
     /**
-     * @throws ContainerException When a called constructor or service fails.
+     * @throws InvalidArgumentException When a called constructor or service fails.
+     * @throws ContainerException       When a called constructor or service fails.
      *
      * @return array<string, RequestHandlerInterface> The module's handlers by id.
      */
     public function byId(): array
     {
+        $sharedHandlerServices = new SharedHandlerServices($this->handlerContext);
+        $ledgerHandlerServicesPart3 = new LedgerHandlerServicesPart3($this->handlerContext);
+        $entityStore = new EntityStore($this->handlerContext->database());
+
         return [
+            LedgerAssistantPage::class => $this->handlerContext->page(
+                new LedgerAssistantPage(
+                    $ledgerHandlerServicesPart3->ledgerAssistant(),
+                    $ledgerHandlerServicesPart3->assistantCalls(),
+                    $sharedHandlerServices->actors(),
+                    new RequestInputs(),
+                    new FormTokens(),
+                    $this->handlerContext->documents(),
+                ),
+                'ledger.split',
+            ),
             LedgerOnceApi::class => $this->handlerContext->api(
-                new LedgerOnceApi(new EntityStore($this->handlerContext->database()), $this->handlerContext->tagged(LedgerLatest::class)),
+                new LedgerOnceApi($entityStore, $this->handlerContext->tagged(LedgerLatest::class)),
             ),
         ];
     }

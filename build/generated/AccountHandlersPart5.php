@@ -35,7 +35,7 @@ final readonly class AccountHandlersPart5
      */
     public function byId(): array
     {
-        $accountHandlerServices = new AccountHandlerServices($this->handlerContext);
+        $sharedHandlerServices = new SharedHandlerServices($this->handlerContext);
         $authorizations = new Authorizations(
             $this->handlerContext->appConfig(),
             new OAuthClients($this->handlerContext->database()),
@@ -47,7 +47,7 @@ final readonly class AccountHandlersPart5
                 new OAuthAuthorizePage(
                     $this->handlerContext->documents(),
                     $authorizations,
-                    $accountHandlerServices->actors(),
+                    $sharedHandlerServices->actors(),
                     new ConsentForm(),
                     new FormTokens(),
                 ),
