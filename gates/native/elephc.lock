@@ -256,7 +256,7 @@ frameworks = []
 [[package]]
 name = "pcre2"
 version = "10.47"
-recipe = 10
+recipe = 12
 dependencies = []
 provides = ["pcre2"]
 
