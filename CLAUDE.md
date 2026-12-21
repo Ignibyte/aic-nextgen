@@ -3,11 +3,11 @@
 ## What this is
 
 The fresh start of **AIC** (Absolute Insanity, AI; AIAI), Ignibyte's AI-first, CMS-slim PHP
-framework. Old AIC (`Ignibyte/aic`, checked out beside this repo as `../aic`) grew to 43 wards; on 2026-10-18 Chad
+framework. Old AIC (`Ignibyte/aic`) grew to 43 wards; on 2026-10-18 Chad
 decided to start over with only what earns its place and move it across by copying and
-trimming. This repo, `Ignibyte/aic-nextgen` (private), is where AIC lives: there is no
-cutover (Chad, 2026-10-20; #11 closed). Old AIC (`Ignibyte/aic`) is the archive and the reference,
-pinned at main `e0778896`.
+trimming. This repo, `Ignibyte/aic-nextgen`, is where AIC lives: there is no
+cutover (Chad, 2026-10-20; #11 closed). Old AIC, pinned at main `e0778896`, left GitHub on
+2026-12-20 and is kept on the NAS; it is no longer checked out here.
 
 **Read `docs/planning/handoff.md` first**, then `roadmap.md` (the standing rules, the six kinds,
 the ten systems, the milestones) and `plan.md` (the decisions and the port map from old wards).
@@ -35,7 +35,7 @@ rows it shows, through `EntityQuery::orderByDescending()` and `limit()`) are del
 templates) are delivered; #158 (`htmlspecialchars` substitution) stays a parked fork carry. Lotline
 (#128, the port of the old site's theming; #132 closed) has its theme: `Ignibyte/aic-demo` (beside this repo as `../aic-demo`) runs
 current AIC with `themes/lotline/` (the drawer shell, every part of the old look as theme components on
-its `/theme` style guide, Tailwind from `frontend/`); its product pages are the next stage. Old Lotline (`../lotline`) is product and design reference only. #150 (an
+its `/theme` style guide, Tailwind from `frontend/`); its product pages are the next stage. Old Lotline (`Ignibyte/lotline`) left GitHub on 2026-12-20 and is kept on the NAS. #150 (an
 intermittent native session-ID defect) is closed: about 42,000 stress requests never reproduced it.
 
 **The theme (#153, Chad 2026-10-25).** "There is no markup in php classes outside of components."
@@ -562,7 +562,8 @@ or was split off, what to check by hand.
 
 ## Porting from old AIC
 
-- Copy from `../aic` at `e0778896` and trim. Never require an old `aic/ward-*` package.
+- Old AIC is on the NAS, not checked out here: ask Chad for a copy when a port needs its
+  source, then copy from it at `e0778896` and trim. Never require an old `aic/ward-*` package.
 - Cut every edge to a removed system on the way in (the list is in `plan.md`). A class that only
   served a removed system stays behind.
 - Keep native-compilation discipline from the first commit: build-time manifests, no

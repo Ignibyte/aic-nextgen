@@ -12,7 +12,7 @@ Places:
 - Compiler checkout: `../elephc` (`origin` = Ignibyte/aic_compiler, `upstream` = illegalstudio/elephc, `chadmandoo` = the owner's public fork, used for upstream PRs).
 - Checks: `../elephc-bundler/justfile`: `just -f ../elephc-bundler/justfile <recipe>`.
 - Upstream rules: `AGENTS.md` and `CONTRIBUTING.md` in the compiler checkout. Read them before the first commit of a session.
-- History: old AIC's carry inventory (`../aic/docs/planning/elephc-upstream-sync/carry-inventory.md`) and native roadmap (`../aic/docs/planning/native-compilation-roadmap.md`), read-only; the friction table in `docs/planning/handoff.md`.
+- History: the friction table in `docs/planning/handoff.md`. Old AIC's carry inventory and native roadmap went to the NAS with old AIC (2026-12-20).
 
 ## 1. Plan
 
